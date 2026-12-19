@@ -19,8 +19,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'tournament_id', 'group_id', 'stage', 'round', 'match_no', 'scheduled_at',
-    'home_team_id', 'away_team_id', 'home_score', 'away_score',
-    'home_penalties', 'away_penalties', 'result_type', 'winner_team_id', 'status', 'notes',
+    'home_entry_id', 'away_entry_id', 'home_score', 'away_score',
+    'home_penalties', 'away_penalties', 'result_type', 'winner_entry_id', 'status', 'notes',
 ])]
 class GameMatch extends Model
 {
@@ -54,22 +54,34 @@ class GameMatch extends Model
         return $this->belongsTo(TournamentGroup::class, 'group_id');
     }
 
-    /** @return BelongsTo<Team, $this> */
-    public function homeTeam(): BelongsTo
+    /**
+     * Home side: a registration (entry) of this tournament.
+     *
+     * @return BelongsTo<TournamentTeam, $this>
+     */
+    public function homeEntry(): BelongsTo
     {
-        return $this->belongsTo(Team::class, 'home_team_id');
+        return $this->belongsTo(TournamentTeam::class, 'home_entry_id');
     }
 
-    /** @return BelongsTo<Team, $this> */
-    public function awayTeam(): BelongsTo
+    /**
+     * Away side; null when the home entry has a bye (slobodna ekipa).
+     *
+     * @return BelongsTo<TournamentTeam, $this>
+     */
+    public function awayEntry(): BelongsTo
     {
-        return $this->belongsTo(Team::class, 'away_team_id');
+        return $this->belongsTo(TournamentTeam::class, 'away_entry_id');
     }
 
-    /** @return BelongsTo<Team, $this> */
-    public function winner(): BelongsTo
+    /**
+     * Winner, also after 6 m penalties. For a bye this is the home entry.
+     *
+     * @return BelongsTo<TournamentTeam, $this>
+     */
+    public function winnerEntry(): BelongsTo
     {
-        return $this->belongsTo(Team::class, 'winner_team_id');
+        return $this->belongsTo(TournamentTeam::class, 'winner_entry_id');
     }
 
     /** @return HasMany<Goal, $this> */
@@ -86,7 +98,7 @@ class GameMatch extends Model
 
     public function isBye(): bool
     {
-        return $this->result_type === MatchResultType::Bye;
+        return $this->result_type === MatchResultType::Bye || $this->away_entry_id === null;
     }
 
     public function isForfeit(): bool

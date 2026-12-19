@@ -9,11 +9,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
 /**
- * A team's registration for one tournament (prijava ekipe).
+ * A team's registration for one tournament (prijava ekipe), also called an entry.
+ * A team may have two: its first registration and one re-entry (dodatna prijava, čl. 6.6).
+ * Matches point to entries, so the two runs are kept apart.
  * Extends Pivot so it can also be used as the pivot of Team ↔ Tournament.
+ *
+ * @property RegistrationStatus $status
+ * @property bool $is_reentry
  */
 #[Fillable([
-    'tournament_id', 'team_id', 'group_id', 'seed', 'has_reentry', 'status',
+    'tournament_id', 'team_id', 'group_id', 'is_reentry', 'reentry_of_id', 'seed', 'status',
     'placement', 'round_reached', 'points', 'registered_by',
 ])]
 class TournamentTeam extends Pivot
@@ -26,7 +31,7 @@ class TournamentTeam extends Pivot
     {
         return [
             'status' => RegistrationStatus::class,
-            'has_reentry' => 'boolean',
+            'is_reentry' => 'boolean',
             'seed' => 'integer',
             'placement' => 'integer',
             'round_reached' => 'integer',
@@ -60,6 +65,16 @@ class TournamentTeam extends Pivot
     public function players(): HasMany
     {
         return $this->hasMany(TournamentPlayer::class, 'tournament_team_id');
+    }
+
+    /**
+     * For a re-entry: the team's first registration at the same tournament.
+     *
+     * @return BelongsTo<TournamentTeam, $this>
+     */
+    public function reentryOf(): BelongsTo
+    {
+        return $this->belongsTo(TournamentTeam::class, 'reentry_of_id');
     }
 
     /** @return BelongsTo<User, $this> */

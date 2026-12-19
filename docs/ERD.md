@@ -1,6 +1,6 @@
 # C-Liga — Database design (ERD)
 
-Status: **v1 — implemented** in `database/migrations/2026_11_25_*`.
+Status: **v2 — implemented** in `database/migrations/` (v2, 19.12.2026: matches point to registrations, re-entries are separate registrations).
 
 Note: the Eloquent model for `matches` is `App\Models\GameMatch` (`match` is a reserved word in PHP).
 
@@ -26,8 +26,9 @@ erDiagram
     players ||--o{ tournament_players : "plays in"
 
     tournament_groups |o--o{ matches : "group match"
-    teams ||--o{ matches : "home team"
-    teams ||--o{ matches : "away team"
+    tournament_teams ||--o{ matches : "home entry"
+    tournament_teams |o--o{ matches : "away entry"
+    tournament_teams |o--o| tournament_teams : "re-entry of"
     matches ||--o{ goals : has
     matches ||--o{ cards : has
     players ||--o{ goals : scores
@@ -113,8 +114,9 @@ erDiagram
         bigint team_id FK
         bigint group_id FK "nullable"
         int seed "finals only: 1-6"
-        bool has_reentry "dodatna prijava, čl. 6.6"
-        string status "registered | withdrawn | no_show"
+        bool is_reentry "dodatna prijava, čl. 6.6"
+        bigint reentry_of_id FK "first registration, for a re-entry"
+        string status "registered | withdrawn | no_show | disqualified"
         int placement "final place, nullable"
         int round_reached "nullable"
         int points "snapshot on approval, nullable"
@@ -137,14 +139,14 @@ erDiagram
         int round "1, 2, 3..."
         int match_no "order in tournament"
         datetime scheduled_at "nullable"
-        bigint home_team_id FK
-        bigint away_team_id FK "nullable = bye"
+        bigint home_entry_id FK "tournament_teams"
+        bigint away_entry_id FK "tournament_teams, nullable = bye"
         int home_score "nullable until played"
         int away_score
         int home_penalties "6m shootout, nullable"
         int away_penalties
         string result_type "played | forfeit | bye"
-        bigint winner_team_id FK "nullable"
+        bigint winner_entry_id FK "tournament_teams, nullable"
         string status "scheduled | finished | cancelled"
     }
 
@@ -268,12 +270,13 @@ _"a player can play for only one team per tournament"_ (čl. 11.6) at database l
 
 ### `matches`
 
-`home_team_id`/`away_team_id` point directly to `teams`.
+`home_entry_id`, `away_entry_id` and `winner_entry_id` point to registrations of the same
+tournament (composite foreign keys), so a team's first run and its re-entry stay apart.
 
 - `result_type = forfeit` → awarded 3:0; counts for goal difference but never for scorers (čl. 5.13).
-- `result_type = bye` → team is free in that round (`away_team_id` is null; čl. 8.6: max once per tournament).
+- `result_type = bye` → team is free in that round (`away_entry_id` is null; counts as a round won; čl. 8.6: max once per tournament).
 - Draws go straight to 6m penalties (čl. 4.13) → `home_penalties`/`away_penalties`.
-- `CHECK (home_team_id <> away_team_id)`.
+- `CHECK (home_entry_id <> away_entry_id)` and the winner must be one of the two.
 
 ### `goals` and `cards`
 
@@ -308,8 +311,9 @@ tournament) are calculated from `cards` and are not stored.
 
 ## Open questions (to confirm with C-Liga)
 
-1. **Re-entry (čl. 6.6):** if a team re-enters after losing in round 1, which result counts for points?
-2. **Group stage scoring (čl. 13.6, 9.13):** exact points for group winners and runners-up (references the 2025 rulebook).
-3. **Bye:** does a bye count as advancing a round (and award points)?
-4. **Referees and officials:** track them (and their 10 KM/day fees) now, or later?
-5. **Team name changes (čl. 1.4–4.4):** keep a name history table, or rely on the audit log?
+See also the full list in `docs/LEAGUE_RULES.md`.
+
+1. **Group stage scoring (čl. 13.6, 9.13):** exact points for group winners and runners-up (references the 2025 rulebook).
+2. **Bye:** does a bye count as advancing a round (and award points)?
+3. **Referees and officials:** track them (and their 10 KM/day fees) now, or later?
+4. **Team name changes (čl. 1.4–4.4):** keep a name history table, or rely on the audit log?

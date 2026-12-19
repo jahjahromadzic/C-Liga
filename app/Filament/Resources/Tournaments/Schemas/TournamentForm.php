@@ -7,6 +7,7 @@ use App\Enums\TournamentStatus;
 use App\Enums\TournamentType;
 use App\Enums\UserRole;
 use App\Models\Season;
+use App\Models\Tournament;
 use App\Models\User;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -23,6 +24,8 @@ class TournamentForm
     public static function configure(Schema $schema): Schema
     {
         return $schema
+            // An approved tournament is locked until the admin reopens it.
+            ->disabled(fn (?Tournament $record): bool => $record?->isApproved() ?? false)
             ->components([
                 Section::make('Osnovno')
                     ->columns(3)
@@ -136,8 +139,11 @@ class TournamentForm
                         Select::make('status')
                             ->label('Status')
                             ->options(TournamentStatus::class)
+                            // "Odobren" is set only by the Odobri button, which also stores the points.
+                            ->disableOptionWhen(fn (string $value): bool => $value === TournamentStatus::Approved->value)
                             ->required()
-                            ->default(TournamentStatus::Planned),
+                            ->default(TournamentStatus::Planned)
+                            ->helperText('Turnir se odobrava dugmetom "Odobri" kad je predan.'),
                         Textarea::make('notes')
                             ->label('Napomena')
                             ->rows(3)

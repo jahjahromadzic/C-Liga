@@ -2,22 +2,13 @@
 
 namespace Tests\Feature\League;
 
-use App\Enums\MatchResultType;
 use App\Enums\MatchStage;
-use App\Enums\MatchStatus;
 use App\Enums\RegistrationStatus;
 use App\Enums\TournamentFormat;
 use App\Enums\TournamentType;
-use App\League\EntryResult;
 use App\League\TournamentResult;
-use App\Models\GameMatch;
-use App\Models\Season;
-use App\Models\Team;
-use App\Models\Tournament;
 use App\Models\TournamentGroup;
-use App\Models\TournamentTeam;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Collection;
 use InvalidArgumentException;
 use Tests\TestCase;
 
@@ -27,93 +18,8 @@ use Tests\TestCase;
  */
 class TournamentResultTest extends TestCase
 {
+    use BuildsTournaments;
     use RefreshDatabase;
-
-    private Tournament $tournament;
-
-    /** @var array<string, TournamentTeam> */
-    private array $entries = [];
-
-    private int $matchNo = 0;
-
-    private function tournament(TournamentType $type = TournamentType::Regular, TournamentFormat $format = TournamentFormat::Knockout): void
-    {
-        $season = Season::create(['year' => 2027, 'name' => 'C-Liga 2027', 'status' => 'active']);
-
-        $this->tournament = Tournament::create([
-            'season_id' => $season->id,
-            'ordinal' => 1,
-            'type' => $type,
-            'format' => $format,
-            'name' => 'Test Cup',
-            'location' => 'Cazin',
-            'starts_on' => '2027-06-11',
-            'ends_on' => '2027-06-13',
-        ]);
-    }
-
-    private function entry(string $name, ?string $reentryOf = null, RegistrationStatus $status = RegistrationStatus::Registered, ?TournamentGroup $group = null): void
-    {
-        $team = Team::firstOrCreate(['name' => $name]);
-
-        $this->entries[$reentryOf === null ? $name : $name.'*'] = TournamentTeam::create([
-            'tournament_id' => $this->tournament->id,
-            'team_id' => $team->id,
-            'group_id' => $group?->id,
-            'is_reentry' => $reentryOf !== null,
-            'reentry_of_id' => $reentryOf !== null ? $this->entries[$reentryOf]->id : null,
-            'status' => $status,
-        ]);
-    }
-
-    /** A played match; the first entry wins with the given score. */
-    private function win(string $winner, string $loser, int $round, MatchStage $stage = MatchStage::Knockout, string $score = '2:1', ?TournamentGroup $group = null): void
-    {
-        [$winnerGoals, $loserGoals] = array_map('intval', explode(':', $score));
-
-        GameMatch::create([
-            'tournament_id' => $this->tournament->id,
-            'group_id' => $group?->id,
-            'stage' => $stage,
-            'round' => $round,
-            'match_no' => ++$this->matchNo,
-            'home_entry_id' => $this->entries[$winner]->id,
-            'away_entry_id' => $this->entries[$loser]->id,
-            'home_score' => $winnerGoals,
-            'away_score' => $loserGoals,
-            'result_type' => MatchResultType::Played,
-            'winner_entry_id' => $this->entries[$winner]->id,
-            'status' => MatchStatus::Finished,
-        ]);
-    }
-
-    private function bye(string $entry, int $round): void
-    {
-        GameMatch::create([
-            'tournament_id' => $this->tournament->id,
-            'stage' => MatchStage::Knockout,
-            'round' => $round,
-            'match_no' => ++$this->matchNo,
-            'home_entry_id' => $this->entries[$entry]->id,
-            'away_entry_id' => null,
-            'result_type' => MatchResultType::Bye,
-            'winner_entry_id' => $this->entries[$entry]->id,
-            'status' => MatchStatus::Finished,
-        ]);
-    }
-
-    /**
-     * @param  Collection<int, EntryResult>  $results
-     * @return array<string, array{int, int}> name → [placement, points]
-     */
-    private function table(Collection $results): array
-    {
-        $names = array_flip(array_map(fn (TournamentTeam $entry): int => $entry->id, $this->entries));
-
-        return $results->mapWithKeys(fn (EntryResult $result): array => [
-            $names[$result->entry->id] => [$result->placement, $result->points],
-        ])->all();
-    }
 
     public function test_knockout_with_eight_teams_and_a_match_for_third_place(): void
     {

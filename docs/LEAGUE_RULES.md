@@ -1,0 +1,208 @@
+# C-Liga — League logic specification
+
+Source: _Propozicije C-Lige 2026_ (rulebook, articles cited as `čl. X.Y`), checked against the
+2026 documents: _Karton turnira 2026_ (20 tournament cards), _Ekipni poredak 2026_ (points per
+team per tournament), _Bilten 2026_ and _Lista igrača za Finale 2026_.
+
+Every rule below is marked:
+
+- **Confirmed**: stated in the rulebook and matching the 2026 results.
+- **Inferred**: not written explicitly, but the 2026 results only make sense this way.
+- **Open**: rulebook and 2026 results disagree or say nothing. To be confirmed with the league
+  before it is coded as final. Until then the code uses the default given here, kept as a
+  season rule where possible so it can change without code changes.
+
+---
+
+## 1. Tournament points (bodovi s turnira)
+
+### 1.1 Knockout ladder — Confirmed (čl. 17.6, 2.6, 4.6)
+
+| Result at the tournament | Rounds won | Points |
+| ------------------------ | ---------- | ------ |
+| Took part, lost round 1  | 0          | 1      |
+| Lost round 2             | 1          | 3      |
+| Lost round 3             | 2          | 7      |
+| Lost round 4             | 3          | 15     |
+| Lost round 5             | 4          | 31     |
+| Lost round 6             | 5          | 63     |
+| Won a 6-round tournament | 6          | 127    |
+
+Formula: `points = 2^(roundsWon + 1) - 1`
+(1 for taking part, then +2, +4, +8 … for each round won; the final winner "doubles", čl. 4.6,
+which gives the same number.)
+
+Season rules used: `participation_points = 1`, `first_advance_points = 2`.
+
+2026 check: every knockout tournament's points fit this ladder (winners 31, 63 or 127
+depending on the number of rounds).
+
+### 1.2 A bye counts as a round won — Inferred (čl. 8.6)
+
+Brackets with an odd number of teams give one team a bye (slobodna ekipa). The 2026 results
+only add up if a bye counts as a round won. Example, Skokovi Cup (22 teams): 63, 31, 19, then
+7, 7, 7 — three teams reached the semi-final round, one of them went straight to the final.
+
+A team can have at most one bye per tournament (čl. 8.6). The system will enforce this.
+
+### 1.3 Third place — Confirmed (čl. 3.6, 14.6)
+
+The third-placed team gets its points plus **half of the points it earned in its last won
+round**: `points + 2^(roundsWon - 1)`.
+
+| Third place after | Points                                                               |
+| ----------------- | -------------------------------------------------------------------- |
+| 2 rounds won (7)  | 7 + 2 = **9** (Miostrah, Koprivski dani)                             |
+| 3 rounds won (15) | 15 + 4 = **19** (most tournaments)                                   |
+| 4 rounds won (31) | 31 + 8 = **39** (Gata, KUP Salih Omerčević, Tržac, Kudići, Konjodor) |
+
+If there is no match for third place, third place is decided "on the results of the tournament"
+(čl. 14.6). The system lets the admin pick the third-placed team among the semi-final losers.
+
+**Open (Q1):** Brekovica 2026 shows third place = **35** (31 + 4). By the rule above it should
+be 39. Either a mistake in the document or a different rule for group tournaments.
+
+### 1.4 Group stage — Confirmed for the winner, Open for the runner-up (čl. 13.6, 9.13)
+
+When only one team per group goes through, the group winner's advance counts **double**
+(two rounds won). 2026 check: Gata and Tržac ("Bod sistem + Eliminacija") jump from 3 straight to 15.
+
+**Open (Q2):** the runner-up "is also scored" (čl. 13.6) and 9.13 refers to the 2025 rulebook.
+The 2026 results show no extra points for runners-up. Default: runner-up gets the points of
+the round reached, with no group bonus.
+
+### 1.5 Re-entry (dodatna prijava) — Confirmed (čl. 6.6, 15.6, 16.6)
+
+In knockout tournaments a team that lost its first match may enter again once, under the same
+name, for round 1 only. The re-entry earns **0 points** (shown as `-` and marked `*` in the
+2026 table). The team's points come from its first entry only.
+
+Season rule used: re-entry points = 0 (fixed).
+
+**Open (Q3):** what if the re-entry goes far, e.g. wins the tournament? 2026 has no such case.
+Default: still 0 points, but the placing is shown.
+
+### 1.6 Disqualification — Inferred (čl. 7.13)
+
+A disqualified team (DISKV., 39 cases in 2026) gets **0 points**, also no participation point.
+
+**Open (Q4):** confirm that DISKV. also loses the participation point.
+
+### 1.7 No-show — Confirmed (čl. 20.6)
+
+A team that does not come without excuse: −1 point (point adjustment) and a 50 KM fine.
+It cannot play again until the fine is paid.
+
+### 1.8 Snapshot
+
+When the admin approves a tournament, placing, rounds won and points are stored on the
+registration. Later rule changes never change an approved tournament.
+
+---
+
+## 2. League table (tabela lige)
+
+### 2.1 Total — Confirmed (čl. 1.6, 2.6, 9.6)
+
+`total = Σ points from approved regular tournaments + Σ point adjustments + full attendance bonus`
+
+- Only **approved** tournaments count.
+- The **Finale** never gives league points.
+- **Full attendance bonus**: +20 to a team that took part in every tournament of the season
+  (čl. 9.6). Calculated, not stored.
+- **Points belong to the base team name** (čl. 3.4, 5.4): "Boss Star & Autoservis ASKO" at one
+  tournament is still "Boss Star" in the league table.
+
+### 2.2 Point adjustments — Confirmed
+
+| Reason                       | Points                              | Rule     |
+| ---------------------------- | ----------------------------------- | -------- |
+| No-show                      | −1                                  | čl. 20.6 |
+| Unpaid team membership       | all points of the season removed    | čl. 3.3  |
+| Name change without approval | loses points won so far             | čl. 1.4  |
+| Skipped the Finale           | −20, applied to the **next** season | čl. 7.9  |
+| Decision of the Radna grupa  | any                                 | čl. 7.16 |
+
+### 2.3 Tie-break — Confirmed (čl. 5.6)
+
+1. more **better placings** (more 1st places, then more 2nd places, and so on)
+2. more **tournaments played**
+3. **head-to-head** matches
+4. total **goal difference**
+5. a play-off match on neutral ground (outside the system: admin sets the order)
+
+### 2.4 Finale qualification — Confirmed (čl. 7.6, 5.7, 6.9)
+
+- A team needs at least **33 %** of the season's tournaments to qualify.
+- Top **6** qualified teams play the Finale.
+- If a team withdraws, everyone below moves up one place and the 7th joins.
+
+---
+
+## 3. Top scorers (najbolji strijelac) — Confirmed (čl. 18.6, 5.13, 11.13)
+
+- Only goals from the **first phase** (regular tournaments, not the Finale) count.
+- Goals from **forfeits** (par-forfe 3:0) count in the score, never for scorers.
+- **Own goals** count for the team, never for a scorer.
+- Tie-break: 1) more goals in fewer matches (all scheduled matches), 2) more goals in the
+  later, more important matches, 3) player from the better-placed team, 4) shared award.
+
+Nomination for individual awards requires 33 % participation (čl. 19.6).
+
+---
+
+## 4. Group standings (bod sistem) — Confirmed (čl. 1.13 – 10.13)
+
+- Everyone plays everyone in the group. Win 3, draw 1, loss 0.
+- A draw goes straight to 6 m penalties (3 + 1 by 1) (čl. 4.13).
+- Order: points → head-to-head → goal difference → goals scored → better placing in this
+  tournament in earlier years → better C-Liga placing in earlier seasons → lots (admin decides).
+- A forfeit result that concerns only one team: all that team's results are removed and a mini
+  table is made (čl. 6.13).
+- Equal points after penalties: the team that won the penalties is ahead (čl. 10.13).
+
+---
+
+## 5. Rosters and eligibility — Confirmed
+
+| Rule                                | Value                           | Article     |
+| ----------------------------------- | ------------------------------- | ----------- |
+| Max players per team per tournament | 13                              | 1.11, 10.11 |
+| Free players                        | 10; each one over 10 pays 50 KM | 10.6, 10.11 |
+| One team per player per tournament  | enforced in the database        | 11.6        |
+| Max players on the match sheet      | 10 + 3                          | 2.11        |
+| Minimum to start a match            | 2 players + goalkeeper          | 7.11        |
+| Unpaid membership (10 KM / season)  | team cannot register            | 2.3, 3.3    |
+| Unpaid red card fine (30 KM)        | player and team cannot play     | 5.3, 10.16  |
+| Player under suspension             | cannot play for any team        | 11.11       |
+
+## 6. Cards and suspensions — Confirmed (čl. 11.16, 4.16, 10.16, 8.16)
+
+- **Yellow cards** add up within one tournament: after the **3rd** the player misses the next
+  match. All yellows reset at the end of the tournament.
+- **Red card**: player leaves the match; fine 30 KM, owed by player and team; the Radna grupa
+  decides any further suspension (stored as a manual suspension).
+- Suspensions start automatically from the offence and run for the matches/tournaments decided.
+
+## 7. Finale — Confirmed (čl. 2.7, 4.7, 1.9 – 9.9)
+
+- 6 teams. Round 1: 4 vs 5, 3 vs 6. Semi-finals: 1 vs winner of 4–5, 2 vs winner of 3–6. Final.
+  No match for 3rd place; 3rd/4th decided on earlier results (čl. 7.7).
+- Squad: max 12, from players who played for the team at least once this season; max 3 new
+  players at 100 KM each.
+- A team that does not turn up: match registered 3:0, those goals do not count for scorers.
+- Unjustified absence: 500 KM and −20 points next season.
+
+---
+
+## Open questions for the league
+
+| #   | Question                                                          | Default until answered                |
+| --- | ----------------------------------------------------------------- | ------------------------------------- |
+| Q1  | Brekovica 2026 third place 35 or 39?                              | 39 (by čl. 3.6)                       |
+| Q2  | Group runner-up points when one team per group goes through       | points of the round reached, no bonus |
+| Q3  | Re-entry that goes far (e.g. wins) — still 0 points?              | 0                                     |
+| Q4  | Disqualified team keeps the participation point?                  | no (0)                                |
+| Q5  | Third place without a 3rd-place match: by which result exactly?   | admin chooses                         |
+| Q6  | Referees and officials: track their 10 KM/day fees from season 1? | track names only                      |
+| Q7  | Name change: separate name history, or the audit log is enough?   | name per tournament + audit log       |

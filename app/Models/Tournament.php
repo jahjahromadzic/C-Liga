@@ -19,7 +19,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'season_id', 'delegate_id', 'ordinal', 'type', 'format', 'name', 'location',
     'starts_on', 'ends_on', 'organizer_name', 'organizer_phone', 'prize_fund',
-    'entry_fee', 'match_minutes', 'status', 'notes',
+    'first_prize', 'entry_fee', 'reentry_fee', 'charity_amount', 'match_minutes',
+    'status', 'notes',
 ])]
 class Tournament extends Model
 {
@@ -33,6 +34,9 @@ class Tournament extends Model
             'ends_on' => 'date',
             'prize_fund' => 'decimal:2',
             'entry_fee' => 'decimal:2',
+            'reentry_fee' => 'decimal:2',
+            'first_prize' => 'decimal:2',
+            'charity_amount' => 'decimal:2',
             'submitted_at' => 'datetime',
             'approved_at' => 'datetime',
         ];

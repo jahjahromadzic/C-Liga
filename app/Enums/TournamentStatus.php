@@ -2,9 +2,10 @@
 
 namespace App\Enums;
 
+use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
-enum TournamentStatus: string implements HasLabel
+enum TournamentStatus: string implements HasColor, HasLabel
 {
     /** In the calendar, not started yet. */
     case Planned = 'planned';
@@ -25,6 +26,16 @@ enum TournamentStatus: string implements HasLabel
             self::InProgress => 'U toku',
             self::Submitted => 'Predan',
             self::Approved => 'Odobren',
+        };
+    }
+
+    public function getColor(): string
+    {
+        return match ($this) {
+            self::Planned => 'gray',
+            self::InProgress => 'warning',
+            self::Submitted => 'info',
+            self::Approved => 'success',
         };
     }
 }

@@ -1,0 +1,82 @@
+<?php
+
+// Bosnian validation messages. Rules not listed here fall back to English (lang/en).
+return [
+    'accepted' => 'Polje :attribute mora biti prihvaćeno.',
+    'after' => 'Polje :attribute mora biti datum poslije :date.',
+    'after_or_equal' => 'Polje :attribute mora biti datum poslije ili jednak :date.',
+    'array' => 'Polje :attribute mora biti niz.',
+    'before' => 'Polje :attribute mora biti datum prije :date.',
+    'before_or_equal' => 'Polje :attribute mora biti datum prije ili jednak :date.',
+    'between' => [
+        'numeric' => 'Polje :attribute mora biti između :min i :max.',
+        'string' => 'Polje :attribute mora imati između :min i :max znakova.',
+        'file' => 'Fajl :attribute mora imati između :min i :max KB.',
+        'array' => 'Polje :attribute mora imati između :min i :max stavki.',
+    ],
+    'boolean' => 'Polje :attribute mora biti da ili ne.',
+    'confirmed' => 'Potvrda za :attribute se ne poklapa.',
+    'current_password' => 'Lozinka nije tačna.',
+    'date' => 'Polje :attribute nije ispravan datum.',
+    'date_format' => 'Polje :attribute nije u formatu :format.',
+    'different' => 'Polja :attribute i :other moraju biti različita.',
+    'digits' => 'Polje :attribute mora imati :digits cifara.',
+    'digits_between' => 'Polje :attribute mora imati između :min i :max cifara.',
+    'distinct' => 'Polje :attribute ima duplu vrijednost.',
+    'email' => 'Polje :attribute mora biti ispravna email adresa.',
+    'exists' => 'Izabrana vrijednost za :attribute ne postoji.',
+    'file' => 'Polje :attribute mora biti fajl.',
+    'filled' => 'Polje :attribute mora imati vrijednost.',
+    'gt' => [
+        'numeric' => 'Polje :attribute mora biti veće od :value.',
+    ],
+    'gte' => [
+        'numeric' => 'Polje :attribute mora biti veće ili jednako :value.',
+    ],
+    'image' => 'Polje :attribute mora biti slika.',
+    'in' => 'Izabrana vrijednost za :attribute nije ispravna.',
+    'integer' => 'Polje :attribute mora biti cijeli broj.',
+    'lt' => [
+        'numeric' => 'Polje :attribute mora biti manje od :value.',
+    ],
+    'lte' => [
+        'numeric' => 'Polje :attribute mora biti manje ili jednako :value.',
+    ],
+    'max' => [
+        'numeric' => 'Polje :attribute ne smije biti veće od :max.',
+        'string' => 'Polje :attribute ne smije imati više od :max znakova.',
+        'file' => 'Fajl :attribute ne smije biti veći od :max KB.',
+        'array' => 'Polje :attribute ne smije imati više od :max stavki.',
+    ],
+    'mimes' => 'Fajl :attribute mora biti tipa: :values.',
+    'min' => [
+        'numeric' => 'Polje :attribute mora biti najmanje :min.',
+        'string' => 'Polje :attribute mora imati najmanje :min znakova.',
+        'file' => 'Fajl :attribute mora imati najmanje :min KB.',
+        'array' => 'Polje :attribute mora imati najmanje :min stavki.',
+    ],
+    'numeric' => 'Polje :attribute mora biti broj.',
+    'password' => [
+        'letters' => 'Lozinka mora sadržavati barem jedno slovo.',
+        'mixed' => 'Lozinka mora sadržavati barem jedno veliko i jedno malo slovo.',
+        'numbers' => 'Lozinka mora sadržavati barem jedan broj.',
+        'symbols' => 'Lozinka mora sadržavati barem jedan znak.',
+        'uncompromised' => 'Ova lozinka se pojavila u curenju podataka. Izaberite drugu.',
+    ],
+    'regex' => 'Format polja :attribute nije ispravan.',
+    'required' => 'Polje :attribute je obavezno.',
+    'required_if' => 'Polje :attribute je obavezno kada je :other :value.',
+    'required_with' => 'Polje :attribute je obavezno kada je :values popunjeno.',
+    'required_without' => 'Polje :attribute je obavezno kada :values nije popunjeno.',
+    'same' => 'Polja :attribute i :other se moraju poklapati.',
+    'size' => [
+        'numeric' => 'Polje :attribute mora biti :size.',
+        'string' => 'Polje :attribute mora imati :size znakova.',
+    ],
+    'string' => 'Polje :attribute mora biti tekst.',
+    'unique' => 'Vrijednost u polju :attribute već postoji.',
+    'uploaded' => 'Fajl :attribute nije uspješno učitan.',
+    'url' => 'Polje :attribute mora biti ispravan link.',
+
+    'attributes' => [],
+];

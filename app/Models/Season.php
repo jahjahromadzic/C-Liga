@@ -46,6 +46,22 @@ class Season extends Model
         ];
     }
 
+    /**
+     * All rules for a season: defaults first, then the stored values,
+     * cast to the same type as the default (int or float).
+     */
+    public static function normalizeRules(array $rules): array
+    {
+        $result = [];
+
+        foreach (self::DEFAULT_RULES as $key => $default) {
+            $value = $rules[$key] ?? $default;
+            $result[$key] = is_float($default) ? (float) $value : (int) $value;
+        }
+
+        return $result;
+    }
+
     public function tournaments(): HasMany
     {
         return $this->hasMany(Tournament::class)->orderBy('ordinal');

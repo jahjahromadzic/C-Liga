@@ -11,6 +11,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property TournamentType $type
+ * @property TournamentFormat $format
+ * @property TournamentStatus $status
+ */
 #[Fillable([
     'season_id', 'delegate_id', 'ordinal', 'type', 'format', 'name', 'location',
     'starts_on', 'ends_on', 'organizer_name', 'organizer_phone', 'prize_fund',
@@ -33,33 +38,45 @@ class Tournament extends Model
         ];
     }
 
+    /** @return BelongsTo<Season, $this> */
     public function season(): BelongsTo
     {
         return $this->belongsTo(Season::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function delegate(): BelongsTo
     {
         return $this->belongsTo(User::class, 'delegate_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
     }
 
+    /** @return HasMany<TournamentGroup, $this> */
     public function groups(): HasMany
     {
         return $this->hasMany(TournamentGroup::class)->orderBy('name');
     }
 
-    /** Team registrations for this tournament (prijave ekipa). */
+    /**
+     * Team registrations for this tournament (prijave ekipa).
+     *
+     * @return HasMany<TournamentTeam, $this>
+     */
     public function registrations(): HasMany
     {
         return $this->hasMany(TournamentTeam::class);
     }
 
-    /** Teams registered for this tournament. */
+    /**
+     * Teams registered for this tournament.
+     *
+     * @return BelongsToMany<Team, $this, TournamentTeam>
+     */
     public function teams(): BelongsToMany
     {
         return $this->belongsToMany(Team::class, 'tournament_teams')
@@ -68,7 +85,11 @@ class Tournament extends Model
             ->withTimestamps();
     }
 
-    /** All players on all rosters at this tournament. */
+    /**
+     * All players on all rosters at this tournament.
+     *
+     * @return HasMany<TournamentPlayer, $this>
+     */
     public function rosterEntries(): HasMany
     {
         return $this->hasMany(TournamentPlayer::class);
@@ -84,6 +105,7 @@ class Tournament extends Model
         return $this->status === TournamentStatus::Approved;
     }
 
+    /** @return HasMany<GameMatch, $this> */
     public function matches(): HasMany
     {
         return $this->hasMany(GameMatch::class)->orderBy('match_no');

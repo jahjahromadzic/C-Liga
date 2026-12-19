@@ -13,6 +13,31 @@ jobs:
   ci:
     runs-on: ubuntu-latest
 
+    # Tests need PostgreSQL: the migrations use CHECK constraints, expression
+    # indexes and composite foreign keys that SQLite does not support.
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: cliga_test
+          POSTGRES_USER: cliga
+          POSTGRES_PASSWORD: cliga_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cliga -d cliga_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: cliga_test
+      DB_USERNAME: cliga
+      DB_PASSWORD: cliga_ci
+
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -22,7 +47,8 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: '8.3'
+          php-version: '8.5'
+          extensions: pdo_pgsql, pgsql, intl
           tools: composer:v2
           coverage: none
 

@@ -31,16 +31,19 @@ class TournamentPlayer extends Model
         });
     }
 
+    /** @return BelongsTo<TournamentTeam, $this> */
     public function registration(): BelongsTo
     {
         return $this->belongsTo(TournamentTeam::class, 'tournament_team_id');
     }
 
+    /** @return BelongsTo<Tournament, $this> */
     public function tournament(): BelongsTo
     {
         return $this->belongsTo(Tournament::class);
     }
 
+    /** @return BelongsTo<Player, $this> */
     public function player(): BelongsTo
     {
         return $this->belongsTo(Player::class);

@@ -21,13 +21,21 @@ class Team extends Model
         ];
     }
 
-    /** All registrations of this team (one per tournament). */
+    /**
+     * All registrations of this team (one per tournament).
+     *
+     * @return HasMany<TournamentTeam, $this>
+     */
     public function registrations(): HasMany
     {
         return $this->hasMany(TournamentTeam::class);
     }
 
-    /** Tournaments this team registered for. */
+    /**
+     * Tournaments this team registered for.
+     *
+     * @return BelongsToMany<Tournament, $this, TournamentTeam>
+     */
     public function tournaments(): BelongsToMany
     {
         return $this->belongsToMany(Tournament::class, 'tournament_teams')
@@ -36,21 +44,25 @@ class Team extends Model
             ->withTimestamps();
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** @return HasMany<Charge, $this> */
     public function charges(): HasMany
     {
         return $this->hasMany(Charge::class);
     }
 
+    /** @return HasMany<PointAdjustment, $this> */
     public function pointAdjustments(): HasMany
     {
         return $this->hasMany(PointAdjustment::class);
     }
 
+    /** @return HasMany<Suspension, $this> */
     public function suspensions(): HasMany
     {
         return $this->hasMany(Suspension::class);

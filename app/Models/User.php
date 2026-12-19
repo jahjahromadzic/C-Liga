@@ -80,7 +80,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->role === UserRole::Delegate;
     }
 
-    /** Tournaments this user is the delegate for. */
+    /**
+     * Tournaments this user is the delegate for.
+     *
+     * @return HasMany<Tournament, $this>
+     */
     public function delegatedTournaments(): HasMany
     {
         return $this->hasMany(Tournament::class, 'delegate_id');

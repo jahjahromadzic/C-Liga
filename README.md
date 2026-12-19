@@ -16,11 +16,11 @@ League management software for the C-Liga, an amateur futsal tournament league i
 
 ## Roles
 
-| Role | Access |
-|---|---|
-| Administrator | Full access: seasons, rules, approvals, finances, every tournament |
+| Role                | Access                                                                                  |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| Administrator       | Full access: seasons, rules, approvals, finances, every tournament                      |
 | Tournament delegate | One tournament: registers teams and players, enters every match result, scorer and card |
-| Guest | Public, read-only: schedule, results, standings and top scorers |
+| Guest               | Public, read-only: schedule, results, standings and top scorers                         |
 
 ## Planned tech stack
 

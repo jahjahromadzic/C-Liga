@@ -26,43 +26,57 @@ class Charge extends Model
         ];
     }
 
-    /** Charge::unpaid()->get() */
+    /**
+     * Charge::unpaid()->get()
+     *
+     * @param  Builder<Charge>  $query
+     */
     public function scopeUnpaid(Builder $query): void
     {
         $query->where('status', ChargeStatus::Unpaid);
     }
 
+    /** @return BelongsTo<Season, $this> */
     public function season(): BelongsTo
     {
         return $this->belongsTo(Season::class);
     }
 
+    /** @return BelongsTo<Team, $this> */
     public function team(): BelongsTo
     {
         return $this->belongsTo(Team::class);
     }
 
+    /** @return BelongsTo<Player, $this> */
     public function player(): BelongsTo
     {
         return $this->belongsTo(Player::class);
     }
 
-    /** Referee or delegate who owes an official fee. */
+    /**
+     * Referee or delegate who owes an official fee.
+     *
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<Tournament, $this> */
     public function tournament(): BelongsTo
     {
         return $this->belongsTo(Tournament::class);
     }
 
+    /** @return BelongsTo<GameMatch, $this> */
     public function match(): BelongsTo
     {
         return $this->belongsTo(GameMatch::class, 'match_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');

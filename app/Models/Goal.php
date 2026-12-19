@@ -17,16 +17,19 @@ class Goal extends Model
         ];
     }
 
+    /** @return BelongsTo<GameMatch, $this> */
     public function match(): BelongsTo
     {
         return $this->belongsTo(GameMatch::class, 'match_id');
     }
 
+    /** @return BelongsTo<Player, $this> */
     public function player(): BelongsTo
     {
         return $this->belongsTo(Player::class);
     }
 
+    /** @return BelongsTo<Team, $this> */
     public function team(): BelongsTo
     {
         return $this->belongsTo(Team::class);

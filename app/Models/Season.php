@@ -7,6 +7,12 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property int $year
+ * @property string $name
+ * @property SeasonStatus $status
+ * @property array<string, int|float>|null $rules
+ */
 #[Fillable(['year', 'name', 'status', 'rules'])]
 class Season extends Model
 {
@@ -49,6 +55,9 @@ class Season extends Model
     /**
      * All rules for a season: defaults first, then the stored values,
      * cast to the same type as the default (int or float).
+     *
+     * @param  array<string, mixed>  $rules
+     * @return array<string, int|float>
      */
     public static function normalizeRules(array $rules): array
     {
@@ -62,6 +71,7 @@ class Season extends Model
         return $result;
     }
 
+    /** @return HasMany<Tournament, $this> */
     public function tournaments(): HasMany
     {
         return $this->hasMany(Tournament::class)->orderBy('ordinal');
@@ -73,16 +83,19 @@ class Season extends Model
         return ($this->rules ?? [])[$key] ?? self::DEFAULT_RULES[$key] ?? null;
     }
 
+    /** @return HasMany<Charge, $this> */
     public function charges(): HasMany
     {
         return $this->hasMany(Charge::class);
     }
 
+    /** @return HasMany<PointAdjustment, $this> */
     public function pointAdjustments(): HasMany
     {
         return $this->hasMany(PointAdjustment::class);
     }
 
+    /** @return HasMany<Suspension, $this> */
     public function suspensions(): HasMany
     {
         return $this->hasMany(Suspension::class);

@@ -12,6 +12,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A single match (utakmica). Named GameMatch because "match" is a reserved word in PHP.
+ *
+ * @property MatchStage $stage
+ * @property MatchResultType $result_type
+ * @property MatchStatus $status
  */
 #[Fillable([
     'tournament_id', 'group_id', 'stage', 'round', 'match_no', 'scheduled_at',
@@ -38,36 +42,43 @@ class GameMatch extends Model
         ];
     }
 
+    /** @return BelongsTo<Tournament, $this> */
     public function tournament(): BelongsTo
     {
         return $this->belongsTo(Tournament::class);
     }
 
+    /** @return BelongsTo<TournamentGroup, $this> */
     public function group(): BelongsTo
     {
         return $this->belongsTo(TournamentGroup::class, 'group_id');
     }
 
+    /** @return BelongsTo<Team, $this> */
     public function homeTeam(): BelongsTo
     {
         return $this->belongsTo(Team::class, 'home_team_id');
     }
 
+    /** @return BelongsTo<Team, $this> */
     public function awayTeam(): BelongsTo
     {
         return $this->belongsTo(Team::class, 'away_team_id');
     }
 
+    /** @return BelongsTo<Team, $this> */
     public function winner(): BelongsTo
     {
         return $this->belongsTo(Team::class, 'winner_team_id');
     }
 
+    /** @return HasMany<Goal, $this> */
     public function goals(): HasMany
     {
         return $this->hasMany(Goal::class, 'match_id');
     }
 
+    /** @return HasMany<Card, $this> */
     public function cards(): HasMany
     {
         return $this->hasMany(Card::class, 'match_id');

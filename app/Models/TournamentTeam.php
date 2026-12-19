@@ -34,27 +34,35 @@ class TournamentTeam extends Pivot
         ];
     }
 
+    /** @return BelongsTo<Tournament, $this> */
     public function tournament(): BelongsTo
     {
         return $this->belongsTo(Tournament::class);
     }
 
+    /** @return BelongsTo<Team, $this> */
     public function team(): BelongsTo
     {
         return $this->belongsTo(Team::class);
     }
 
+    /** @return BelongsTo<TournamentGroup, $this> */
     public function group(): BelongsTo
     {
         return $this->belongsTo(TournamentGroup::class, 'group_id');
     }
 
-    /** Roster: players registered for this team at this tournament. */
+    /**
+     * Roster: players registered for this team at this tournament.
+     *
+     * @return HasMany<TournamentPlayer, $this>
+     */
     public function players(): HasMany
     {
         return $this->hasMany(TournamentPlayer::class, 'tournament_team_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function registeredBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'registered_by');

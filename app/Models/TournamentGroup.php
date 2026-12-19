@@ -10,12 +10,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['tournament_id', 'name', 'advance_count'])]
 class TournamentGroup extends Model
 {
+    /** @return BelongsTo<Tournament, $this> */
     public function tournament(): BelongsTo
     {
         return $this->belongsTo(Tournament::class);
     }
 
-    /** Team registrations placed in this group. */
+    /**
+     * Team registrations placed in this group.
+     *
+     * @return HasMany<TournamentTeam, $this>
+     */
     public function registrations(): HasMany
     {
         return $this->hasMany(TournamentTeam::class, 'group_id');

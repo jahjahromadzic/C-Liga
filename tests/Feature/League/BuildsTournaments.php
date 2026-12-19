@@ -9,13 +9,16 @@ use App\Enums\RegistrationStatus;
 use App\Enums\TournamentFormat;
 use App\Enums\TournamentStatus;
 use App\Enums\TournamentType;
+use App\Enums\UserRole;
 use App\League\EntryResult;
+use App\League\TournamentApproval;
 use App\Models\GameMatch;
 use App\Models\Season;
 use App\Models\Team;
 use App\Models\Tournament;
 use App\Models\TournamentGroup;
 use App\Models\TournamentTeam;
+use App\Models\User;
 use Illuminate\Support\Collection;
 
 /**
@@ -31,16 +34,20 @@ trait BuildsTournaments
 
     private int $matchNo = 0;
 
+    /**
+     * Starts a new tournament in season 2027 (created once). Entries and match numbers
+     * start again for every tournament; teams with the same name are the same team.
+     */
     private function tournament(
         TournamentType $type = TournamentType::Regular,
         TournamentFormat $format = TournamentFormat::Knockout,
         TournamentStatus $status = TournamentStatus::Submitted,
     ): void {
-        $season = Season::create(['year' => 2027, 'name' => 'C-Liga 2027', 'status' => 'active']);
+        $season = Season::firstOrCreate(['year' => 2027], ['name' => 'C-Liga 2027', 'status' => 'active']);
 
         $this->tournament = Tournament::create([
             'season_id' => $season->id,
-            'ordinal' => 1,
+            'ordinal' => Tournament::query()->where('season_id', $season->id)->count() + 1,
             'type' => $type,
             'format' => $format,
             'name' => 'Test Cup',
@@ -49,6 +56,21 @@ trait BuildsTournaments
             'ends_on' => '2027-06-13',
             'status' => $status,
         ]);
+
+        $this->entries = [];
+        $this->matchNo = 0;
+    }
+
+    /** Approves the current tournament as an admin. */
+    private function approve(?string $thirdPlace = null): void
+    {
+        $admin = User::query()->where('role', UserRole::Admin)->first() ?? User::factory()->create(['role' => UserRole::Admin]);
+
+        (new TournamentApproval)->approve(
+            $this->tournament,
+            $admin,
+            $thirdPlace !== null ? $this->entries[$thirdPlace]->id : null,
+        );
     }
 
     private function entry(string $name, ?string $reentryOf = null, RegistrationStatus $status = RegistrationStatus::Registered, ?TournamentGroup $group = null): void
@@ -66,11 +88,11 @@ trait BuildsTournaments
     }
 
     /** A played match; the first entry wins with the given score. */
-    private function win(string $winner, string $loser, int $round, MatchStage $stage = MatchStage::Knockout, string $score = '2:1', ?TournamentGroup $group = null): void
+    private function win(string $winner, string $loser, int $round, MatchStage $stage = MatchStage::Knockout, string $score = '2:1', ?TournamentGroup $group = null): GameMatch
     {
         [$winnerGoals, $loserGoals] = array_map('intval', explode(':', $score));
 
-        GameMatch::create([
+        return GameMatch::create([
             'tournament_id' => $this->tournament->id,
             'group_id' => $group?->id,
             'stage' => $stage,

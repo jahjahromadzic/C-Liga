@@ -252,6 +252,23 @@ Code: `app/League/GroupDraw.php`, `GroupStandings.php`, `GroupStage.php`.
   (groups in pairs A–B, C–D: 1A–1B with one team through, 1A–2B and 1B–2A with two).
   Two groups with one team through each: the knockout is the final.
 
+## 11. Results on the tournament day — Decision (project owner)
+
+Code: `app/League/MatchResult.php`, `MatchSchedule.php`.
+
+- "Počni utakmicu" puts the match on the pitch (status `in_progress`): guests see "Na terenu",
+  no score. Starting is optional; a result can be entered straight away.
+- A draw always goes to 6 m penalties (čl. 4.13): the penalty score is required and decides the
+  winner. In a group it only matters for the order (section 4).
+- Forfeit (par-forfe): 3:0 for the team that was ready; those goals never count for scorers.
+- A finished result can be reopened and fixed until something was drawn from it (the next
+  knockout round, or the knockout after the groups). After that only the admin can fix it.
+- One pitch, one order. Statuses: Završeno, Na terenu, Slijedi (first match not started),
+  Na rasporedu, Otkazano. Byes are not listed.
+- The delegate can move a match that has not started one place up or down (swap with the
+  neighbouring match that has not started either).
+- Nothing changes once the tournament is submitted.
+
 ## Open questions for the league
 
 | #   | Question                                                          | Default until answered                |

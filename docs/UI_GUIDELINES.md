@@ -8,6 +8,29 @@ Public pages (guests, players, sponsors) are not bound by the "General" rules be
 normal modern website design with richer layouts, sharing only the league's visual identity
 from "Look".
 
+## Brand
+
+Logo: `resources/brand/c-liga-logo-original.png` (original, 1417 px), `public/images/c-liga-logo.png` (512 px for the web).
+The logo is used as it is; it is never recoloured or redrawn.
+
+Colours taken from the logo: green `#93D250`, blue `#0000FF`, black.
+The pure logo colours are too loud for large areas of a screen, so the UI uses calmer shades
+of the same two colours:
+
+| Role        | Colour    | Use                                                  |
+| ----------- | --------- | ---------------------------------------------------- |
+| Brand green | `#93D250` | accents, highlights, active step, logo background    |
+| Dark green  | `#3F7A16` | green buttons and links on white (readable contrast) |
+| Brand blue  | `#1D3FD6` | headings, primary buttons, links                     |
+| Navy        | `#0F1E5C` | dark header/footer of the public site                |
+| Text        | `#111827` | body text                                            |
+| Background  | `#F7F9F4` | page background with a slight green tint             |
+
+Status colours stay separate from the brand: finished = green, next = amber, needs attention = red.
+
+The logo is a raster image. If the league has the original vector file (SVG, AI, PDF), it should
+replace it, so it stays sharp at every size.
+
 ## General
 
 - One task per screen. The screen says what to do next in plain Bosnian ("Potvrdi ekipe koje su došle").

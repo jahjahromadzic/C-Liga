@@ -188,6 +188,10 @@ Nomination for individual awards requires 33 % participation (čl. 19.6).
 
 - 6 teams. Round 1: 4 vs 5, 3 vs 6. Semi-finals: 1 vs winner of 4–5, 2 vs winner of 3–6. Final.
   No match for 3rd place; 3rd/4th decided on earlier results (čl. 7.7).
+- Code: `app/League/FinalsDraw.php`. No draw: the bracket follows the league table. Teams are
+  registered with seeds 1–6 only when every regular tournament of the season is approved; a
+  withdrawn team is replaced by registering again (the 7th joins, seeds move up). Once the
+  bracket exists the teams are fixed. The admin picks 3rd place when approving.
 - Squad: max 12, from players who played for the team at least once this season; max 3 new
   players at 100 KM each.
 - A team that does not turn up: match registered 3:0, those goals do not count for scorers.

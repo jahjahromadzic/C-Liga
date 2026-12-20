@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  * @property bool $is_reentry
  */
 #[Fillable([
-    'tournament_id', 'team_id', 'group_id', 'is_reentry', 'reentry_of_id', 'seed', 'status',
+    'tournament_id', 'team_id', 'group_id', 'group_position', 'is_reentry', 'reentry_of_id', 'seed', 'status',
     'placement', 'round_reached', 'points', 'registered_by',
 ])]
 class TournamentTeam extends Pivot
@@ -33,6 +33,7 @@ class TournamentTeam extends Pivot
             'status' => RegistrationStatus::class,
             'is_reentry' => 'boolean',
             'seed' => 'integer',
+            'group_position' => 'integer',
             'placement' => 'integer',
             'round_reached' => 'integer',
             'points' => 'integer',

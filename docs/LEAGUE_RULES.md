@@ -228,7 +228,29 @@ Code: `app/League/KnockoutDraw.php`.
   Round 2 can be drawn only when these matches are played too.
 - Two teams left: the final. The delegate can add a match for 3rd place between the two teams
   that lost the previous round.
-- Tournaments with groups: not covered yet (next step).
+- Tournaments with groups: see section 10.
+
+## 10. Group stage (grupe) — Decision (project owner), as the league plays it
+
+Code: `app/League/GroupDraw.php`, `GroupStandings.php`, `GroupStage.php`.
+
+- No seeds: every team is drawn into a group, random (software) or manual (physical draw).
+- Usually 3 or 4 teams per group; 1 or 2 teams per group go through (set by the delegate).
+  Groups are as even as possible (14 teams in 4 groups: 4, 4, 3, 3) and named A, B, C...
+- Everyone plays everyone. The software makes the schedule: kolo 1 of every group, then kolo 2,
+  so nobody plays two matches in a row when there is more than one group.
+- Group table: section 4. Head-to-head is taken among all the teams with equal points
+  (points in their matches, then 6 m penalties won against them, čl. 10.13); then goal
+  difference and goals scored of the whole group. — Inferred: the Propozicije do not say what
+  happens when three teams are equal; this is the usual reading.
+- Teams still equal on every rule are marked as tied. If the tie is on the line between going
+  through and going out, the knockout cannot be drawn until the admin sets the order (earlier
+  years, lots). Tied teams elsewhere keep a fixed order.
+- A disqualified team and all its group matches are left out of the table (čl. 6.13).
+- When the knockout is drawn, the final group positions are saved.
+- Knockout after the groups, the delegate chooses: a new draw (section 9) or crosswise
+  (groups in pairs A–B, C–D: 1A–1B with one team through, 1A–2B and 1B–2A with two).
+  Two groups with one team through each: the knockout is the final.
 
 ## Open questions for the league
 

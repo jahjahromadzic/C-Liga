@@ -10,6 +10,7 @@ use App\Enums\TournamentFormat;
 use App\Enums\TournamentStatus;
 use App\Models\GameMatch;
 use App\Models\Tournament;
+use App\Models\TournamentGroup;
 use App\Models\TournamentTeam;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,8 @@ use Random\Randomizer;
  *   the round-1 bye team plays one of them instead of going through (Q11, default).
  * - Two teams left: the final. Optionally a match for 3rd place between the two
  *   teams that lost the previous round.
+ * - Tournaments with groups: round 1 is drawn from the teams that went through their groups
+ *   (section 10), by draw or crosswise (1A–2B, 1B–2A).
  */
 final class KnockoutDraw
 {
@@ -40,6 +43,10 @@ final class KnockoutDraw
         $this->ensureCanDraw($this->tournament);
 
         $matches = $this->knockoutMatches();
+
+        if ($matches->isEmpty() && $this->tournament->format === TournamentFormat::GroupsKnockout) {
+            return new DrawRound(1, (new GroupStage($this->tournament))->qualifiers());
+        }
 
         if ($matches->isEmpty()) {
             $entries = $this->registered()->reject(fn (TournamentTeam $entry): bool => $entry->is_reentry)->values();
@@ -143,6 +150,48 @@ final class KnockoutDraw
     }
 
     /**
+     * First knockout round after the groups, crosswise: groups go in pairs (A–B, C–D...).
+     * One team per group: 1A–1B. Two per group: 1A–2B and 1B–2A.
+     *
+     * @return Collection<int, GameMatch>
+     */
+    public function drawCrossGroups(): Collection
+    {
+        return $this->locked(function (DrawRound $draw): Collection {
+            $groups = $this->tournament->groups()->get()->values();
+
+            if ($this->tournament->format !== TournamentFormat::GroupsKnockout || $draw->round !== 1 || $this->knockoutMatches()->isNotEmpty()) {
+                throw new DrawException('Unakrsni parovi su mogući samo za prvi krug poslije grupa.');
+            }
+
+            $advance = (int) $groups->first()?->advance_count;
+
+            if ($groups->count() % 2 === 1 || $groups->contains(fn (TournamentGroup $group): bool => $group->advance_count !== $advance) || $advance > 2) {
+                throw new DrawException('Unakrsni parovi trebaju paran broj grupa i isti broj prolaznika (1 ili 2) u svakoj grupi.');
+            }
+
+            $place = fn (int $groupId, int $position): int => (int) TournamentTeam::query()
+                ->where('group_id', $groupId)
+                ->where('group_position', $position)
+                ->value('id');
+
+            $pairs = [];
+            foreach ($groups->chunk(2) as $pair) {
+                [$first, $second] = $pair->values()->all();
+
+                if ($advance === 1) {
+                    $pairs[] = [$place($first->id, 1), $place($second->id, 1)];
+                } else {
+                    $pairs[] = [$place($first->id, 1), $place($second->id, 2)];
+                    $pairs[] = [$place($second->id, 1), $place($first->id, 2)];
+                }
+            }
+
+            return $this->create($draw, $pairs, null, false);
+        });
+    }
+
+    /**
      * Runs the draw with the tournament row locked, so a double tap cannot draw twice.
      *
      * @param  callable(DrawRound): Collection<int, GameMatch>  $callback
@@ -153,6 +202,10 @@ final class KnockoutDraw
         return DB::transaction(function () use ($callback): Collection {
             $tournament = Tournament::query()->whereKey($this->tournament->id)->lockForUpdate()->firstOrFail();
             $this->ensureCanDraw($tournament);
+
+            if ($tournament->format === TournamentFormat::GroupsKnockout && $this->knockoutMatches()->isEmpty()) {
+                (new GroupStage($tournament))->close();
+            }
 
             $matches = $callback($this->next());
 
@@ -290,10 +343,6 @@ final class KnockoutDraw
 
     private function ensureCanDraw(Tournament $tournament): void
     {
-        if ($tournament->format !== TournamentFormat::Knockout) {
-            throw new DrawException('Žrijeb za turnir s grupama još nije podržan.');
-        }
-
         if (! in_array($tournament->status, [TournamentStatus::Planned, TournamentStatus::InProgress], true)) {
             throw new DrawException('Žrijeb je moguć samo dok se turnir igra.');
         }

@@ -195,6 +195,41 @@ Nomination for individual awards requires 33 % participation (čl. 19.6).
 
 ---
 
+## 8. Publishing results — Decision (project owner)
+
+- There is no live score during a match. Matches often start late, so a running score would be unreliable.
+- The delegate may enter goals during the match or all at once at the end, but guests see nothing
+  until the delegate marks the match as finished. Then the result, scorers, bracket, group table
+  and league table update for everyone (pushed via Reverb, no page reload).
+- The public schedule shows the order of matches; kick-off times are only approximate
+  ("orijentaciono") and are never used for any calculation.
+- Each match shows a status derived from the order, not from the clock:
+  "Na terenu" (started by the delegate, no score shown), "Slijedi" (the first match after the
+  last finished one that is not yet started), "Na rasporedu" (the rest), "Završeno" (with result).
+  No minute estimates ("za 5 min"), because delays make them unreliable.
+- The delegate can change the order on the day (e.g. a team is late), and the statuses follow it.
+
+## 9. Knockout draw (žrijeb) — Decision (project owner), as the league plays it
+
+Code: `app/League/KnockoutDraw.php`.
+
+- The draw is made **one round at a time**, after every result of the previous round is entered.
+  There is no bracket drawn in advance: an even number at the start does not keep every round
+  even (24 → 12 → 6 → 3), and re-entries join after round 1.
+- For each round the delegate chooses: **random** (the software draws) or **manual** (the delegate
+  enters the pairs from a physical draw, in the drawn order). The software checks that every team
+  of the round appears exactly once.
+- Odd number of teams: one team goes through without playing (bye, counts as a round won, see 1.2).
+  Random draw: the software picks it at random. Manual: the delegate picks it. A team can have at
+  most one bye per tournament (čl. 8.6).
+- Round 1 is drawn from the registrations confirmed on the day (status "registered").
+- Re-entries (1.5) are drawn among themselves as extra round-1 matches. With an odd number of them,
+  the team that had the round-1 bye plays one of them instead (Q11, default until the league answers).
+  Round 2 can be drawn only when these matches are played too.
+- Two teams left: the final. The delegate can add a match for 3rd place between the two teams
+  that lost the previous round.
+- Tournaments with groups: not covered yet (next step).
+
 ## Open questions for the league
 
 | #   | Question                                                          | Default until answered                |

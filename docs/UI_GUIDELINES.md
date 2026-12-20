@@ -1,0 +1,71 @@
+# UI guidelines — delegate and admin
+
+The people using the delegate panel and the admin panel are mostly middle-aged league officials,
+not IT users. Simplicity comes before features. Every screen of those two panels is checked
+against this list.
+
+Public pages (guests, players, sponsors) are not bound by the "General" rules below: they get a
+normal modern website design with richer layouts, sharing only the league's visual identity
+from "Look".
+
+## General
+
+- One task per screen. The screen says what to do next in plain Bosnian ("Potvrdi ekipe koje su došle").
+- Normal text sizes. Simplicity comes from clear layout and few choices, not from large type.
+- Buttons and fields large enough to tap comfortably on a phone (standard ~44 px touch size).
+- Words from the tournament, never technical terms: "Izvuci parove", not "Generiši raspored";
+  "Ekipa prolazi bez igranja", not "bye".
+- Few fields, sensible defaults filled in. Optional things are hidden behind "Više opcija".
+- Every action that changes results asks once in plain words ("Završiti utakmicu 3:1 za Gata?").
+  Mistakes can be fixed: a finished match can be reopened until the tournament is submitted.
+- Clear feedback after every action (green message), errors say what to do, not what went wrong
+  in the code.
+- No hidden gestures (swipe, long press). Everything is a visible button.
+
+## Look
+
+Simple does not mean plain. The app has to look finished and modern, so the league is proud to show
+it to teams and sponsors.
+
+- One visual identity for the delegate panel, the admin panel and the public pages: the league's
+  logo and colours, one font, the same buttons, cards and spacing everywhere (shadcn/ui components,
+  Filament theme with the same colours and font).
+- Calm layout with plenty of space; colour is used for meaning (green finished, amber next,
+  red needs attention), not for decoration.
+- High contrast, so it can be read on a phone in a bright outdoor court or a dark hall.
+- Team names and results are the biggest things on the screen; the bracket and tables are drawn
+  as clear visuals, not as raw lists.
+- Small touches that make it feel alive: smooth transitions, a short highlight when a result appears.
+  Nothing that slows the delegate down.
+- Public pages (table, scorers, bracket, schedule) look best of all: that is what sponsors and
+  players see. They follow ordinary modern web design.
+
+## Delegate panel (React, phone and laptop)
+
+- Used on a phone or on a laptop at the table. Every screen works well on both: one column on
+  the phone, the same steps with more room on the laptop (e.g. matches list beside the result form).
+- On a laptop everything works with the keyboard too: Tab moves through fields, Enter confirms,
+  score fields accept typed numbers as well as the + / − buttons.
+- The tournament day is a fixed sequence of steps:
+    1. Ekipe (confirm who came, add a team)
+    2. Igrači (roster: "Preuzmi spisak s prošlog turnira", search, add)
+    3. Žrijeb (random or physical, one round at a time)
+    4. Utakmice (next match on top, enter result and scorers)
+    5. Predaj turnir
+- The current step is highlighted; finished steps show a tick.
+- Result entry: two score counters (+ / −, or type the number), scorers chosen by clicking the
+  player's name.
+- Sports halls often have a weak signal: entries are saved as soon as possible and the screen
+  shows clearly whether something is saved or still waiting.
+
+## Admin panel (Filament)
+
+- The menu shows only what the admin uses; rarely used things are grouped under "Administracija".
+- Bosnian labels everywhere, the same words as in the Propozicije.
+- Tables show only the important columns; details open on click.
+- The approval screen shows the result table before the admin clicks "Odobri".
+
+## Check
+
+Before the season, a real delegate and an admin from the league try the panels on their own
+phones/computers without help. Whatever they get stuck on is changed.

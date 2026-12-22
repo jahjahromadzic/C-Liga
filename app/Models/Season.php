@@ -28,6 +28,7 @@ class Season extends Model
         'finals_min_attendance_pct' => 33,    // čl. 7.6
         'finals_team_count' => 6,             // čl. 2.7
         'max_players_per_tournament' => 13,   // čl. 10.11
+        'min_players_to_start' => 3,          // čl. 7.11 (2 players + goalkeeper)
         'free_players_limit' => 10,           // čl. 10.11
         'extra_player_fee' => 50,             // čl. 10.11 (KM)
         'team_membership_fee' => 10,          // čl. 2.3 (KM)

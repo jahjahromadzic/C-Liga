@@ -7,7 +7,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['match_id', 'player_id', 'team_id', 'type', 'minute'])]
+/**
+ * @property CardType $type
+ * @property int $entry_no
+ */
+#[Fillable(['match_id', 'player_id', 'team_id', 'type', 'minute', 'entry_no'])]
 class Card extends Model
 {
     protected function casts(): array
@@ -15,6 +19,7 @@ class Card extends Model
         return [
             'type' => CardType::class,
             'minute' => 'integer',
+            'entry_no' => 'integer',
         ];
     }
 

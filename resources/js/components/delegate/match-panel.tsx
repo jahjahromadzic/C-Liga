@@ -1,0 +1,425 @@
+import { Link } from '@inertiajs/react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { ConfirmButton } from '@/components/delegate/controls';
+import { FinishMatch } from '@/components/delegate/finish-match';
+import { Scoreboard } from '@/components/delegate/scoreboard';
+import { useSave } from '@/hooks/use-save';
+import { cn } from '@/lib/utils';
+import {
+    card,
+    fine,
+    finish,
+    goal,
+    reopen,
+    undo,
+} from '@/routes/delegate/matches';
+import { show as showTeam } from '@/routes/delegate/teams';
+import type {
+    MatchRow,
+    MatchSheet,
+    SheetPlayer,
+    SheetSide,
+} from '@/types/delegate';
+
+type Mode = 'goal' | 'yellow' | 'red';
+
+type Props = {
+    tournamentId: number;
+    match: MatchRow;
+    sheet: MatchSheet;
+    canEnterData: boolean;
+};
+
+/** Scoreboard and entry of one match: first what happened, then the player. */
+export function MatchPanel({
+    tournamentId,
+    match,
+    sheet,
+    canEnterData,
+}: Props) {
+    const { busy, failed, save } = useSave();
+    const [mode, setMode] = useState<Mode>('goal');
+
+    const params = { tournament: tournamentId, match: sheet.id };
+    const score = match.score ?? [0, 0];
+    const editable = canEnterData && sheet.open && sheet.problem === null;
+
+    const addGoal = (side: SheetSide, playerId: number | null, own = false) => {
+        save(goal(params), {
+            entry_id: side.entryId,
+            player_id: playerId,
+            own_goal: own,
+            seen: sheet.seen,
+        });
+    };
+
+    const pick = (side: SheetSide, player: SheetPlayer) => {
+        if (mode === 'goal') {
+            addGoal(side, player.id);
+
+            return;
+        }
+
+        save(card(params), {
+            entry_id: side.entryId,
+            player_id: player.id,
+            type: mode,
+            seen: sheet.seen,
+        });
+        setMode('goal');
+    };
+
+    return (
+        <section className="min-w-0">
+            <div className="-mx-5 -mt-6 bg-navy px-5 pb-5 lg:m-0 lg:bg-transparent lg:p-0">
+                <h2 className="mb-3 hidden text-xl font-bold lg:block">
+                    {match.number}. utakmica, {match.label}
+                </h2>
+                <Scoreboard
+                    home={match.home}
+                    away={match.away}
+                    score={score}
+                    penalties={match.penalties}
+                />
+            </div>
+
+            {canEnterData && sheet.fines.length > 0 && !editable && (
+                <ul className="mt-4 flex flex-col gap-3">
+                    {sheet.fines.map((item) => (
+                        <li
+                            key={item.id}
+                            className="rounded-lg border border-red-700 p-4"
+                        >
+                            <p className="mb-3 text-lg font-semibold">
+                                Crveni karton: {item.player} ({item.team}),{' '}
+                                {item.amount} KM nije plaćeno
+                            </p>
+                            <ConfirmButton
+                                disabled={busy}
+                                question={`Da li je plaćeno ${item.amount} KM?`}
+                                detail={`${item.player}, ${item.team}. Uplata se bilježi na tvoje ime.`}
+                                confirmLabel="Da, plaćeno je"
+                                onConfirm={() =>
+                                    save(fine(params), { charge_id: item.id })
+                                }
+                            >
+                                Plaćeno
+                            </ConfirmButton>
+                        </li>
+                    ))}
+                </ul>
+            )}
+
+            {canEnterData && sheet.problem && (
+                <div className="mt-4 rounded-lg bg-league-mist px-4 py-4">
+                    <p className="text-lg font-semibold">{sheet.problem}</p>
+                    <div className="mt-3 flex flex-wrap gap-2 empty:hidden">
+                        {[sheet.home, sheet.away].map((side) => (
+                            <Link
+                                key={side.entryId}
+                                href={showTeam({
+                                    tournament: tournamentId,
+                                    registration: side.entryId,
+                                })}
+                                className="flex min-h-11 items-center rounded-lg border border-navy bg-white px-4 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                            >
+                                Igrači: {side.name} ({side.players.length})
+                            </Link>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {editable && (
+                <>
+                    <h3 className="mt-4 font-semibold">
+                        1. Odaberi gol, žuti ili crveni
+                    </h3>
+                    <div className="mt-2 grid grid-cols-3 gap-2">
+                        <ModeButton
+                            active={mode === 'goal'}
+                            onClick={() => setMode('goal')}
+                        >
+                            Gol
+                        </ModeButton>
+                        <ModeButton
+                            active={mode === 'yellow'}
+                            onClick={() => setMode('yellow')}
+                        >
+                            <CardMark type="yellow" /> Žuti
+                        </ModeButton>
+                        <ModeButton
+                            active={mode === 'red'}
+                            onClick={() => setMode('red')}
+                        >
+                            <CardMark type="red" /> Crveni
+                        </ModeButton>
+                    </div>
+                    <h3 className="mt-4 font-semibold">2. Odaberi igrača</h3>
+                </>
+            )}
+
+            <div className="mt-2 grid grid-cols-2 gap-3 lg:gap-6">
+                {[sheet.home, sheet.away].map((side) =>
+                    editable ? (
+                        <div
+                            key={side.entryId}
+                            className="flex min-w-0 flex-col gap-2"
+                        >
+                            {side.players.map((player) => (
+                                <EntryButton
+                                    key={player.id}
+                                    disabled={
+                                        busy ||
+                                        player.red ||
+                                        player.out !== null
+                                    }
+                                    count={player.goals}
+                                    onClick={() => pick(side, player)}
+                                >
+                                    <PlayerName player={player} />
+                                </EntryButton>
+                            ))}
+                            {side.players.length === 0 && (
+                                <Link
+                                    href={showTeam({
+                                        tournament: tournamentId,
+                                        registration: side.entryId,
+                                    })}
+                                    className="flex min-h-12 items-center rounded-lg px-2 font-semibold text-navy underline outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                                >
+                                    Upiši igrače ove ekipe
+                                </Link>
+                            )}
+                            {mode === 'goal' && (
+                                <>
+                                    <EntryButton
+                                        disabled={busy}
+                                        count={side.ownGoals}
+                                        onClick={() =>
+                                            addGoal(side, null, true)
+                                        }
+                                    >
+                                        <OtherGoal label="Autogol protivnika" />
+                                    </EntryButton>
+                                    <EntryButton
+                                        disabled={busy}
+                                        count={side.unknownGoals}
+                                        onClick={() => addGoal(side, null)}
+                                    >
+                                        <OtherGoal label="Nepoznat strijelac" />
+                                    </EntryButton>
+                                </>
+                            )}
+                        </div>
+                    ) : (
+                        <Summary key={side.entryId} side={side} />
+                    ),
+                )}
+            </div>
+
+            <div
+                className={cn(
+                    'mt-4',
+                    editable &&
+                        'sticky bottom-0 -mx-5 border-t border-line bg-white px-5 py-3 lg:mx-0 lg:px-0',
+                )}
+            >
+                {failed && (
+                    <p
+                        role="alert"
+                        className="mb-3 rounded-lg bg-red-700 px-4 py-3 font-semibold text-white"
+                    >
+                        Zadnji unos nije spremljen. Provjeri internet, pa
+                        pokušaj ponovo.
+                    </p>
+                )}
+                {editable && (
+                    <>
+                        {sheet.last && (
+                            <p className="mb-2 truncate text-sm text-ink-soft">
+                                Zadnje upisano: {sheet.last}
+                            </p>
+                        )}
+                        <div className="grid grid-cols-[8.5rem_1fr] gap-3 lg:grid-cols-[12rem_1fr]">
+                            <button
+                                type="button"
+                                disabled={busy || sheet.seen === 0}
+                                onClick={() =>
+                                    save(undo(params), { seen: sheet.seen })
+                                }
+                                className="h-13 cursor-pointer rounded-lg border border-navy font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy disabled:cursor-default disabled:opacity-50"
+                            >
+                                Poništi zadnje
+                            </button>
+                            <FinishMatch
+                                key={sheet.seen}
+                                match={match}
+                                score={score}
+                                disabled={busy}
+                                onFinish={(penalties) =>
+                                    save(finish(params), {
+                                        home_penalties: penalties?.[0] ?? null,
+                                        away_penalties: penalties?.[1] ?? null,
+                                        seen: sheet.seen,
+                                    })
+                                }
+                            />
+                        </div>
+                    </>
+                )}
+                {canEnterData && !sheet.open && (
+                    <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => save(reopen(params))}
+                        className="h-12 w-full cursor-pointer rounded-lg border border-navy px-5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy disabled:opacity-50"
+                    >
+                        Ispravi rezultat
+                    </button>
+                )}
+            </div>
+        </section>
+    );
+}
+
+function ModeButton({
+    active,
+    onClick,
+    children,
+}: {
+    active: boolean;
+    onClick: () => void;
+    children: ReactNode;
+}) {
+    return (
+        <button
+            type="button"
+            aria-pressed={active}
+            onClick={onClick}
+            className={cn(
+                'flex h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border-2 font-bold outline-none focus-visible:ring-2 focus-visible:ring-navy',
+                active ? 'border-navy bg-navy-soft/40' : 'border-line bg-white',
+            )}
+        >
+            {children}
+        </button>
+    );
+}
+
+function EntryButton({
+    disabled,
+    count,
+    onClick,
+    children,
+}: {
+    disabled: boolean;
+    /** Goals already entered. */
+    count: number;
+    onClick: () => void;
+    children: ReactNode;
+}) {
+    return (
+        <button
+            type="button"
+            disabled={disabled}
+            onClick={onClick}
+            className={cn(
+                'flex min-h-12 cursor-pointer items-center gap-1.5 rounded-lg border px-2 text-left font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy disabled:cursor-default disabled:opacity-60',
+                count > 0
+                    ? 'border-league bg-league-mist'
+                    : 'border-ink-soft/40 bg-white',
+            )}
+        >
+            {children}
+            {count > 0 && (
+                <span className="flex size-6.5 shrink-0 items-center justify-center rounded-full bg-navy font-bold text-white">
+                    {count}
+                </span>
+            )}
+        </button>
+    );
+}
+
+function OtherGoal({ label }: { label: string }) {
+    return (
+        <span className="min-w-0 flex-1 pl-1 text-[15px] leading-5">
+            {label}
+        </span>
+    );
+}
+
+function PlayerName({ player }: { player: SheetPlayer }) {
+    return (
+        <>
+            <span className="w-6 shrink-0 text-center text-[15px] text-ink-soft">
+                {player.number}
+            </span>
+            <span className="min-w-0 flex-1 text-[17px] leading-5 break-words">
+                {player.name}
+            </span>
+            {player.out && (
+                <span className="shrink-0 text-sm">
+                    {player.out === 'yellows' ? 'pauza' : 'kazna'}
+                </span>
+            )}
+            {player.yellow && <CardMark type="yellow" />}
+            {player.red && <CardMark type="red" />}
+        </>
+    );
+}
+
+function CardMark({ type }: { type: 'yellow' | 'red' }) {
+    return (
+        <span
+            aria-hidden="true"
+            className={cn(
+                'h-4 w-3 shrink-0 rounded-xs border',
+                type === 'yellow'
+                    ? 'border-yellow-700 bg-yellow-400'
+                    : 'border-red-700 bg-red-600',
+            )}
+        />
+    );
+}
+
+/** Finished match: only the scorers and the cards. */
+function Summary({ side }: { side: SheetSide }) {
+    const rows = side.players.filter(
+        (player) => player.goals > 0 || player.yellow || player.red,
+    );
+    const others = [
+        { label: 'Autogol protivnika', count: side.ownGoals },
+        { label: 'Nepoznat strijelac', count: side.unknownGoals },
+    ].filter((other) => other.count > 0);
+
+    return (
+        <ul className="mt-2 min-w-0">
+            {rows.map((player) => (
+                <li
+                    key={player.id}
+                    className="flex min-h-9 items-center gap-2 font-semibold"
+                >
+                    <span className="min-w-0 flex-1 truncate">
+                        {player.name}
+                    </span>
+                    {player.yellow && <CardMark type="yellow" />}
+                    {player.red && <CardMark type="red" />}
+                    <span className="w-5 text-right font-bold">
+                        {player.goals > 0 && player.goals}
+                    </span>
+                </li>
+            ))}
+            {others.map((other) => (
+                <li
+                    key={other.label}
+                    className="flex min-h-9 items-center gap-2 text-ink-soft"
+                >
+                    <span className="min-w-0 flex-1">{other.label}</span>
+                    <span className="font-bold">{other.count}</span>
+                </li>
+            ))}
+        </ul>
+    );
+}

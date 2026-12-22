@@ -1,10 +1,11 @@
 import { Link } from '@inertiajs/react';
-import { GitFork, Users } from 'lucide-react';
+import { CalendarDays, GitFork, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { show as draw } from '@/routes/delegate/draw';
+import { index as matches } from '@/routes/delegate/matches';
 import { index as teams } from '@/routes/delegate/teams';
 
-type Props = { tournamentId: number; current?: 'teams' | 'draw' };
+type Props = { tournamentId: number; current?: 'teams' | 'draw' | 'matches' };
 
 /** The steps of the tournament day, in order. */
 export function TournamentNav({ tournamentId, current }: Props) {
@@ -21,6 +22,12 @@ export function TournamentNav({ tournamentId, current }: Props) {
             icon: GitFork,
             href: draw(tournamentId),
         },
+        {
+            key: 'matches',
+            label: 'Utakmice',
+            icon: CalendarDays,
+            href: matches(tournamentId),
+        },
     ];
 
     return (
@@ -32,7 +39,7 @@ export function TournamentNav({ tournamentId, current }: Props) {
                         href={step.href}
                         aria-current={step.key === current ? 'page' : undefined}
                         className={cn(
-                            'flex h-11 flex-1 items-center justify-center gap-2 rounded-lg px-5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy sm:flex-none',
+                            'flex h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-1 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy sm:flex-none sm:px-5',
                             step.key === current
                                 ? 'bg-league-mist text-navy'
                                 : 'text-ink-soft hover:bg-league-mist',

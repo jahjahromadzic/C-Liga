@@ -257,12 +257,12 @@ class DrawController extends Controller
         return array_reverse(array_values($rounds));
     }
 
-    /** @return array<int, string> entry id → name; a re-entry is marked with *, as in the league's tables */
+    /** @return array<int, string> entry id → name */
     private function names(Tournament $tournament): array
     {
         $names = [];
         foreach ($tournament->registrations()->with('team')->get() as $entry) {
-            $names[$entry->id] = $entry->team?->name.($entry->is_reentry ? ' *' : '');
+            $names[$entry->id] = $entry->displayName();
         }
 
         return $names;

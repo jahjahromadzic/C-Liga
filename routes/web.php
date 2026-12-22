@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Delegate\DrawController;
+use App\Http\Controllers\Delegate\MatchController;
 use App\Http\Controllers\Delegate\PlayerController;
 use App\Http\Controllers\Delegate\TeamController;
 use App\Http\Controllers\Delegate\TournamentController;
@@ -25,6 +26,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('kup', [DrawController::class, 'knockout'])->name('draw.knockout');
             Route::post('grupe', [DrawController::class, 'groupStage'])->name('draw.groups');
             Route::post('unakrsno', [DrawController::class, 'crosswise'])->name('draw.crosswise');
+        });
+
+        // {match} must belong to {tournament}.
+        Route::prefix('turniri/{tournament}/utakmice')->scopeBindings()->group(function () {
+            Route::get('/', [MatchController::class, 'index'])->name('matches.index');
+            Route::get('{match}', [MatchController::class, 'show'])->name('matches.show');
+            Route::post('{match}/pocni', [MatchController::class, 'start'])->name('matches.start');
+            Route::post('{match}/gol', [MatchController::class, 'goal'])->name('matches.goal');
+            Route::post('{match}/karton', [MatchController::class, 'card'])->name('matches.card');
+            Route::post('{match}/ponisti', [MatchController::class, 'undo'])->name('matches.undo');
+            Route::post('{match}/zavrsi', [MatchController::class, 'finish'])->name('matches.finish');
+            Route::post('{match}/kazna-placena', [MatchController::class, 'payFine'])->name('matches.fine');
+            Route::post('{match}/ispravi', [MatchController::class, 'reopen'])->name('matches.reopen');
         });
 
         // {registration} must belong to {tournament}, and {player} to {registration}.

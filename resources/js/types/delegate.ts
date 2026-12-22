@@ -66,3 +66,50 @@ export type DrawnRound = {
     title: string;
     matches: { home: string; away: string | null }[];
 };
+
+export type MatchRow = {
+    id: number;
+    number: number;
+    label: string;
+    home: string;
+    away: string;
+    status: 'finished' | 'on_pitch' | 'next' | 'upcoming' | 'cancelled';
+    score: [number, number] | null;
+    penalties: [number, number] | null;
+    winner: 'home' | 'away' | null;
+    forfeit: boolean;
+};
+
+export type SheetPlayer = {
+    id: number;
+    number: number | null;
+    name: string;
+    goals: number;
+    yellow: boolean;
+    /** Sent off: a red card or two yellows. */
+    red: boolean;
+    /** May not play this match: third yellow at the tournament, or an unpaid red card fine. */
+    out: 'yellows' | 'fine' | null;
+};
+
+export type SheetSide = {
+    entryId: number;
+    name: string;
+    players: SheetPlayer[];
+    ownGoals: number;
+    unknownGoals: number;
+};
+
+export type MatchSheet = {
+    id: number;
+    open: boolean;
+    /** Why the match cannot start yet. */
+    problem: string | null;
+    /** Unpaid red card fines to settle at this match. */
+    fines: { id: number; player: string; team: string; amount: number }[];
+    home: SheetSide;
+    away: SheetSide;
+    /** Number of the last entry on this screen; the server refuses an entry that arrives twice. */
+    seen: number;
+    last: string | null;
+};

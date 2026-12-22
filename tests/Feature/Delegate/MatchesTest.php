@@ -1,0 +1,318 @@
+<?php
+
+namespace Tests\Feature\Delegate;
+
+use App\Enums\ChargeStatus;
+use App\Enums\MatchStatus;
+use App\Enums\TournamentStatus;
+use App\League\KnockoutDraw;
+use App\League\TopScorers;
+use App\Models\Card;
+use App\Models\Charge;
+use App\Models\GameMatch;
+use App\Models\Goal;
+use App\Models\Player;
+use App\Models\Season;
+use App\Models\TournamentPlayer;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
+use Tests\Feature\League\BuildsTournaments;
+use Tests\TestCase;
+
+/**
+ * Rules: docs/LEAGUE_RULES.md, sections 6, 8 and 11.
+ */
+class MatchesTest extends TestCase
+{
+    use BuildsTournaments;
+    use RefreshDatabase;
+
+    private GameMatch $match;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $delegate = User::factory()->create();
+        $this->actingAs($delegate);
+        $this->tournament(status: TournamentStatus::Planned);
+        $this->tournament->update(['delegate_id' => $delegate->id]);
+        $this->entry('Tržac');
+        $this->entry('Gata');
+        (new KnockoutDraw($this->tournament))->drawManual([[$this->entries['Tržac']->id, $this->entries['Gata']->id]]);
+        $this->match = GameMatch::firstOrFail();
+
+        foreach (['Tržac', 'Gata'] as $team) {
+            foreach (['Prvi', 'Drugi', 'Treći'] as $name) {
+                $this->player($name, $team);
+            }
+        }
+    }
+
+    private function player(string $lastName, string $entry = 'Tržac'): Player
+    {
+        $player = Player::create(['first_name' => 'Test', 'last_name' => $lastName]);
+        TournamentPlayer::create(['tournament_team_id' => $this->entries[$entry]->id, 'player_id' => $player->id]);
+
+        return $player;
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function send(string $action, array $data = []): void
+    {
+        $this->post(route("delegate.matches.{$action}", [$this->tournament, $this->match]), $data)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+        $this->match->refresh();
+    }
+
+    private function goal(int $seen, string $entry = 'Tržac', ?Player $player = null, bool $own = false): void
+    {
+        $this->send('goal', ['entry_id' => $this->entries[$entry]->id, 'player_id' => $player?->id, 'own_goal' => $own, 'seen' => $seen]);
+    }
+
+    private function card(int $seen, Player $player, string $type = 'yellow'): void
+    {
+        $this->send('card', ['entry_id' => $this->entries['Tržac']->id, 'player_id' => $player->id, 'type' => $type, 'seen' => $seen]);
+    }
+
+    public function test_goals_make_the_score_and_the_result(): void
+    {
+        $dizdar = $this->player('Dizdar');
+
+        $this->send('start');
+        $this->goal(0, player: $dizdar);
+        $this->goal(1, player: $dizdar);
+        $this->goal(2, 'Gata', own: true);
+        $this->goal(3);
+        $this->send('finish', ['seen' => 4]);
+
+        $this->assertSame(MatchStatus::Finished, $this->match->status);
+        $this->assertSame([3, 1], [$this->match->home_score, $this->match->away_score]);
+        $this->assertSame($this->entries['Tržac']->id, $this->match->winner_entry_id);
+    }
+
+    public function test_the_first_entry_starts_the_match(): void
+    {
+        $this->goal(0);
+
+        $this->assertSame(MatchStatus::InProgress, $this->match->status);
+    }
+
+    public function test_the_same_entry_sent_twice_counts_once(): void
+    {
+        $this->goal(0);
+        $this->goal(0);
+
+        $this->assertSame(1, Goal::count());
+    }
+
+    public function test_undo_removes_the_last_goal_or_card(): void
+    {
+        $dizdar = $this->player('Dizdar');
+        $this->goal(0, player: $dizdar);
+        $this->card(1, $dizdar);
+
+        $this->send('undo', ['seen' => 2]);
+        $this->assertSame([1, 0], [Goal::count(), Card::count()]);
+
+        $this->send('undo', ['seen' => 1]);
+        $this->assertSame(0, Goal::count());
+    }
+
+    public function test_the_second_yellow_is_a_red_card(): void
+    {
+        $hadzic = $this->player('Hadžić');
+        $this->card(0, $hadzic);
+        $this->card(1, $hadzic);
+        // Already sent off: no more cards.
+        $this->card(2, $hadzic, 'red');
+
+        $this->assertSame(2, Card::count());
+        $this->get(route('delegate.matches.show', [$this->tournament, $this->match]))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('delegate/matches/index')
+                ->where('selected.home.players', fn ($players): bool => collect($players)
+                    ->contains(fn (array $player): bool => $player['id'] === $hadzic->id && $player['yellow'] && $player['red'])));
+    }
+
+    public function test_a_player_who_was_sent_off_cannot_score(): void
+    {
+        $direct = $this->player('Hadžić');
+        $twoYellows = $this->player('Mujić');
+        $this->card(0, $direct, 'red');
+        $this->card(1, $twoYellows);
+        $this->card(2, $twoYellows);
+
+        $this->goal(3, player: $direct);
+        $this->goal(3, player: $twoYellows);
+
+        $this->assertSame(0, Goal::count());
+    }
+
+    public function test_a_match_needs_three_players_in_each_team(): void
+    {
+        TournamentPlayer::where('tournament_team_id', $this->entries['Gata']->id)->firstOrFail()->delete();
+
+        $this->send('start');
+        $this->goal(0);
+        $this->send('finish', ['seen' => 0, 'home_penalties' => 2, 'away_penalties' => 3]);
+        $this->assertSame(MatchStatus::Scheduled, $this->match->status);
+        $this->get(route('delegate.matches.show', [$this->tournament, $this->match]))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('selected.problem', fn (?string $problem): bool => str_contains((string) $problem, 'Gata')));
+
+        $this->player('Četvrti', 'Gata');
+        $this->send('start');
+        $this->assertSame(MatchStatus::InProgress, $this->match->status);
+    }
+
+    public function test_only_one_match_is_on_the_pitch(): void
+    {
+        $other = $this->anotherMatch(50);
+        $this->send('start');
+
+        $this->post(route('delegate.matches.start', [$this->tournament, $other]));
+
+        $this->assertSame(MatchStatus::Scheduled, $other->refresh()->status);
+    }
+
+    /** Another match of the same two teams. */
+    private function anotherMatch(int $number, MatchStatus $status = MatchStatus::Scheduled): GameMatch
+    {
+        $match = $this->match->replicate()->fill(['match_no' => $number, 'status' => $status]);
+        $match->save();
+
+        return $match;
+    }
+
+    public function test_a_red_card_must_be_paid_before_the_team_plays_again(): void
+    {
+        $hadzic = $this->player('Hadžić');
+        $this->goal(0);
+        $this->card(1, $hadzic, 'red');
+        $this->assertSame([30.0, $hadzic->id], [(float) Charge::firstOrFail()->amount, Charge::firstOrFail()->player_id]);
+        $this->send('finish', ['seen' => 2]);
+
+        $this->match = $this->anotherMatch(50);
+        $this->send('start');
+        $this->assertSame(MatchStatus::Scheduled, $this->match->status);
+
+        $this->send('fine', ['charge_id' => Charge::firstOrFail()->id]);
+        $this->assertSame(ChargeStatus::Paid, Charge::firstOrFail()->status);
+        $this->assertSame(auth()->id(), Charge::firstOrFail()->received_by);
+
+        $this->send('start');
+        $this->assertSame(MatchStatus::InProgress, $this->match->status);
+        $this->goal(0, player: $hadzic);
+        $this->assertSame(2, Goal::count());
+    }
+
+    public function test_two_yellows_are_fined_and_undo_takes_the_fine_back(): void
+    {
+        $hadzic = $this->player('Hadžić');
+        $this->card(0, $hadzic);
+        $this->assertSame(0, Charge::count());
+        $this->card(1, $hadzic);
+        $this->assertSame(1, Charge::count());
+
+        $this->send('undo', ['seen' => 2]);
+        $this->assertSame(0, Charge::count());
+    }
+
+    public function test_the_third_yellow_means_one_match_out(): void
+    {
+        $hadzic = $this->player('Hadžić');
+        $this->match->update(['match_no' => 50]);
+
+        foreach ([2, 3, 4] as $number) {
+            Card::create([
+                'match_id' => $this->anotherMatch($number, MatchStatus::Finished)->id,
+                'team_id' => $this->entries['Tržac']->team_id,
+                'player_id' => $hadzic->id,
+                'type' => 'yellow',
+                'entry_no' => 1,
+            ]);
+        }
+
+        $this->goal(0, player: $hadzic);
+        $this->assertSame(0, Goal::count());
+
+        // One more match in between: he sat it out and may play again.
+        $this->anotherMatch(5, MatchStatus::Finished);
+        $this->goal(0, player: $hadzic);
+        $this->assertSame(1, Goal::count());
+    }
+
+    public function test_a_draw_needs_penalties(): void
+    {
+        $this->send('finish', ['seen' => 0]);
+        $this->assertNotSame(MatchStatus::Finished, $this->match->status);
+
+        $this->send('finish', ['seen' => 0, 'home_penalties' => 2, 'away_penalties' => 3]);
+        $this->assertSame(MatchStatus::Finished, $this->match->status);
+        $this->assertSame($this->entries['Gata']->id, $this->match->winner_entry_id);
+    }
+
+    public function test_a_finished_match_can_be_fixed(): void
+    {
+        $this->goal(0);
+        $this->send('finish', ['seen' => 1]);
+        $this->goal(1);
+        $this->assertSame(1, Goal::count());
+
+        $this->send('reopen');
+        $this->goal(1, 'Gata');
+        $this->goal(2, 'Gata');
+        $this->send('finish', ['seen' => 3]);
+
+        $this->assertSame([1, 2], [$this->match->home_score, $this->match->away_score]);
+    }
+
+    public function test_only_players_from_the_list_can_score(): void
+    {
+        $this->goal(0, 'Tržac', $this->player('Alić', 'Gata'));
+
+        $this->assertSame(0, Goal::count());
+        // The refused goal did not start the match either.
+        $this->assertSame(MatchStatus::Scheduled, $this->match->status);
+    }
+
+    public function test_goals_without_a_scorer_stay_out_of_the_scorers_list(): void
+    {
+        $dizdar = $this->player('Dizdar');
+        $this->goal(0, player: $dizdar);
+        $this->goal(1);
+        $this->goal(2, own: true);
+        $this->send('finish', ['seen' => 3]);
+        $this->tournament->refresh()->update(['status' => TournamentStatus::Submitted]);
+        $this->approve();
+
+        $rows = (new TopScorers(Season::firstOrFail()))->rows();
+        $this->assertSame([[$dizdar->id, 1]], $rows->map(fn ($row): array => [$row->player->id, $row->goals])->all());
+    }
+
+    public function test_the_list_shows_the_order_and_the_score(): void
+    {
+        $this->goal(0);
+
+        $this->get(route('delegate.matches.index', $this->tournament))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('matches', 1)
+                ->where('matches.0.status', 'on_pitch')
+                ->where('matches.0.score', [1, 0])
+                ->where('selected', null));
+    }
+
+    public function test_another_tournament_and_another_delegate_are_refused(): void
+    {
+        $first = $this->tournament;
+        $this->tournament(status: TournamentStatus::InProgress);
+        $this->tournament->update(['delegate_id' => $first->delegate_id]);
+        $this->get(route('delegate.matches.show', [$this->tournament, $this->match]))->assertNotFound();
+
+        $this->actingAs(User::factory()->create());
+        $this->post(route('delegate.matches.start', [$first, $this->match]))->assertForbidden();
+    }
+}

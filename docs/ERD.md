@@ -153,10 +153,11 @@ erDiagram
     goals {
         bigint id PK
         bigint match_id FK
-        bigint player_id FK
+        bigint player_id FK "nullable: own goal or unknown scorer"
         bigint team_id FK "team credited"
         int minute "nullable"
         bool is_own_goal
+        int entry_no "order within the match"
     }
 
     cards {
@@ -166,6 +167,7 @@ erDiagram
         bigint team_id FK
         string type "yellow | red"
         int minute "nullable"
+        int entry_no "order within the match"
     }
 
     charges {
@@ -182,6 +184,7 @@ erDiagram
         datetime paid_at "nullable"
         string receipt_no "nullable"
         bigint recorded_by FK "users"
+        bigint received_by FK "nullable: who confirmed the payment"
     }
 
     point_adjustments {
@@ -241,6 +244,7 @@ One row per year. All rules that may change between seasons live in `rules` (jso
 | `finals_max_players` / `finals_new_players` / `finals_new_player_fee` | 12 / 3 / 100 KM          | čl. 2.9–3.9 |
 | `finals_no_show_fine` / `finals_no_show_points`                       | 500 KM / −20 next season | čl. 7.9     |
 | `yellow_cards_for_suspension`                                         | 3 (per tournament)       | čl. 11.16   |
+| `min_players_to_start`                                                | 3 (with the goalkeeper)  | čl. 7.11    |
 
 Why jsonb and not columns: a new rule in 2027 should not need a migration.
 

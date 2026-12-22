@@ -38,6 +38,7 @@ final class TopScorers
 
         $goals = Goal::query()
             ->where('is_own_goal', false)
+            ->whereNotNull('player_id')
             ->whereHas('match', fn ($query) => $query
                 ->whereIn('tournament_id', $tournamentIds)
                 ->where('status', MatchStatus::Finished)

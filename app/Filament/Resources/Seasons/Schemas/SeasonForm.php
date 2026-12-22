@@ -53,12 +53,13 @@ class SeasonForm
                     ]),
 
                 Section::make('Igrači i disciplina')
-                    ->description('Čl. 10.11 i 11.16.')
+                    ->description('Čl. 7.11, 10.11 i 11.16.')
                     ->columns(3)
                     ->columnSpanFull()
                     ->collapsible()
                     ->schema([
                         self::rule('max_players_per_tournament', 'Najviše igrača na turniru', 'igrača'),
+                        self::rule('min_players_to_start', 'Najmanje igrača za početak', 'igrača', 'Bez toga utakmica ne može početi (2 igrača i golman).'),
                         self::rule('free_players_limit', 'Besplatno igrača', 'igrača', 'Svaki igrač preko ovog broja plaća taksu.'),
                         self::rule('yellow_cards_for_suspension', 'Žutih kartona za pauzu', 'kartona', 'Na jednom turniru.'),
                     ]),

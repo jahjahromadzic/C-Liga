@@ -58,6 +58,12 @@ class TournamentTeam extends Pivot
         return $this->belongsTo(TournamentGroup::class, 'group_id');
     }
 
+    /** Team name; a re-entry is marked with *, as in the league's tables. */
+    public function displayName(): string
+    {
+        return $this->team?->name.($this->is_reentry ? ' *' : '');
+    }
+
     /**
      * Roster: players registered for this team at this tournament.
      *

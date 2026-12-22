@@ -178,13 +178,18 @@ Nomination for individual awards requires 33 % participation (čl. 19.6).
 
 ## 6. Cards and suspensions — Confirmed (čl. 11.16, 4.16, 10.16, 8.16)
 
-- **Yellow cards** add up within one tournament: after the **3rd** the player misses the next
-  match. All yellows reset at the end of the tournament.
+- Code: `app/League/Discipline.php`.
+- **Yellow cards** add up within one tournament: after the **3rd** the player misses the team's
+  next match, then counting starts again. All yellows reset at the end of the tournament.
 - **Second yellow in the same match = red card** (confirmed by the project owner, 22.12.2026;
-  not written in the Propozicije we have). Open: is the 30 KM fine the same as for a direct red,
-  and do those two yellows also count towards the three?
-- **Red card**: player leaves the match; fine 30 KM, owed by player and team; the Radna grupa
-  decides any further suspension (stored as a manual suspension).
+  not written in the Propozicije we have), with the same fine.
+- **Red card**: the player leaves the match. Fine 30 KM, recorded automatically, owed by the player
+  and the team, paid at the tournament right after the match (čl. 5.3). Until somebody pays,
+  neither of them may play (čl. 10.16): the team's next match cannot start. The delegate confirms
+  the payment on the match screen; his name is stored with it.
+- Open (Q19): does a player with a red card miss the next match automatically? Čl. 4.16 only says
+  the Radna grupa decides. Default: he may play once the fine is paid.
+- Open (Q20): do two yellows in one match also count towards the three? Default: no.
 - Suspensions start automatically from the offence and run for the matches/tournaments decided.
 
 ## 7. Finale — Confirmed (čl. 2.7, 4.7, 1.9 – 9.9)
@@ -261,10 +266,22 @@ Code: `app/League/GroupDraw.php`, `GroupStandings.php`, `GroupStage.php`.
 
 ## 11. Results on the tournament day — Decision (project owner)
 
-Code: `app/League/MatchResult.php`, `MatchSchedule.php`.
+Code: `app/League/MatchResult.php`, `MatchSheet.php`, `MatchSchedule.php`.
 
 - "Počni utakmicu" puts the match on the pitch (status `in_progress`): guests see "Na terenu",
   no score. Starting is optional; a result can be entered straight away.
+- Goals and cards are entered one by one, during the match or all at once afterwards. The score is
+  the number of goals entered. The first entry starts the match by itself.
+- A goal can be an own goal of the opponent (no player) or without a scorer when nobody knows who
+  scored; both count for the team, never for the scorers' list. No minutes are entered.
+- Second yellow in the same match: the player is shown as sent off. Stored as two yellow cards.
+- A player who was sent off gets no more goals or cards in that match. If a goal before the card
+  was forgotten, the card is undone first.
+- A match starts only when both teams have at least 3 players who may play (čl. 7.11: 2 players
+  and a goalkeeper; season rule `min_players_to_start`) and no other match is on the pitch.
+- "Poništi zadnje" removes the last goal or card. If the same entry arrives twice (weak signal),
+  the second one is refused and the screen shows the saved state.
+- Not implemented yet: suspensions decided by the Radna grupa.
 - A draw always goes to 6 m penalties (čl. 4.13): the penalty score is required and decides the
   winner. In a group it only matters for the order (section 4).
 - Forfeit (par-forfe): 3:0 for the team that was ready; those goals never count for scorers.
@@ -322,3 +339,5 @@ Code: `app/League/TeamRegistration.php`, `Roster.php`.
 | Q5  | Third place without a 3rd-place match: by which result exactly?   | admin chooses                         |
 | Q6  | Referees and officials: track their 10 KM/day fees from season 1? | track names only                      |
 | Q7  | Name change: separate name history, or the audit log is enough?   | name per tournament + audit log       |
+| Q19 | Red card: does the player miss the next match automatically?      | no, he may play once the fine is paid |
+| Q20 | Two yellows in one match: do they count towards the three?        | no                                    |

@@ -6,7 +6,13 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['match_id', 'player_id', 'team_id', 'minute', 'is_own_goal'])]
+/**
+ * team_id is the team that got the goal; player_id is empty for own goals and unknown scorers.
+ *
+ * @property int|null $player_id
+ * @property int $entry_no
+ */
+#[Fillable(['match_id', 'player_id', 'team_id', 'minute', 'is_own_goal', 'entry_no'])]
 class Goal extends Model
 {
     protected function casts(): array
@@ -14,6 +20,7 @@ class Goal extends Model
         return [
             'minute' => 'integer',
             'is_own_goal' => 'boolean',
+            'entry_no' => 'integer',
         ];
     }
 

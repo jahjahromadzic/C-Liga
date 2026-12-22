@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Fillable([
     'season_id', 'team_id', 'player_id', 'user_id', 'tournament_id', 'match_id',
-    'type', 'amount', 'description', 'status', 'paid_at', 'receipt_no', 'recorded_by',
+    'type', 'amount', 'description', 'status', 'paid_at', 'receipt_no', 'recorded_by', 'received_by',
 ])]
 class Charge extends Model
 {
@@ -79,6 +79,16 @@ class Charge extends Model
     public function match(): BelongsTo
     {
         return $this->belongsTo(GameMatch::class, 'match_id');
+    }
+
+    /**
+     * Who confirmed the payment.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function receiver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'received_by');
     }
 
     /** @return BelongsTo<User, $this> */

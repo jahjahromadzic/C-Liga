@@ -13,6 +13,19 @@
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
+    /* Delegate panel and public pages (docs/UI_GUIDELINES.md, "Brand") */
+    --font-panel: 'Barlow', ui-sans-serif, system-ui, sans-serif;
+    --font-score: 'Barlow Condensed', 'Barlow', ui-sans-serif, sans-serif;
+    --color-navy: #0f1e5c;
+    --color-navy-deep: #081240;
+    --color-navy-soft: #c6d0f5;
+    --color-league: #93d250;
+    --color-league-light: #b4e57f;
+    --color-league-mist: #e6f5d6;
+    --color-ink: #0b1437;
+    --color-ink-soft: #505b80;
+    --color-line: #dde2f0;
+
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);

@@ -14,6 +14,16 @@ export default defineConfig({
             fonts: [
                 bunny('Instrument Sans', {
                     weights: [400, 500, 600],
+                    subsets: ['latin', 'latin-ext'],
+                }),
+                bunny('Barlow', {
+                    weights: [400, 500, 600, 700],
+                    subsets: ['latin', 'latin-ext'],
+                }),
+                bunny('Barlow Condensed', {
+                    weights: [700],
+                    subsets: ['latin', 'latin-ext'],
+                    preload: false,
                 }),
             ],
         }),

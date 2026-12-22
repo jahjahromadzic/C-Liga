@@ -180,6 +180,9 @@ Nomination for individual awards requires 33 % participation (čl. 19.6).
 
 - **Yellow cards** add up within one tournament: after the **3rd** the player misses the next
   match. All yellows reset at the end of the tournament.
+- **Second yellow in the same match = red card** (confirmed by the project owner, 22.12.2026;
+  not written in the Propozicije we have). Open: is the 30 KM fine the same as for a direct red,
+  and do those two yellows also count towards the three?
 - **Red card**: player leaves the match; fine 30 KM, owed by player and team; the Radna grupa
   decides any further suspension (stored as a manual suspension).
 - Suspensions start automatically from the offence and run for the matches/tournaments decided.

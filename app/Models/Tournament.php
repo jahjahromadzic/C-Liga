@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\TournamentFormat;
 use App\Enums\TournamentStatus;
 use App\Enums\TournamentType;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property TournamentType $type
  * @property TournamentFormat $format
  * @property TournamentStatus $status
+ * @property CarbonImmutable $starts_on
+ * @property CarbonImmutable $ends_on
  */
 #[Fillable([
     'season_id', 'delegate_id', 'ordinal', 'type', 'format', 'name', 'location',

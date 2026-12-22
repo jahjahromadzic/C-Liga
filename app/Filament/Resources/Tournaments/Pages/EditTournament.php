@@ -34,12 +34,6 @@ class EditTournament extends EditRecord
         ];
     }
 
-    /** An approved tournament is locked: no save button until it is reopened. */
-    protected function getFormActions(): array
-    {
-        return $this->tournament()->isApproved() ? [] : parent::getFormActions();
-    }
-
     private function approveAction(): Action
     {
         return Action::make('approve')
@@ -48,7 +42,7 @@ class EditTournament extends EditRecord
             ->color('success')
             ->visible(fn (Tournament $record): bool => $record->status === TournamentStatus::Submitted)
             ->modalHeading('Odobri turnir')
-            ->modalDescription('Plasman i bodovi ispod ulaze u tabelu lige. Odobren turnir je zaključan dok ga ne vratite na doradu.')
+            ->modalDescription('Plasman i bodovi ispod ulaze u tabelu lige. Poslije toga se mogu mijenjati samo novac, organizator i napomena.')
             ->modalContent(fn (Tournament $record): View => view('filament.tournaments.approval-preview', [
                 'results' => (new TournamentResult($record))->calculate(),
             ]))
@@ -122,14 +116,6 @@ class EditTournament extends EditRecord
                 ->options($options)
                 ->required(),
         ];
-    }
-
-    private function tournament(): Tournament
-    {
-        $record = $this->getRecord();
-        assert($record instanceof Tournament);
-
-        return $record;
     }
 
     private function currentUser(): User

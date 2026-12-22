@@ -19,15 +19,18 @@ use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rules\Unique;
 
+/**
+ * An approved tournament is in the league table, so everything that affects points is locked
+ * until the admin reopens it. Money, organizer and notes can always be corrected.
+ */
 class TournamentForm
 {
     public static function configure(Schema $schema): Schema
     {
         return $schema
-            // An approved tournament is locked until the admin reopens it.
-            ->disabled(fn (?Tournament $record): bool => $record?->isApproved() ?? false)
             ->components([
                 Section::make('Osnovno')
+                    ->disabled(self::isLocked(...))
                     ->columns(3)
                     ->columnSpanFull()
                     ->schema([
@@ -62,17 +65,10 @@ class TournamentForm
                             ->options(TournamentFormat::class)
                             ->required()
                             ->default(TournamentFormat::Knockout),
-                        TextInput::make('match_minutes')
-                            ->label('Trajanje utakmice')
-                            ->numeric()
-                            ->required()
-                            ->minValue(10)
-                            ->maxValue(60)
-                            ->default(20)
-                            ->suffix('min'),
                     ]),
 
                 Section::make('Termin i mjesto')
+                    ->disabled(self::isLocked(...))
                     ->columns(3)
                     ->columnSpanFull()
                     ->schema([
@@ -110,7 +106,7 @@ class TournamentForm
                     ]),
 
                 Section::make('Novac')
-                    ->description('Iznosi u KM. Ostavite prazno ako podatak nije poznat.')
+                    ->description('Iznosi u KM. Popunite prije turnira, ako je poznato.')
                     ->columns(3)
                     ->columnSpanFull()
                     ->collapsible()
@@ -119,7 +115,10 @@ class TournamentForm
                         self::money('reentry_fee', 'Dokup (dodatna prijava)'),
                         self::money('prize_fund', 'Nagradni fond'),
                         self::money('first_prize', 'Prva nagrada'),
-                        self::money('charity_amount', 'C-Duga (prikupljeno)'),
+                        // Known only after the tournament: the delegate enters it when submitting.
+                        self::money('charity_amount', 'C-Duga (prikupljeno)')
+                            ->helperText('Upisuje se poslije turnira.')
+                            ->visibleOn('edit'),
                     ]),
 
                 Section::make('Delegat i status')
@@ -128,6 +127,7 @@ class TournamentForm
                     ->schema([
                         Select::make('delegate_id')
                             ->label('Delegat')
+                            ->disabled(self::isLocked(...))
                             ->relationship(
                                 name: 'delegate',
                                 titleAttribute: 'name',
@@ -138,6 +138,7 @@ class TournamentForm
                             ->helperText('Samo aktivni korisnici s ulogom delegata.'),
                         Select::make('status')
                             ->label('Status')
+                            ->disabled(self::isLocked(...))
                             ->options(TournamentStatus::class)
                             // "Odobren" is set only by the Odobri button, which also stores the points.
                             ->disableOptionWhen(fn (string $value): bool => $value === TournamentStatus::Approved->value)
@@ -150,6 +151,11 @@ class TournamentForm
                             ->columnSpanFull(),
                     ]),
             ]);
+    }
+
+    private static function isLocked(?Tournament $record): bool
+    {
+        return $record?->isApproved() ?? false;
     }
 
     private static function money(string $name, string $label): TextInput

@@ -4,6 +4,7 @@ namespace Tests\Feature\League;
 
 use App\Enums\MatchResultType;
 use App\Enums\MatchStatus;
+use App\Enums\RegistrationStatus;
 use App\Enums\TournamentFormat;
 use App\Enums\TournamentStatus;
 use App\Enums\TournamentType;
@@ -12,7 +13,10 @@ use App\League\MatchException;
 use App\League\MatchResult;
 use App\League\MatchSchedule;
 use App\League\ScheduleRow;
+use App\Models\Charge;
 use App\Models\GameMatch;
+use App\Models\PointAdjustment;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -119,6 +123,44 @@ class MatchDayTest extends TestCase
         $this->assertSame([0, 3], [$match->home_score, $match->away_score]);
         $this->assertSame(MatchResultType::Forfeit, $match->result_type);
         $this->assertSame($this->entries['D']->id, $match->winner_entry_id);
+    }
+
+    public function test_a_team_that_never_came_loses_and_gets_the_penalties(): void
+    {
+        $this->roundOne();
+        $user = User::factory()->create();
+
+        $this->result->noShow($this->match(1), $this->entries['A']->id, $user);
+
+        $match = $this->match(1);
+        $this->assertSame([0, 3], [$match->home_score, $match->away_score]);
+        $this->assertSame($this->entries['B']->id, $match->winner_entry_id);
+        $this->assertSame(RegistrationStatus::NoShow, $this->entries['A']->refresh()->status);
+        $this->assertSame([-1], PointAdjustment::pluck('points')->all());
+        $this->assertSame(50.0, (float) Charge::sum('amount'));
+
+        // It came after all: everything is taken back.
+        $this->result->reopen($this->match(1));
+        $this->assertSame(RegistrationStatus::Registered, $this->entries['A']->refresh()->status);
+        $this->assertSame(0, PointAdjustment::count() + Charge::count());
+    }
+
+    public function test_a_team_that_leaves_after_playing_only_loses_the_match(): void
+    {
+        $this->roundOne();
+        foreach ([1, 2, 3] as $number) {
+            $this->result->finish($this->match($number), 1, 0);
+        }
+        $next = (new KnockoutDraw($this->tournament))->drawManual([
+            [$this->entries['A']->id, $this->entries['G']->id],
+            [$this->entries['C']->id, $this->entries['E']->id],
+        ]);
+
+        $this->result->noShow($next[0], $this->entries['A']->id, User::factory()->create());
+
+        $this->assertSame($this->entries['G']->id, $next[0]->refresh()->winner_entry_id);
+        $this->assertSame(RegistrationStatus::Registered, $this->entries['A']->refresh()->status);
+        $this->assertSame(0, PointAdjustment::count() + Charge::count());
     }
 
     public function test_a_result_can_be_fixed_until_the_next_round_is_drawn(): void

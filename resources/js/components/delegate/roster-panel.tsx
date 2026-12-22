@@ -1,0 +1,334 @@
+import { router, useForm } from '@inertiajs/react';
+import { X } from 'lucide-react';
+import { useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { copy, destroy, store, update } from '@/routes/delegate/players';
+import { destroy as removeTeam } from '@/routes/delegate/teams';
+import type { PlayerMatch, Roster, RosterPlayer } from '@/types/delegate';
+
+type Props = {
+    tournamentId: number;
+    roster: Roster;
+    limits: { max: number; fee: number };
+    matches: PlayerMatch[];
+    canEdit: boolean;
+    canRemoveTeam: boolean;
+};
+
+export function RosterPanel({
+    tournamentId,
+    roster,
+    limits,
+    matches,
+    canEdit,
+    canRemoveTeam,
+}: Props) {
+    const team = { tournament: tournamentId, registration: roster.id };
+    const full = roster.players.length >= limits.max;
+
+    return (
+        <section>
+            <div className="flex items-baseline justify-between gap-4">
+                <h2 className="text-2xl font-bold">{roster.name}</h2>
+                <span className="shrink-0 text-ink-soft">
+                    Igrača: {roster.players.length}, najviše {limits.max}
+                </span>
+            </div>
+
+            {canEdit && roster.canCopy && (
+                <button
+                    type="button"
+                    onClick={() => router.post(copy(team))}
+                    className="mt-4 h-12 w-full cursor-pointer rounded-lg bg-navy px-5 font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-league"
+                >
+                    Preuzmi spisak s prošlog turnira
+                </button>
+            )}
+
+            {canEdit && !full && (
+                <AddPlayer key={roster.id} team={team} matches={matches} />
+            )}
+
+            {canEdit && full && (
+                <p className="mt-4 rounded-lg bg-league-mist px-4 py-3 font-semibold">
+                    Spisak je pun.
+                </p>
+            )}
+
+            {roster.players.length === 0 ? (
+                <p className="mt-5 text-ink-soft">Na spisku još nema igrača.</p>
+            ) : (
+                <ul className="mt-4 divide-y divide-line">
+                    {roster.players.map((player) => (
+                        <PlayerRow
+                            key={player.id}
+                            team={team}
+                            player={player}
+                            fee={limits.fee}
+                            canEdit={canEdit}
+                        />
+                    ))}
+                </ul>
+            )}
+
+            {canRemoveTeam && roster.players.length === 0 && (
+                <button
+                    type="button"
+                    onClick={() => router.delete(removeTeam(team))}
+                    className="mt-6 h-11 cursor-pointer font-semibold text-red-700 underline outline-none focus-visible:ring-2 focus-visible:ring-red-700"
+                >
+                    Ukloni ekipu sa spiska
+                </button>
+            )}
+        </section>
+    );
+}
+
+type TeamParams = { tournament: number; registration: number };
+
+function PlayerRow({
+    team,
+    player,
+    fee,
+    canEdit,
+}: {
+    team: TeamParams;
+    player: RosterPlayer;
+    fee: number;
+    canEdit: boolean;
+}) {
+    const params = { ...team, player: player.id };
+
+    const saveNumber = (value: string) => {
+        const number = value.trim() === '' ? null : Number(value);
+
+        if (number !== player.number) {
+            router.patch(update(params), { number }, { preserveScroll: true });
+        }
+    };
+
+    return (
+        <li className="flex min-h-13 items-center gap-3">
+            {canEdit ? (
+                <input
+                    key={player.number}
+                    defaultValue={player.number ?? ''}
+                    onBlur={(event) => saveNumber(event.target.value)}
+                    onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                            event.currentTarget.blur();
+                        }
+                    }}
+                    inputMode="numeric"
+                    maxLength={2}
+                    placeholder="Br."
+                    aria-label={`Broj dresa: ${player.name}`}
+                    className="h-11 w-12 shrink-0 rounded-lg border border-line text-center font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                />
+            ) : (
+                <span className="w-12 shrink-0 text-center font-semibold text-ink-soft">
+                    {player.number}
+                </span>
+            )}
+            <span className="min-w-0 flex-1 truncate text-lg font-semibold">
+                {player.name}
+            </span>
+            {player.extra && (
+                <span className="shrink-0 text-sm font-semibold text-amber-800">
+                    taksa {fee} KM
+                </span>
+            )}
+            {canEdit && (
+                <button
+                    type="button"
+                    aria-label={`Ukloni: ${player.name}`}
+                    onClick={() =>
+                        router.delete(destroy(params), {
+                            preserveScroll: true,
+                        })
+                    }
+                    className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-soft outline-none hover:bg-league-mist focus-visible:ring-2 focus-visible:ring-navy"
+                >
+                    <X className="size-5" />
+                </button>
+            )}
+        </li>
+    );
+}
+
+function AddPlayer({
+    team,
+    matches,
+}: {
+    team: TeamParams;
+    matches: PlayerMatch[];
+}) {
+    const [query, setQuery] = useState('');
+    const [isNew, setIsNew] = useState(false);
+    const input = useRef<HTMLInputElement>(null);
+    const timer = useRef<number | undefined>(undefined);
+    const words = query.trim().split(/\s+/);
+
+    const search = (value: string) => {
+        setQuery(value);
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => {
+            router.reload({
+                data: { q: value },
+                only: ['playerMatches'],
+                preserveUrl: true,
+            });
+        }, 250);
+    };
+
+    const done = () => {
+        setQuery('');
+        setIsNew(false);
+        input.current?.focus();
+    };
+
+    const add = (playerId: number) => {
+        window.clearTimeout(timer.current);
+        router.post(
+            store(team),
+            { player_id: playerId },
+            { preserveScroll: true, onSuccess: done },
+        );
+    };
+
+    return (
+        <div className="mt-4">
+            <label htmlFor="player-search" className="font-semibold">
+                Dodaj igrača
+            </label>
+            <input
+                id="player-search"
+                ref={input}
+                value={query}
+                onChange={(event) => search(event.target.value)}
+                placeholder="Upiši prezime"
+                autoComplete="off"
+                className="mt-1.5 h-12 w-full rounded-lg border border-ink-soft/60 px-3.5 text-lg outline-none focus-visible:ring-2 focus-visible:ring-navy"
+            />
+
+            {query.trim().length > 1 && !isNew && (
+                <div className="mt-2 overflow-hidden rounded-lg border border-line">
+                    {matches.map((player) => (
+                        <button
+                            key={player.id}
+                            type="button"
+                            disabled={player.taken}
+                            onClick={() => add(player.id)}
+                            className="flex min-h-13 w-full cursor-pointer items-center justify-between gap-4 border-b border-line px-3.5 text-left outline-none hover:bg-league-mist focus-visible:bg-league-mist disabled:cursor-default disabled:bg-white disabled:text-ink-soft"
+                        >
+                            <span className="text-lg font-semibold">
+                                {player.name}
+                            </span>
+                            <span className="text-sm text-ink-soft">
+                                {player.taken
+                                    ? `Već igra: ${player.lastTeam ?? ''}`
+                                    : player.lastTeam}
+                            </span>
+                        </button>
+                    ))}
+                    <button
+                        type="button"
+                        onClick={() => setIsNew(true)}
+                        className="min-h-13 w-full cursor-pointer px-3.5 text-left font-semibold text-navy outline-none hover:bg-league-mist focus-visible:bg-league-mist"
+                    >
+                        Nije na listi, dodaj novog igrača
+                    </button>
+                </div>
+            )}
+
+            {isNew && (
+                <NewPlayer
+                    team={team}
+                    lastName={words[0] ?? ''}
+                    firstName={words.slice(1).join(' ')}
+                    onDone={done}
+                    onCancel={() => setIsNew(false)}
+                />
+            )}
+        </div>
+    );
+}
+
+function NewPlayer({
+    team,
+    lastName,
+    firstName,
+    onDone,
+    onCancel,
+}: {
+    team: TeamParams;
+    lastName: string;
+    firstName: string;
+    onDone: () => void;
+    onCancel: () => void;
+}) {
+    const form = useForm({ last_name: lastName, first_name: firstName });
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.post(store(team).url, {
+            preserveScroll: true,
+            onSuccess: onDone,
+        });
+    };
+
+    const fields = [
+        { name: 'last_name', label: 'Prezime' },
+        { name: 'first_name', label: 'Ime' },
+    ] as const;
+
+    return (
+        <form
+            onSubmit={submit}
+            className="mt-3 rounded-lg border border-line p-4"
+        >
+            <div className="grid gap-3 sm:grid-cols-2">
+                {fields.map((field) => (
+                    <div key={field.name}>
+                        <label
+                            htmlFor={field.name}
+                            className="text-sm font-semibold"
+                        >
+                            {field.label}
+                        </label>
+                        <input
+                            id={field.name}
+                            value={form.data[field.name]}
+                            onChange={(event) =>
+                                form.setData(field.name, event.target.value)
+                            }
+                            autoComplete="off"
+                            className="mt-1 h-12 w-full rounded-lg border border-ink-soft/60 px-3.5 text-lg outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                        />
+                        {form.errors[field.name] && (
+                            <p className="mt-1 text-sm font-semibold text-red-700">
+                                {form.errors[field.name]}
+                            </p>
+                        )}
+                    </div>
+                ))}
+            </div>
+            <div className="mt-4 flex gap-2">
+                <button
+                    type="submit"
+                    disabled={form.processing}
+                    className="h-12 flex-1 cursor-pointer rounded-lg bg-navy px-5 font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-league disabled:opacity-50"
+                >
+                    Dodaj igrača
+                </button>
+                <button
+                    type="button"
+                    onClick={onCancel}
+                    className="h-12 cursor-pointer rounded-lg px-4 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                >
+                    Odustani
+                </button>
+            </div>
+        </form>
+    );
+}

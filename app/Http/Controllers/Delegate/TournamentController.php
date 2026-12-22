@@ -36,7 +36,6 @@ class TournamentController extends Controller
             'tournament' => [
                 ...$this->summary($tournament),
                 'format' => $tournament->format->getLabel(),
-                'matchMinutes' => $tournament->match_minutes,
                 'organizer' => $tournament->organizer_name,
                 'organizerPhone' => $tournament->organizer_phone,
                 'teamCount' => $tournament->registrations()

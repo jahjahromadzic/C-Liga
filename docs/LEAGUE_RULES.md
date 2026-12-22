@@ -276,6 +276,24 @@ Code: `app/League/MatchResult.php`, `MatchSchedule.php`.
   neighbouring match that has not started either).
 - Nothing changes once the tournament is submitted.
 
+## 12. Teams and players on the tournament day — Decision (project owner)
+
+Code: `app/League/TeamRegistration.php`, `Roster.php`.
+
+- Teams are entered before the tournament day and can be added or removed until the draw.
+  Nobody marks who came: absence shows when a match should start.
+- "Ekipa se nije pojavila" on the match screen: the other team wins 3:0. If the absent team has
+  not played at this tournament at all, it gets no points and the penalties of čl. 20.6 are
+  recorded automatically (−1 point, 50 KM). If it already played and left, it only loses the
+  match (Q15, default). Reopening the match takes the penalties back. Finale: the admin decides.
+- Players: at most 13, from the 11th on a fee of 50 KM each is recorded automatically (season
+  rules). When a player is removed, the fee moves with the list; a paid fee stays on record.
+- One team per player per tournament. A player with a goal or a card cannot be removed.
+- "Preuzmi spisak s prošlog turnira" copies the team's list from its latest other tournament.
+- New teams and players are saved as not verified, so the admin can check them later.
+- Not implemented yet (comes with charges and suspensions): blocking a team or a player because
+  of an unpaid charge or a suspension.
+
 ## Open questions for the league
 
 | #   | Question                                                          | Default until answered                |

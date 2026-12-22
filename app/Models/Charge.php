@@ -9,7 +9,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A fee or fine (zaduženje). */
+/**
+ * A fee or fine (zaduženje).
+ *
+ * @property ChargeType $type
+ * @property ChargeStatus $status
+ */
 #[Fillable([
     'season_id', 'team_id', 'player_id', 'user_id', 'tournament_id', 'match_id',
     'type', 'amount', 'description', 'status', 'paid_at', 'receipt_no', 'recorded_by',

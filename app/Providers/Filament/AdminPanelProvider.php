@@ -27,7 +27,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login()
+            // No login page of its own: everyone signs in at /login (Fortify).
             ->colors([
                 'primary' => Color::Amber,
             ])

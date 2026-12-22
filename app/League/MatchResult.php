@@ -2,12 +2,20 @@
 
 namespace App\League;
 
+use App\Enums\ChargeStatus;
+use App\Enums\ChargeType;
 use App\Enums\MatchResultType;
 use App\Enums\MatchStage;
 use App\Enums\MatchStatus;
+use App\Enums\PointAdjustmentReason;
+use App\Enums\RegistrationStatus;
 use App\Enums\TournamentStatus;
+use App\Models\Charge;
 use App\Models\GameMatch;
+use App\Models\PointAdjustment;
 use App\Models\Tournament;
+use App\Models\TournamentTeam;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,6 +25,7 @@ use Illuminate\Support\Facades\DB;
  * - finish(): final score. A draw always goes to 6 m penalties (čl. 4.13), so the penalties
  *   are required and decide the winner; in a group they only matter for the order.
  * - forfeit(): par-forfe 3:0 for the team that was ready (čl. 20.6); not for scorers.
+ * - noShow(): the same, plus the penalties when the team never came to the tournament.
  * - reopen(): fix a result, as long as nothing was drawn from it yet.
  */
 final class MatchResult
@@ -84,16 +93,56 @@ final class MatchResult
                 throw new MatchException('Pobjednik mora biti jedna od ekipa iz ove utakmice.');
             }
 
-            $homeWins = $winnerEntryId === $match->home_entry_id;
+            $this->recordForfeit($match, $winnerEntryId);
+        });
+    }
 
-            $match->update([
-                'home_score' => $homeWins ? self::FORFEIT_GOALS : 0,
-                'away_score' => $homeWins ? 0 : self::FORFEIT_GOALS,
-                'home_penalties' => null,
-                'away_penalties' => null,
-                'result_type' => MatchResultType::Forfeit,
-                'winner_entry_id' => $winnerEntryId,
-                'status' => MatchStatus::Finished,
+    /**
+     * A team did not turn up for its match: 3:0 for the other team. When the team has not played
+     * at this tournament at all, it counts as absent: no points, and the penalties of čl. 20.6
+     * (−1 point, 50 KM) are recorded. A team that leaves later only loses the match (Q15), and
+     * for the Finale the admin decides (čl. 7.9: next season).
+     */
+    public function noShow(GameMatch $match, int $absentEntryId, User $user): void
+    {
+        $this->locked($match, function (GameMatch $match) use ($absentEntryId, $user): void {
+            $this->ensureOpen($match);
+
+            if (! in_array($absentEntryId, [$match->home_entry_id, $match->away_entry_id], true)) {
+                throw new MatchException('Ekipa mora biti iz ove utakmice.');
+            }
+
+            $winner = $absentEntryId === $match->home_entry_id ? $match->away_entry_id : $match->home_entry_id;
+            $this->recordForfeit($match, (int) $winner);
+
+            $entry = TournamentTeam::query()->whereKey($absentEntryId)->firstOrFail();
+            $tournament = $match->tournament()->firstOrFail();
+
+            if ($entry->status !== RegistrationStatus::Registered || $tournament->isFinals() || $this->hasPlayed($entry)) {
+                return;
+            }
+
+            $season = $tournament->season()->firstOrFail();
+            $entry->update(['status' => RegistrationStatus::NoShow]);
+
+            PointAdjustment::create([
+                'season_id' => $season->id,
+                'team_id' => $entry->team_id,
+                'tournament_id' => $tournament->id,
+                'points' => (int) $season->rule('no_show_points'),
+                'reason' => PointAdjustmentReason::NoShow,
+                'created_by' => $user->id,
+            ]);
+
+            Charge::create([
+                'season_id' => $season->id,
+                'team_id' => $entry->team_id,
+                'tournament_id' => $tournament->id,
+                'match_id' => $match->id,
+                'type' => ChargeType::NoShow,
+                'amount' => (float) $season->rule('no_show_fine'),
+                'status' => ChargeStatus::Unpaid,
+                'recorded_by' => $user->id,
             ]);
         });
     }
@@ -116,12 +165,72 @@ final class MatchResult
                 throw new MatchException('Sljedeći krug je već izvučen iz ovog rezultata. Ispravku može napraviti samo admin.');
             }
 
+            $this->cancelNoShow($match);
+
             $match->update([
                 'result_type' => MatchResultType::Played,
                 'winner_entry_id' => null,
                 'status' => MatchStatus::InProgress,
             ]);
         });
+    }
+
+    private function recordForfeit(GameMatch $match, int $winnerEntryId): void
+    {
+        $homeWins = $winnerEntryId === $match->home_entry_id;
+
+        $match->update([
+            'home_score' => $homeWins ? self::FORFEIT_GOALS : 0,
+            'away_score' => $homeWins ? 0 : self::FORFEIT_GOALS,
+            'home_penalties' => null,
+            'away_penalties' => null,
+            'result_type' => MatchResultType::Forfeit,
+            'winner_entry_id' => $winnerEntryId,
+            'status' => MatchStatus::Finished,
+        ]);
+    }
+
+    /** Whether the team (first entry or re-entry) has played a real match at this tournament. */
+    private function hasPlayed(TournamentTeam $entry): bool
+    {
+        $entries = TournamentTeam::query()
+            ->where('tournament_id', $entry->tournament_id)
+            ->where('team_id', $entry->team_id)
+            ->select('id');
+
+        return GameMatch::query()
+            ->where('status', MatchStatus::Finished)
+            ->where('result_type', MatchResultType::Played)
+            ->where(fn ($query) => $query->whereIn('home_entry_id', $entries)->orWhereIn('away_entry_id', $entries))
+            ->exists();
+    }
+
+    /** The team did come after all: takes back everything noShow() recorded for this match. */
+    private function cancelNoShow(GameMatch $match): void
+    {
+        $charge = Charge::query()->where('match_id', $match->id)->where('type', ChargeType::NoShow)->first();
+
+        if ($charge === null) {
+            return;
+        }
+
+        if ($charge->status !== ChargeStatus::Unpaid) {
+            throw new MatchException('Kazna za nedolazak je već plaćena. Ispravku može napraviti samo admin.');
+        }
+
+        TournamentTeam::query()
+            ->where('tournament_id', $match->tournament_id)
+            ->where('team_id', $charge->team_id)
+            ->where('status', RegistrationStatus::NoShow)
+            ->update(['status' => RegistrationStatus::Registered]);
+
+        PointAdjustment::query()
+            ->where('tournament_id', $match->tournament_id)
+            ->where('team_id', $charge->team_id)
+            ->where('reason', PointAdjustmentReason::NoShow)
+            ->delete();
+
+        $charge->delete();
     }
 
     private function ensureOpen(GameMatch $match): void

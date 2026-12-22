@@ -1,0 +1,83 @@
+import { Head } from '@inertiajs/react';
+import { DelegateHeader } from '@/components/delegate/delegate-header';
+import { RosterPanel } from '@/components/delegate/roster-panel';
+import { TeamList } from '@/components/delegate/team-list';
+import { cn } from '@/lib/utils';
+import { index } from '@/routes/delegate/teams';
+import { show as showTournament } from '@/routes/delegate/tournaments';
+import type { PlayerMatch, Roster, TeamRow } from '@/types/delegate';
+
+type Props = {
+    tournament: { id: number; name: string };
+    canEnterData: boolean;
+    drawn: boolean;
+    teams: TeamRow[];
+    selected: Roster | null;
+    limits: { max: number; fee: number };
+    teamMatches: string[];
+    playerMatches: PlayerMatch[];
+};
+
+/** Phone: the list, or the players of the chosen team. Laptop: both side by side. */
+export default function TeamsIndex({
+    tournament,
+    canEnterData,
+    drawn,
+    teams,
+    selected,
+    limits,
+    teamMatches,
+    playerMatches,
+}: Props) {
+    const teamsEditable = canEnterData && !drawn;
+
+    return (
+        <>
+            <Head title={selected?.name ?? 'Ekipe'} />
+            <DelegateHeader
+                title={selected?.name ?? 'Ekipe i igrači'}
+                subtitle={tournament.name}
+                back={
+                    selected
+                        ? {
+                              href: index(tournament.id),
+                              label: 'Nazad na ekipe',
+                          }
+                        : {
+                              href: showTournament(tournament.id),
+                              label: 'Nazad na turnir',
+                          }
+                }
+            />
+
+            <main className="mx-auto grid w-full max-w-5xl flex-1 content-start gap-x-12 px-5 py-6 lg:grid-cols-[2fr_3fr]">
+                <div className={cn(selected && 'hidden lg:block')}>
+                    <TeamList
+                        tournamentId={tournament.id}
+                        teams={teams}
+                        selectedId={selected?.id ?? null}
+                        editable={teamsEditable}
+                        playersEditable={canEnterData}
+                        matches={teamMatches}
+                    />
+                </div>
+                <div className={cn(!selected && 'hidden lg:block')}>
+                    {selected ? (
+                        <RosterPanel
+                            tournamentId={tournament.id}
+                            roster={selected}
+                            limits={limits}
+                            matches={playerMatches}
+                            canEdit={canEnterData}
+                            canRemoveTeam={teamsEditable}
+                        />
+                    ) : (
+                        <p className="text-lg text-ink-soft">
+                            Odaberi ekipu da vidiš njene igrače.
+                        </p>
+                    )}
+                </div>
+            </main>
+        </>
+    );
+}

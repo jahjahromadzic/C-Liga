@@ -1,5 +1,6 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { DelegateHeader } from '@/components/delegate/delegate-header';
+import { index as teams } from '@/routes/delegate/teams';
 import { index } from '@/routes/delegate/tournaments';
 import type { TournamentDetails } from '@/types/delegate';
 
@@ -11,11 +12,16 @@ export default function TournamentShow({ tournament, canEnterData }: Props) {
         ['Mjesto', tournament.location],
         ['Termin', tournament.dates],
         ['Sistem', tournament.format],
-        ['Trajanje utakmice', `${tournament.matchMinutes} min`],
         ['Prijavljene ekipe', String(tournament.teamCount)],
-        ['Organizator', tournament.organizer ?? 'Nije upisan'],
-        ['Telefon organizatora', tournament.organizerPhone ?? 'Nije upisan'],
     ];
+
+    if (tournament.organizer) {
+        details.push(['Organizator', tournament.organizer]);
+    }
+
+    if (tournament.organizerPhone) {
+        details.push(['Telefon organizatora', tournament.organizerPhone]);
+    }
 
     return (
         <>
@@ -33,6 +39,13 @@ export default function TournamentShow({ tournament, canEnterData }: Props) {
                         mijenjati.
                     </p>
                 )}
+
+                <Link
+                    href={teams(tournament.id)}
+                    className="mb-6 flex h-13 items-center justify-center rounded-lg bg-league px-8 text-lg font-bold outline-none hover:bg-league-light focus-visible:ring-2 focus-visible:ring-navy"
+                >
+                    Ekipe i igrači
+                </Link>
 
                 <dl className="divide-y divide-line">
                     {details.map(([label, value]) => (

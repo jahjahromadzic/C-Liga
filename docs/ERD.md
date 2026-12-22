@@ -92,7 +92,6 @@ erDiagram
         string representative_phone "nullable"
         string place "nullable"
         bigint created_by FK "users"
-        bool is_verified "admin checked for duplicates"
     }
 
     players {
@@ -102,7 +101,6 @@ erDiagram
         int birth_year "nullable"
         string place "nullable"
         bigint created_by FK "users"
-        bool is_verified
     }
 
     tournament_groups {
@@ -262,8 +260,7 @@ admin approves (`approved`). Only approved tournaments count in the league table
 ### `teams` and `players`
 
 Shared across all tournaments and seasons, so the same player is recognized everywhere
-(top scorers, finals eligibility, suspensions). Delegates may create new ones on the spot;
-`is_verified` lets the admin review and merge duplicates.
+(top scorers, finals eligibility, suspensions). Delegates may create new ones on the spot.
 
 ### `tournament_teams` (prijava ekipe)
 

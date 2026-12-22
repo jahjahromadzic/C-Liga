@@ -29,7 +29,7 @@ final class TeamRegistration
 
         return $this->beforeDraw(function () use ($name): TournamentTeam {
             $team = Team::query()->whereRaw('lower(name) = lower(?)', [$name])->first()
-                ?? Team::create(['name' => $name, 'created_by' => $this->user->id, 'is_verified' => false]);
+                ?? Team::create(['name' => $name, 'created_by' => $this->user->id]);
 
             $entry = $this->tournament->registrations()
                 ->where('team_id', $team->id)

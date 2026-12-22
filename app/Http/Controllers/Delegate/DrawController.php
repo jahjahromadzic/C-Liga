@@ -8,11 +8,17 @@ use App\Enums\RegistrationStatus;
 use App\Enums\TournamentFormat;
 use App\Http\Controllers\Controller;
 use App\League\DrawException;
+use App\League\FinalsDraw;
 use App\League\GroupDraw;
+use App\League\GroupStage;
+use App\League\GroupStandingRow;
 use App\League\KnockoutDraw;
+use App\League\ReentryRegistration;
 use App\Models\Tournament;
 use App\Models\TournamentGroup;
 use App\Models\TournamentTeam;
+use App\Models\User;
+use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -25,11 +31,14 @@ use Inertia\Response;
 /**
  * The draw. The delegate decides how the tournament is played (knockout, or groups and then
  * knockout) when he makes the first draw; after it the system cannot be changed.
- * Rules: docs/LEAGUE_RULES.md, sections 9, 10 and 13.
+ * Rules: docs/LEAGUE_RULES.md, sections 7, 9, 10 and 13.
+ *
+ * @phpstan-type Named array{id: int, name: string}
+ * @phpstan-type GroupTable array{id: int, name: string, advance: int, rows: list<array{id: int, name: string, played: int, won: int, drawn: int, lost: int, goals: string, points: int}>, tie: list<Named>, decided: bool}
  */
 class DrawController extends Controller
 {
-    public function show(Tournament $tournament): Response
+    public function show(Tournament $tournament, #[CurrentUser] User $user): Response
     {
         Gate::authorize('openDelegatePanel', $tournament);
 
@@ -37,6 +46,8 @@ class DrawController extends Controller
             'tournament' => ['id' => $tournament->id, 'name' => $tournament->name],
             'canEnterData' => Gate::allows('enterData', $tournament),
             'draw' => $this->nextDraw($tournament),
+            'finals' => $tournament->isFinals() ? $this->finals($tournament) : null,
+            'reentries' => $this->reentries(new ReentryRegistration($tournament, $user)),
             'groups' => $this->groups($tournament),
             'rounds' => $this->rounds($tournament),
         ]);
@@ -128,6 +139,17 @@ class DrawController extends Controller
         return back();
     }
 
+    /** Order of teams that are equal on every rule at the line for going through. */
+    public function decideTie(Request $request, Tournament $tournament, TournamentGroup $group): RedirectResponse
+    {
+        Gate::authorize('enterData', $tournament);
+
+        $data = $request->validate(['order' => ['required', 'array'], 'order.*' => ['integer']]);
+        (new GroupStage($tournament))->decideTie($group, array_values(array_map(intval(...), $data['order'])));
+
+        return back();
+    }
+
     /** The system is chosen with the first draw; later calls keep what was chosen. */
     private function chooseFormat(Tournament $tournament, TournamentFormat $format): void
     {
@@ -147,11 +169,11 @@ class DrawController extends Controller
      * What the delegate can draw now. "first": he also chooses the system; "next": the next
      * knockout round; "waiting": the message says what has to happen first; "done": final drawn.
      *
-     * @return array{stage: string, message: string|null, title: string, teams: list<array{id: int, name: string, hadBye: bool}>, canAddThirdPlace: bool, canCross: bool}
+     * @return array{stage: string, message: string|null, title: string, teams: list<array{id: int, name: string, hadBye: bool}>, isFinal: bool, canAddThirdPlace: bool, canCross: bool}
      */
     private function nextDraw(Tournament $tournament): array
     {
-        $state = ['stage' => 'waiting', 'message' => null, 'title' => 'Žrijeb', 'teams' => [], 'canAddThirdPlace' => false, 'canCross' => false];
+        $state = ['stage' => 'waiting', 'message' => null, 'title' => 'Žrijeb', 'teams' => [], 'isFinal' => false, 'canAddThirdPlace' => false, 'canCross' => false];
 
         try {
             $this->ensureNotFinals($tournament);
@@ -172,6 +194,7 @@ class DrawController extends Controller
                     default => "{$next->round}. krug",
                 },
                 'teams' => $this->teams($tournament, $next->entries),
+                'isFinal' => $next->isFinal(),
                 'canAddThirdPlace' => $draw->canAddThirdPlaceMatch($next),
                 'canCross' => $draw->canDrawCrosswise(),
             ];
@@ -183,8 +206,8 @@ class DrawController extends Controller
     }
 
     /**
-     * @param  array{stage: string, message: string|null, title: string, teams: list<array{id: int, name: string, hadBye: bool}>, canAddThirdPlace: bool, canCross: bool}  $state
-     * @return array{stage: string, message: string|null, title: string, teams: list<array{id: int, name: string, hadBye: bool}>, canAddThirdPlace: bool, canCross: bool}
+     * @param  array{stage: string, message: string|null, title: string, teams: list<array{id: int, name: string, hadBye: bool}>, isFinal: bool, canAddThirdPlace: bool, canCross: bool}  $state
+     * @return array{stage: string, message: string|null, title: string, teams: list<array{id: int, name: string, hadBye: bool}>, isFinal: bool, canAddThirdPlace: bool, canCross: bool}
      */
     private function firstDraw(Tournament $tournament, array $state): array
     {
@@ -197,7 +220,7 @@ class DrawController extends Controller
             throw new DrawException('Za žrijeb trebaju barem dvije ekipe. Prvo ih dodaj u dijelu Ekipe.');
         }
 
-        return [...$state, 'stage' => 'first', 'teams' => $this->teams($tournament, $entries)];
+        return [...$state, 'stage' => 'first', 'teams' => $this->teams($tournament, $entries), 'isFinal' => $entries->count() === 2];
     }
 
     /**
@@ -219,19 +242,73 @@ class DrawController extends Controller
         return $teams;
     }
 
-    /** @return list<array{name: string, advance: int, teams: list<string>}> */
+    /** @return list<GroupTable> */
     private function groups(Tournament $tournament): array
     {
-        $names = $this->names($tournament);
+        $stage = new GroupStage($tournament);
+        $closed = $tournament->matches()->where('stage', '!=', MatchStage::Group)->exists();
+        $tables = [];
 
-        $groups = $tournament->groups()->with('registrations')->get()
-            ->map(fn (TournamentGroup $group): array => [
+        foreach ($tournament->groups()->get() as $group) {
+            $rows = $stage->table($group);
+            $tie = $closed ? [] : $stage->tie($group);
+
+            $tables[] = [
+                'id' => $group->id,
                 'name' => $group->name,
                 'advance' => $group->advance_count,
-                'teams' => array_values($group->registrations->map(fn (TournamentTeam $entry): string => $names[$entry->id] ?? '')->all()),
-            ]);
+                'rows' => array_map(fn (GroupStandingRow $row): array => [
+                    'id' => $row->entry->id,
+                    'name' => $row->entry->displayName(),
+                    'played' => $row->played,
+                    'won' => $row->won,
+                    'drawn' => $row->drawn,
+                    'lost' => $row->lost,
+                    'goals' => "{$row->goalsFor}:{$row->goalsAgainst}",
+                    'points' => $row->points,
+                ], $rows),
+                'tie' => $this->named($tie),
+                'decided' => $tie !== [] && $tie[0]->group_position !== null,
+            ];
+        }
 
-        return array_values($groups->all());
+        return $tables;
+    }
+
+    /** @return array{eligible: list<Named>, waiting: list<Named>} */
+    private function reentries(ReentryRegistration $registration): array
+    {
+        return [
+            'eligible' => $this->named($registration->eligible()->all()),
+            'waiting' => $this->named($registration->waiting()->all()),
+        ];
+    }
+
+    /** @return array{teams: list<array{id: int, name: string, seed: int}>, drawn: bool, next: string|null, message: string|null} */
+    private function finals(Tournament $tournament): array
+    {
+        $finals = new FinalsDraw($tournament);
+        $teams = [];
+        foreach ($finals->seeded() as $entry) {
+            $teams[] = ['id' => $entry->id, 'name' => $entry->displayName(), 'seed' => (int) $entry->seed];
+        }
+
+        $state = ['teams' => $teams, 'drawn' => $tournament->matches()->exists(), 'next' => null, 'message' => null];
+
+        try {
+            return [...$state, 'next' => $finals->nextRound()];
+        } catch (DrawException $e) {
+            return [...$state, 'message' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * @param  array<int, TournamentTeam>  $entries
+     * @return list<Named>
+     */
+    private function named(array $entries): array
+    {
+        return array_values(array_map(fn (TournamentTeam $entry): array => ['id' => $entry->id, 'name' => $entry->displayName()], $entries));
     }
 
     /** @return list<array{title: string, matches: list<array{home: string, away: string|null}>}> drawn knockout rounds, latest first */

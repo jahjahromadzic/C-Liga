@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Players\Schemas;
 
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
@@ -37,11 +36,6 @@ class PlayerForm
                         TextInput::make('place')
                             ->label('Mjesto')
                             ->maxLength(255),
-                        Toggle::make('is_verified')
-                            ->label('Provjeren')
-                            ->default(true)
-                            ->helperText('Igrači koje delegat doda na turniru su neprovjereni dok admin ne potvrdi da nisu duplikat.')
-                            ->columnSpanFull(),
                     ]),
             ]);
     }

@@ -178,6 +178,11 @@ final class MatchResult
 
             $this->cancelNoShow($match);
 
+            // A decision about tied teams was made from the old result.
+            if ($match->group_id !== null) {
+                TournamentTeam::query()->where('group_id', $match->group_id)->update(['group_position' => null]);
+            }
+
             $match->update([
                 'result_type' => MatchResultType::Played,
                 'winner_entry_id' => null,

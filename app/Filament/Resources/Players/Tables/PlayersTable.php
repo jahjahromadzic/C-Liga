@@ -3,9 +3,7 @@
 namespace App\Filament\Resources\Players\Tables;
 
 use Filament\Actions\EditAction;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 
 class PlayersTable
@@ -39,13 +37,6 @@ class PlayersTable
                     ->label('Golova')
                     ->counts('goals')
                     ->sortable(),
-                IconColumn::make('is_verified')
-                    ->label('Provjeren')
-                    ->boolean(),
-            ])
-            ->filters([
-                TernaryFilter::make('is_verified')
-                    ->label('Provjeren'),
             ])
             ->recordActions([
                 EditAction::make(),

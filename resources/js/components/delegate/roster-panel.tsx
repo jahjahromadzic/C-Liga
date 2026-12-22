@@ -2,6 +2,7 @@ import { router, useForm } from '@inertiajs/react';
 import { X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { ScrollArea } from '@/components/delegate/screen';
 import { copy, destroy, store, update } from '@/routes/delegate/players';
 import { destroy as removeTeam } from '@/routes/delegate/teams';
 import type { PlayerMatch, Roster, RosterPlayer } from '@/types/delegate';
@@ -27,8 +28,8 @@ export function RosterPanel({
     const full = roster.players.length >= limits.max;
 
     return (
-        <section>
-            <div className="flex items-baseline justify-between gap-4">
+        <section className="flex flex-1 flex-col tall:min-h-0">
+            <div className="flex shrink-0 items-baseline justify-between gap-4">
                 <h2 className="text-2xl font-bold">{roster.name}</h2>
                 <span className="shrink-0 text-ink-soft">
                     Igrača: {roster.players.length}, najviše {limits.max}
@@ -39,7 +40,7 @@ export function RosterPanel({
                 <button
                     type="button"
                     onClick={() => router.post(copy(team))}
-                    className="mt-4 h-12 w-full cursor-pointer rounded-lg bg-navy px-5 font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-league"
+                    className="mt-4 h-12 w-full shrink-0 cursor-pointer rounded-lg bg-navy px-5 font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-league"
                 >
                     Preuzmi spisak s prošlog turnira
                 </button>
@@ -55,31 +56,33 @@ export function RosterPanel({
                 </p>
             )}
 
-            {roster.players.length === 0 ? (
-                <p className="mt-5 text-ink-soft">Na spisku još nema igrača.</p>
-            ) : (
-                <ul className="mt-4 divide-y divide-line">
-                    {roster.players.map((player) => (
-                        <PlayerRow
-                            key={player.id}
-                            team={team}
-                            player={player}
-                            fee={limits.fee}
-                            canEdit={canEdit}
-                        />
-                    ))}
-                </ul>
-            )}
+            <ScrollArea className="mt-3">
+                {roster.players.length === 0 ? (
+                    <p className="text-ink-soft">Na spisku još nema igrača.</p>
+                ) : (
+                    <ul className="divide-y divide-line">
+                        {roster.players.map((player) => (
+                            <PlayerRow
+                                key={player.id}
+                                team={team}
+                                player={player}
+                                fee={limits.fee}
+                                canEdit={canEdit}
+                            />
+                        ))}
+                    </ul>
+                )}
 
-            {canRemoveTeam && roster.players.length === 0 && (
-                <button
-                    type="button"
-                    onClick={() => router.delete(removeTeam(team))}
-                    className="mt-6 h-11 cursor-pointer font-semibold text-red-700 underline outline-none focus-visible:ring-2 focus-visible:ring-red-700"
-                >
-                    Ukloni ekipu sa spiska
-                </button>
-            )}
+                {canRemoveTeam && roster.players.length === 0 && (
+                    <button
+                        type="button"
+                        onClick={() => router.delete(removeTeam(team))}
+                        className="mt-6 h-11 cursor-pointer font-semibold text-red-700 underline outline-none focus-visible:ring-2 focus-visible:ring-red-700"
+                    >
+                        Ukloni ekipu sa spiska
+                    </button>
+                )}
+            </ScrollArea>
         </section>
     );
 }
@@ -197,7 +200,7 @@ function AddPlayer({
     };
 
     return (
-        <div className="mt-4">
+        <div className="mt-3 shrink-0">
             <label htmlFor="player-search" className="font-semibold">
                 Dodaj igrača
             </label>
@@ -212,7 +215,7 @@ function AddPlayer({
             />
 
             {query.trim().length > 1 && !isNew && (
-                <div className="mt-2 overflow-hidden rounded-lg border border-line">
+                <div className="mt-2 max-h-[45svh] scroll-slim overflow-y-auto rounded-lg border border-line">
                     {matches.map((player) => (
                         <button
                             key={player.id}

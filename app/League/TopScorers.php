@@ -11,6 +11,7 @@ use App\Models\Player;
 use App\Models\Season;
 use App\Models\Tournament;
 use App\Models\TournamentPlayer;
+use App\Models\TournamentTeam;
 use Illuminate\Support\Collection;
 
 /**
@@ -87,6 +88,8 @@ final class TopScorers
         if ($entryIds === []) {
             return 0;
         }
+
+        $entryIds = TournamentTeam::withReentries($entryIds);
 
         return GameMatch::query()
             ->where('status', MatchStatus::Finished)

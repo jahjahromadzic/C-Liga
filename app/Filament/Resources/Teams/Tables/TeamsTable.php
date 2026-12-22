@@ -4,9 +4,7 @@ namespace App\Filament\Resources\Teams\Tables;
 
 use App\Models\Team;
 use Filament\Actions\EditAction;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 
 class TeamsTable
@@ -32,13 +30,6 @@ class TeamsTable
                     ->label('Turnira')
                     ->counts('registrations')
                     ->sortable(),
-                IconColumn::make('is_verified')
-                    ->label('Provjerena')
-                    ->boolean(),
-            ])
-            ->filters([
-                TernaryFilter::make('is_verified')
-                    ->label('Provjerena'),
             ])
             ->recordActions([
                 EditAction::make(),

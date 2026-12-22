@@ -7,6 +7,7 @@ import {
     drawModes,
     TeamButton,
 } from '@/components/delegate/controls';
+import { BottomBar, ScrollArea } from '@/components/delegate/screen';
 import { cn } from '@/lib/utils';
 import { groups as saveGroups } from '@/routes/delegate/draw';
 import type { DrawTeam } from '@/types/delegate';
@@ -75,133 +76,141 @@ export function GroupsDraw({
     };
 
     return (
-        <div className="flex flex-col gap-5">
-            <Choice
-                label="Koliko grupa?"
-                options={counts.map((count) => ({
-                    value: count,
-                    label: String(count),
-                }))}
-                value={groupCount}
-                onChange={(count) => {
-                    setGroupCount(count);
-                    setPlaced({});
-                    setActive(0);
-                }}
-            />
-            <Choice
-                label="Koliko ekipa prolazi iz grupe?"
-                options={[
-                    { value: 1, label: 'Samo prva' },
-                    { value: 2, label: 'Prva i druga' },
-                ]}
-                value={advance}
-                onChange={setAdvance}
-            />
-            <Choice
-                label="Kako se izvlače grupe?"
-                options={drawModes}
-                value={mode}
-                onChange={setMode}
-            />
+        <>
+            <ScrollArea className="mt-3 flex flex-col gap-4">
+                <Choice
+                    label="Koliko grupa?"
+                    options={counts.map((count) => ({
+                        value: count,
+                        label: String(count),
+                    }))}
+                    value={groupCount}
+                    onChange={(count) => {
+                        setGroupCount(count);
+                        setPlaced({});
+                        setActive(0);
+                    }}
+                />
+                <Choice
+                    label="Koliko ekipa prolazi iz grupe?"
+                    options={[
+                        { value: 1, label: 'Samo prva' },
+                        { value: 2, label: 'Prva i druga' },
+                    ]}
+                    value={advance}
+                    onChange={setAdvance}
+                />
+                <Choice
+                    label="Kako se izvlače grupe?"
+                    options={drawModes}
+                    value={mode}
+                    onChange={setMode}
+                />
 
-            {mode === 'random' ? (
-                <p className="rounded-lg bg-league-mist px-4 py-3 font-semibold">
-                    Ekipa po grupama:{' '}
-                    {sizes(teams.length, groupCount).join(', ')}
-                </p>
-            ) : (
-                <>
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                        {groups.map((group, i) => (
-                            <div
-                                key={i}
-                                className={cn(
-                                    'rounded-lg border-2 p-3',
-                                    i === active
-                                        ? 'border-navy'
-                                        : 'border-line',
-                                )}
-                            >
-                                <button
-                                    type="button"
-                                    aria-pressed={i === active}
-                                    onClick={() => setActive(i)}
-                                    className="min-h-11 w-full cursor-pointer text-left font-bold outline-none focus-visible:underline"
-                                >
-                                    Grupa {LETTERS[i]}
-                                </button>
-                                <ul>
-                                    {group.map((team) => (
-                                        <li
-                                            key={team.id}
-                                            className="flex items-center justify-between gap-1"
-                                        >
-                                            <span className="truncate font-semibold">
-                                                {team.name}
-                                            </span>
-                                            <button
-                                                type="button"
-                                                aria-label={`Vrati: ${team.name}`}
-                                                onClick={() => {
-                                                    const next = { ...placed };
-                                                    delete next[team.id];
-                                                    setPlaced(next);
-                                                    setActive(i);
-                                                }}
-                                                className="flex size-11 shrink-0 cursor-pointer items-center justify-center text-ink-soft outline-none focus-visible:ring-2 focus-visible:ring-navy"
-                                            >
-                                                <X className="size-4" />
-                                            </button>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        ))}
-                    </div>
-                    {waiting.length > 0 && (
-                        <div>
-                            <p className="font-semibold">
-                                Pritisni ekipu izvučenu u grupu{' '}
-                                {LETTERS[active]}
-                            </p>
-                            <div className="mt-2 flex flex-wrap gap-2">
-                                {waiting.map((team) => (
-                                    <TeamButton
-                                        key={team.id}
-                                        onClick={() => place(team.id)}
-                                    >
-                                        {team.name}
-                                    </TeamButton>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-                </>
-            )}
-
-            {smallest <= advance &&
-                (mode === 'random' || waiting.length === 0) && (
-                    <p className="font-semibold text-red-700">
-                        U svakoj grupi mora biti više ekipa nego što ih prolazi.
+                {mode === 'random' ? (
+                    <p className="rounded-lg bg-league-mist px-4 py-3 font-semibold">
+                        Ekipa po grupama:{' '}
+                        {sizes(teams.length, groupCount).join(', ')}
                     </p>
+                ) : (
+                    <>
+                        {waiting.length > 0 && (
+                            <div>
+                                <p className="font-semibold">
+                                    Pritisni ekipu izvučenu u grupu{' '}
+                                    {LETTERS[active]}
+                                </p>
+                                <div className="mt-2 flex flex-wrap gap-2">
+                                    {waiting.map((team) => (
+                                        <TeamButton
+                                            key={team.id}
+                                            onClick={() => place(team.id)}
+                                        >
+                                            {team.name}
+                                        </TeamButton>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                            {groups.map((group, i) => (
+                                <div
+                                    key={i}
+                                    className={cn(
+                                        'rounded-lg border-2 p-3',
+                                        i === active
+                                            ? 'border-navy'
+                                            : 'border-line',
+                                    )}
+                                >
+                                    <button
+                                        type="button"
+                                        aria-pressed={i === active}
+                                        onClick={() => setActive(i)}
+                                        className="min-h-11 w-full cursor-pointer text-left font-bold outline-none focus-visible:underline"
+                                    >
+                                        Grupa {LETTERS[i]}
+                                    </button>
+                                    <ul>
+                                        {group.map((team) => (
+                                            <li
+                                                key={team.id}
+                                                className="flex items-center justify-between gap-1"
+                                            >
+                                                <span className="truncate font-semibold">
+                                                    {team.name}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    aria-label={`Vrati: ${team.name}`}
+                                                    onClick={() => {
+                                                        const next = {
+                                                            ...placed,
+                                                        };
+                                                        delete next[team.id];
+                                                        setPlaced(next);
+                                                        setActive(i);
+                                                    }}
+                                                    className="flex size-11 shrink-0 cursor-pointer items-center justify-center text-ink-soft outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                                                >
+                                                    <X className="size-4" />
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            ))}
+                        </div>
+                    </>
                 )}
 
-            <ConfirmButton
-                disabled={!ready}
-                question={
-                    mode === 'random' ? 'Izvući grupe?' : 'Sačuvati ove grupe?'
-                }
-                detail={
-                    mode === 'random'
-                        ? 'Žrijeb se ne može ponoviti. Raspored utakmica se pravi sam.'
-                        : 'Provjeri još jednom. Poslije toga se grupe ne mogu mijenjati. Raspored utakmica se pravi sam.'
-                }
-                confirmLabel={mode === 'random' ? 'Izvuci' : 'Sačuvaj'}
-                onConfirm={save}
-            >
-                {mode === 'random' ? 'Izvuci grupe' : 'Sačuvaj grupe'}
-            </ConfirmButton>
-        </div>
+                {smallest <= advance &&
+                    (mode === 'random' || waiting.length === 0) && (
+                        <p className="font-semibold text-red-700">
+                            U svakoj grupi mora biti više ekipa nego što ih
+                            prolazi.
+                        </p>
+                    )}
+            </ScrollArea>
+            <BottomBar>
+                <ConfirmButton
+                    disabled={!ready}
+                    question={
+                        mode === 'random'
+                            ? 'Izvući grupe?'
+                            : 'Sačuvati ove grupe?'
+                    }
+                    detail={
+                        mode === 'random'
+                            ? 'Žrijeb se ne može ponoviti. Raspored utakmica se pravi sam.'
+                            : 'Provjeri još jednom. Poslije toga se grupe ne mogu mijenjati. Raspored utakmica se pravi sam.'
+                    }
+                    confirmLabel={mode === 'random' ? 'Izvuci' : 'Sačuvaj'}
+                    onConfirm={save}
+                >
+                    {mode === 'random' ? 'Izvuci grupe' : 'Sačuvaj grupe'}
+                </ConfirmButton>
+            </BottomBar>
+        </>
     );
 }

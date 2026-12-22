@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { ScrollArea, Tabs } from '@/components/delegate/screen';
 import { useSave } from '@/hooks/use-save';
 import { cn } from '@/lib/utils';
 import { move, show, start } from '@/routes/delegate/matches';
@@ -15,6 +16,10 @@ type Props = {
     canStart: boolean;
     /** The delegate may change the order of matches that have not started. */
     canMove: boolean;
+    /** On its own screen: one part at a time, only the list scrolls. */
+    tabs?: boolean;
+    /** One more link next to the tabs. */
+    extraTab?: ReactNode;
 };
 
 /** Matches still to be played in order, then the finished ones, latest first. */
@@ -24,9 +29,14 @@ export function MatchList({
     selectedId,
     canStart,
     canMove,
+    tabs = false,
+    extraTab,
 }: Props) {
     const { busy, save } = useSave();
     const [moving, setMoving] = useState(false);
+    const [chosenView, setChosenView] = useState<'toPlay' | 'finished' | null>(
+        null,
+    );
     const toPlay = matches.filter((match) => match.status !== 'finished');
     const finished = matches
         .filter((match) => match.status === 'finished')
@@ -80,33 +90,71 @@ export function MatchList({
         </ul>
     );
 
+    const moveSwitch = showMoving && (
+        <button
+            type="button"
+            aria-pressed={moving}
+            onClick={() => setMoving(!moving)}
+            className="h-11 shrink-0 cursor-pointer rounded-lg px-2 font-semibold text-navy underline outline-none focus-visible:ring-2 focus-visible:ring-navy"
+        >
+            {moving ? 'Gotovo' : 'Promijeni redoslijed'}
+        </button>
+    );
+
+    if (!tabs) {
+        return (
+            <div className="flex flex-col gap-6">
+                {toPlay.length > 0 && (
+                    <section>
+                        <div className="flex min-h-11 items-center justify-between gap-3">
+                            <h2 className="text-xl font-bold">Na redu</h2>
+                            {moveSwitch}
+                        </div>
+                        {list(toPlay)}
+                    </section>
+                )}
+                {finished.length > 0 && (
+                    <section>
+                        <h2 className="text-xl font-bold">Završene</h2>
+                        {list(finished)}
+                    </section>
+                )}
+            </div>
+        );
+    }
+
+    const view = chosenView ?? (toPlay.length > 0 ? 'toPlay' : 'finished');
+
     return (
-        <div className="flex flex-col gap-6">
-            {toPlay.length > 0 && (
-                <section>
-                    <div className="flex min-h-11 items-center justify-between gap-3">
-                        <h2 className="text-xl font-bold">Na redu</h2>
-                        {showMoving && (
-                            <button
-                                type="button"
-                                aria-pressed={moving}
-                                onClick={() => setMoving(!moving)}
-                                className="h-11 cursor-pointer rounded-lg px-2 font-semibold text-navy underline outline-none focus-visible:ring-2 focus-visible:ring-navy"
-                            >
-                                {moving ? 'Gotovo' : 'Promijeni redoslijed'}
-                            </button>
-                        )}
-                    </div>
-                    {list(toPlay)}
-                </section>
+        <>
+            <Tabs
+                label="Utakmice"
+                tabs={[
+                    { key: 'toPlay', label: `Na redu (${toPlay.length})` },
+                    { key: 'finished', label: `Završene (${finished.length})` },
+                ]}
+                current={view}
+                onChange={setChosenView}
+            >
+                {extraTab}
+            </Tabs>
+            {view === 'toPlay' && moveSwitch && (
+                <div className="-mt-3 -mb-2 flex shrink-0 justify-end">
+                    {moveSwitch}
+                </div>
             )}
-            {finished.length > 0 && (
-                <section>
-                    <h2 className="text-xl font-bold">Završene</h2>
-                    {list(finished)}
-                </section>
-            )}
-        </div>
+            <ScrollArea>
+                {view === 'toPlay' ? list(toPlay) : list(finished)}
+                {view === 'toPlay' && toPlay.length === 0 && (
+                    <p className="text-ink-soft">Nema utakmica na redu.</p>
+                )}
+                {view === 'finished' && finished.length === 0 && (
+                    <p className="text-ink-soft">
+                        Još nijedna utakmica nije završena.
+                    </p>
+                )}
+            </ScrollArea>
+        </>
     );
 }
 

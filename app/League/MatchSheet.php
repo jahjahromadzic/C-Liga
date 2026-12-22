@@ -8,7 +8,6 @@ use App\Enums\MatchStatus;
 use App\Models\Card;
 use App\Models\GameMatch;
 use App\Models\Goal;
-use App\Models\TournamentPlayer;
 use App\Models\TournamentTeam;
 use App\Models\User;
 
@@ -66,7 +65,7 @@ final class MatchSheet
         $short = [];
 
         foreach ([$match->homeEntry, $match->awayEntry] as $entry) {
-            if ($entry !== null && $entry->players()->count() - count($discipline->unavailable($entry)) < $minimum) {
+            if ($entry !== null && $entry->roster()->count() - count($discipline->unavailable($entry)) < $minimum) {
                 $short[] = $entry->displayName();
             }
         }
@@ -224,10 +223,7 @@ final class MatchSheet
 
     private function ensureMayPlay(GameMatch $match, TournamentTeam $entry, int $playerId): void
     {
-        $onRoster = TournamentPlayer::query()
-            ->where('tournament_team_id', $entry->id)
-            ->where('player_id', $playerId)
-            ->exists();
+        $onRoster = $entry->roster()->where('player_id', $playerId)->exists();
 
         if (! $onRoster) {
             throw new MatchException('Igrač nije na spisku ove ekipe.');

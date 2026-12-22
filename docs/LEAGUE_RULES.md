@@ -200,6 +200,8 @@ Nomination for individual awards requires 33 % participation (čl. 19.6).
   registered with seeds 1–6 only when every regular tournament of the season is approved; a
   withdrawn team is replaced by registering again (the 7th joins, seeds move up). Once the
   bracket exists the teams are fixed. The admin picks 3rd place when approving.
+- The delegate makes the teams and the pairs on the draw page; a team can withdraw until round 1
+  is made. Not checked yet: the Finale rules for players (next line).
 - Squad: max 12, from players who played for the team at least once this season; max 3 new
   players at 100 KM each.
 - A team that does not turn up: match registered 3:0, those goals do not count for scorers.
@@ -235,6 +237,10 @@ Code: `app/League/KnockoutDraw.php`.
   Random draw: the software picks it at random. Manual: the delegate picks it. A team can have at
   most one bye per tournament (čl. 8.6).
 - Round 1 is drawn from the registrations confirmed on the day (status "registered").
+- Re-entry (dokup), code `app/League/ReentryRegistration.php`: on the draw page the delegate adds
+  teams that lost their first match, until round 2 is drawn. A team that never came cannot. The
+  re-entry plays with the players of the first registration; yellow cards and fines stay.
+  Re-entries are drawn when every round-1 match is finished.
 - Re-entries (1.5) are drawn among themselves as extra round-1 matches. With an odd number of them,
   the team that had the round-1 bye plays one of them instead (Q11, default until the league answers).
   Round 2 can be drawn only when these matches are played too.
@@ -256,8 +262,9 @@ Code: `app/League/GroupDraw.php`, `GroupStandings.php`, `GroupStage.php`.
   difference and goals scored of the whole group. — Inferred: the Propozicije do not say what
   happens when three teams are equal; this is the usual reading.
 - Teams still equal on every rule are marked as tied. If the tie is on the line between going
-  through and going out, the knockout cannot be drawn until the admin sets the order (earlier
-  years, lots). Tied teams elsewhere keep a fixed order.
+  through and going out, the knockout cannot be drawn until the delegate sets their order on the
+  draw page (earlier years, lots, čl. 3.13); the admin is not at the tournament. Correcting a group
+  result takes the decision back. Tied teams elsewhere keep a fixed order.
 - A disqualified team and all its group matches are left out of the table (čl. 6.13).
 - When the knockout is drawn, the final group positions are saved.
 - Knockout after the groups, the delegate chooses: a new draw (section 9) or crosswise
@@ -310,7 +317,8 @@ Code: `app/League/TeamRegistration.php`, `Roster.php`.
   rules). When a player is removed, the fee moves with the list; a paid fee stays on record.
 - One team per player per tournament. A player with a goal or a card cannot be removed.
 - "Preuzmi spisak s prošlog turnira" copies the team's list from its latest other tournament.
-- New teams and players are saved as not verified, so the admin can check them later.
+- New teams and players count straight away; the admin does not confirm them (he was not there and
+  cannot know).
 - Not implemented yet (comes with charges and suspensions): blocking a team or a player because
   of an unpaid charge or a suspension.
 

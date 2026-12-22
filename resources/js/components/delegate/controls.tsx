@@ -54,6 +54,8 @@ type ConfirmProps = {
     detail: string;
     confirmLabel: string;
     disabled?: boolean;
+    /** A side action: looks like a link. */
+    quiet?: boolean;
     onConfirm: () => void;
 };
 
@@ -64,6 +66,7 @@ export function ConfirmButton({
     detail,
     confirmLabel,
     disabled,
+    quiet,
     onConfirm,
 }: ConfirmProps) {
     const [open, setOpen] = useState(false);
@@ -74,7 +77,12 @@ export function ConfirmButton({
                 type="button"
                 disabled={disabled}
                 onClick={() => setOpen(true)}
-                className="h-13 w-full cursor-pointer rounded-lg bg-navy px-6 text-lg font-bold text-white outline-none focus-visible:ring-2 focus-visible:ring-league disabled:cursor-default disabled:opacity-50"
+                className={cn(
+                    'w-full cursor-pointer rounded-lg outline-none focus-visible:ring-2 disabled:cursor-default disabled:opacity-50',
+                    quiet
+                        ? 'h-11 font-semibold text-ink-soft underline focus-visible:ring-navy'
+                        : 'h-13 bg-navy px-6 text-lg font-bold text-white focus-visible:ring-league',
+                )}
             >
                 {children}
             </button>

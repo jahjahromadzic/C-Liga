@@ -84,7 +84,12 @@ export function MatchPanel({
     };
 
     return (
-        <section className={cn('min-w-0', editable && 'flex min-h-0 flex-col')}>
+        <section
+            className={cn(
+                'min-w-0',
+                editable && 'flex min-h-0 flex-1 flex-col',
+            )}
+        >
             <div className="-mx-5 -mt-6 shrink-0 bg-navy px-5 pb-4 lg:m-0 lg:bg-transparent lg:p-0">
                 <Scoreboard
                     home={match.home}
@@ -137,7 +142,7 @@ export function MatchPanel({
                                 key={side.entryId}
                                 href={showTeam({
                                     tournament: tournamentId,
-                                    registration: side.entryId,
+                                    registration: side.rosterId,
                                 })}
                                 className="flex min-h-11 items-center rounded-lg border border-navy bg-white px-4 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy"
                             >
@@ -209,7 +214,7 @@ export function MatchPanel({
                                 <Link
                                     href={showTeam({
                                         tournament: tournamentId,
-                                        registration: side.entryId,
+                                        registration: side.rosterId,
                                     })}
                                     className="flex min-h-12 items-center rounded-lg px-2 font-semibold text-navy underline outline-none focus-visible:ring-2 focus-visible:ring-navy"
                                 >

@@ -2,7 +2,7 @@ import type { UrlMethodPair } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 
-type Data = Record<string, string | number | boolean | null>;
+type Data = Record<string, string | number | boolean | number[] | null>;
 
 /**
  * Saves one entry at a time and tells when it did not reach the server

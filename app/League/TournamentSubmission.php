@@ -10,6 +10,7 @@ use App\Models\GameMatch;
 use App\Models\Goal;
 use App\Models\Tournament;
 use App\Models\TournamentPlayer;
+use App\Models\TournamentTeam;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -176,11 +177,11 @@ final class TournamentSubmission
     /** Finished matches (not byes) of every team at this tournament that had the player on its list. */
     private function matchesOf(int $playerId): int
     {
-        $entries = TournamentPlayer::query()
+        $entries = TournamentTeam::withReentries(TournamentPlayer::query()
             ->where('tournament_id', $this->tournament->id)
             ->where('player_id', $playerId)
             ->pluck('tournament_team_id')
-            ->all();
+            ->all());
 
         return GameMatch::query()
             ->where('tournament_id', $this->tournament->id)

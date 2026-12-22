@@ -35,7 +35,7 @@ use Inertia\Response;
  *
  * @phpstan-type MatchRow array{id: int, number: int, label: string, home: string, away: string, status: string, score: array{int, int}|null, penalties: array{int, int}|null, winner: string|null, forfeit: bool}
  * @phpstan-type SheetPlayer array{id: int, number: int|null, name: string, goals: int, yellow: bool, red: bool, out: string|null}
- * @phpstan-type Side array{entryId: int, name: string, players: list<SheetPlayer>, ownGoals: int, unknownGoals: int, absencePenalty: bool}
+ * @phpstan-type Side array{entryId: int, rosterId: int, name: string, players: list<SheetPlayer>, ownGoals: int, unknownGoals: int, absencePenalty: bool}
  * @phpstan-type Fine array{id: int, player: string, team: string, amount: float}
  */
 class MatchController extends Controller
@@ -207,6 +207,7 @@ class MatchController extends Controller
             'canEnterData' => Gate::allows('enterData', $tournament),
             'matches' => $this->matches($tournament),
             'finalDrawn' => $tournament->matches()->where('stage', MatchStage::Final)->exists(),
+            'hasGroups' => $tournament->groups()->exists(),
             'selected' => $selected === null ? null : $this->sheet($selected),
         ]);
     }
@@ -300,7 +301,7 @@ class MatchController extends Controller
         $goals = $match->goals()->where('team_id', $entry->team_id)->get();
         $cards = $match->cards()->where('team_id', $entry->team_id)->get();
         $unavailable = (new Discipline($match))->unavailable($entry);
-        $roster = $entry->players()->with('player')->get();
+        $roster = $entry->roster()->with('player')->get();
         $lastNames = $roster->countBy(fn (TournamentPlayer $row): string => (string) $row->player?->last_name);
 
         $players = $roster
@@ -325,6 +326,8 @@ class MatchController extends Controller
 
         return [
             'entryId' => $entry->id,
+            // A re-entry plays with the list of its first registration.
+            'rosterId' => $entry->roster_entry_id,
             'name' => $entry->displayName(),
             'players' => array_values($players->all()),
             'ownGoals' => $goals->where('is_own_goal', true)->count(),

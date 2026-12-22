@@ -10,17 +10,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'name', 'representative_name', 'representative_phone', 'place',
-    'created_by', 'is_verified', 'notes',
+    'created_by', 'notes',
 ])]
 class Team extends Model
 {
-    protected function casts(): array
-    {
-        return [
-            'is_verified' => 'boolean',
-        ];
-    }
-
     /**
      * All registrations of this team (one per tournament).
      *

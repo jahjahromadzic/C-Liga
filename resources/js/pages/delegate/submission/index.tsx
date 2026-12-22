@@ -4,6 +4,12 @@ import type { ReactNode } from 'react';
 import { AwardPicker } from '@/components/delegate/award-picker';
 import { ConfirmButton } from '@/components/delegate/controls';
 import { DelegateHeader } from '@/components/delegate/delegate-header';
+import {
+    BottomBar,
+    Screen,
+    ScreenMain,
+    ScrollArea,
+} from '@/components/delegate/screen';
 import { TournamentNav } from '@/components/delegate/tournament-nav';
 import { useSave } from '@/hooks/use-save';
 import { index as matches } from '@/routes/delegate/matches';
@@ -32,7 +38,7 @@ export default function SubmissionIndex(props: Props) {
     const { tournament, canEnterData, problem } = props;
 
     return (
-        <>
+        <Screen>
             <Head title="Predaja turnira" />
             <DelegateHeader
                 title="Predaja turnira"
@@ -44,7 +50,7 @@ export default function SubmissionIndex(props: Props) {
             />
             <TournamentNav tournamentId={tournament.id} current="submission" />
 
-            <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-6">
+            <ScreenMain>
                 {problem ? (
                     <div className="rounded-lg bg-league-mist px-4 py-4">
                         <p className="text-lg font-semibold">{problem}</p>
@@ -58,15 +64,15 @@ export default function SubmissionIndex(props: Props) {
                 ) : (
                     <>
                         {!canEnterData && (
-                            <p className="mb-6 rounded-lg bg-league-mist px-4 py-3 text-lg font-semibold">
+                            <p className="mb-3 shrink-0 rounded-lg bg-league-mist px-4 py-3 text-lg font-semibold">
                                 Turnir je predan adminu.
                             </p>
                         )}
                         <Form {...props} />
                     </>
                 )}
-            </main>
-        </>
+            </ScreenMain>
+        </Screen>
     );
 }
 
@@ -97,92 +103,100 @@ function Form({
     ];
 
     return (
-        <div className="flex flex-col gap-8">
-            <section>
-                <h2 className="text-xl font-bold">Konačan poredak</h2>
-                <ol className="mt-1 divide-y divide-line">
-                    {podium.map((team, i) => (
-                        <PodiumRow key={team} place={i + 1}>
-                            <span className="text-lg font-bold">{team}</span>
-                        </PodiumRow>
-                    ))}
-                    {thirdPlaceOpen.length > 0 && (
-                        <PodiumRow place={3}>
-                            <span>
-                                {thirdPlaceOpen.join(' ili ')}, odlučuje admin
-                            </span>
-                        </PodiumRow>
-                    )}
-                </ol>
-            </section>
+        <>
+            <ScrollArea className="flex flex-col gap-8">
+                <section>
+                    <h2 className="text-xl font-bold">Konačan poredak</h2>
+                    <ol className="mt-1 divide-y divide-line">
+                        {podium.map((team, i) => (
+                            <PodiumRow key={team} place={i + 1}>
+                                <span className="text-lg font-bold">
+                                    {team}
+                                </span>
+                            </PodiumRow>
+                        ))}
+                        {thirdPlaceOpen.length > 0 && (
+                            <PodiumRow place={3}>
+                                <span>
+                                    {thirdPlaceOpen.join(' ili ')}, odlučuje
+                                    admin
+                                </span>
+                            </PodiumRow>
+                        )}
+                    </ol>
+                </section>
 
-            <section className="flex flex-col gap-5">
-                <h2 className="text-xl font-bold">Najbolji pojedinci</h2>
+                <section className="flex flex-col gap-5">
+                    <h2 className="text-xl font-bold">Najbolji pojedinci</h2>
 
-                <TopScorer
-                    scorers={scorers}
-                    value={awards.top_scorer}
-                    disabled={!canEnterData || busy}
-                    onChange={choose('top_scorer')}
-                />
-                <AwardPicker
-                    id="best-player"
-                    label="Najbolji igrač"
-                    placeholder="Upiši prezime"
-                    options={players}
-                    value={awards.best_player}
+                    <TopScorer
+                        scorers={scorers}
+                        value={awards.top_scorer}
+                        disabled={!canEnterData || busy}
+                        onChange={choose('top_scorer')}
+                    />
+                    <AwardPicker
+                        id="best-player"
+                        label="Najbolji igrač"
+                        placeholder="Upiši prezime"
+                        options={players}
+                        value={awards.best_player}
+                        disabled={!canEnterData}
+                        onChange={choose('best_player')}
+                    />
+                    <AwardPicker
+                        id="best-goalkeeper"
+                        label="Najbolji vratar"
+                        placeholder="Upiši prezime"
+                        options={players}
+                        value={awards.best_goalkeeper}
+                        disabled={!canEnterData}
+                        onChange={choose('best_goalkeeper')}
+                    />
+                    <AwardPicker
+                        id="fair-play"
+                        label="Fair play ekipa (ako je izabrana)"
+                        placeholder="Upiši naziv ekipe"
+                        options={teams}
+                        value={awards.fair_play}
+                        disabled={!canEnterData}
+                        onChange={choose('fair_play')}
+                    />
+                </section>
+
+                <Charity
+                    key={charityAmount}
+                    amount={charityAmount}
                     disabled={!canEnterData}
-                    onChange={choose('best_player')}
+                    onSave={(amount) =>
+                        save(charity(tournament.id), { amount })
+                    }
                 />
-                <AwardPicker
-                    id="best-goalkeeper"
-                    label="Najbolji vratar"
-                    placeholder="Upiši prezime"
-                    options={players}
-                    value={awards.best_goalkeeper}
-                    disabled={!canEnterData}
-                    onChange={choose('best_goalkeeper')}
-                />
-                <AwardPicker
-                    id="fair-play"
-                    label="Fair play ekipa (ako je izabrana)"
-                    placeholder="Upiši naziv ekipe"
-                    options={teams}
-                    value={awards.fair_play}
-                    disabled={!canEnterData}
-                    onChange={choose('fair_play')}
-                />
-            </section>
-
-            <Charity
-                key={charityAmount}
-                amount={charityAmount}
-                disabled={!canEnterData}
-                onSave={(amount) => save(charity(tournament.id), { amount })}
-            />
-
-            {failed && (
-                <p
-                    role="alert"
-                    className="rounded-lg bg-red-700 px-4 py-3 font-semibold text-white"
-                >
-                    Zadnji unos nije spremljen. Provjeri internet, pa pokušaj
-                    ponovo.
-                </p>
-            )}
-
+            </ScrollArea>
             {canEnterData && (
-                <ConfirmButton
-                    disabled={busy}
-                    question="Predati turnir adminu?"
-                    detail={warnings.filter(Boolean).join(' ')}
-                    confirmLabel="Predaj"
-                    onConfirm={() => save(submit(tournament.id))}
-                >
-                    Predaj turnir adminu
-                </ConfirmButton>
+                <BottomBar>
+                    {failed && (
+                        <p
+                            role="alert"
+                            className="mb-3 rounded-lg bg-red-700 px-4 py-3 font-semibold text-white"
+                        >
+                            Zadnji unos nije spremljen. Provjeri internet, pa
+                            pokušaj ponovo.
+                        </p>
+                    )}
+
+                    <ConfirmButton
+                        disabled={busy}
+                        question="Predati turnir adminu?"
+                        detail={warnings.filter(Boolean).join(' ')}
+                        confirmLabel="Predaj"
+                        onConfirm={() => save(submit(tournament.id))}
+                    >
+                        Predaj turnir adminu
+                    </ConfirmButton>
+                </BottomBar>
             )}
-        </div>
+        </>
     );
 }
 

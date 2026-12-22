@@ -3,6 +3,7 @@ import { DelegateHeader } from '@/components/delegate/delegate-header';
 import { MatchList } from '@/components/delegate/match-list';
 import { MatchPanel } from '@/components/delegate/match-panel';
 import { Scoreboard } from '@/components/delegate/scoreboard';
+import { tabClass } from '@/components/delegate/screen';
 import { TournamentNav } from '@/components/delegate/tournament-nav';
 import { cn } from '@/lib/utils';
 import { show as draw } from '@/routes/delegate/draw';
@@ -16,6 +17,7 @@ type Props = {
     canEnterData: boolean;
     matches: MatchRow[];
     finalDrawn: boolean;
+    hasGroups: boolean;
     selected: MatchSheet | null;
 };
 
@@ -25,6 +27,7 @@ export default function MatchesIndex({
     canEnterData,
     matches,
     finalDrawn,
+    hasGroups,
     selected,
 }: Props) {
     const chosen = matches.find((match) => match.id === selected?.id);
@@ -42,7 +45,10 @@ export default function MatchesIndex({
         <div
             className={cn(
                 'flex flex-1 flex-col',
-                entering && 'tall:h-svh tall:flex-none',
+                // A finished match on a phone is short text: there the page scrolls.
+                chosen && !entering
+                    ? 'lg:tall:h-svh lg:tall:flex-none'
+                    : 'tall:h-svh tall:flex-none',
             )}
         >
             <Head title={title} />
@@ -71,31 +77,33 @@ export default function MatchesIndex({
 
             <main
                 className={cn(
-                    'mx-auto w-full flex-1 px-5 pt-6',
-                    entering
-                        ? 'lg:pt-4 tall:min-h-0 tall:grid-rows-[minmax(0,1fr)]'
-                        : 'content-start pb-6',
+                    'mx-auto w-full flex-1 px-5',
                     chosen
-                        ? 'grid max-w-6xl gap-x-10 lg:grid-cols-[1fr_2fr]'
-                        : 'flex max-w-2xl flex-col gap-6',
+                        ? 'grid max-w-6xl gap-x-10 pt-6 lg:grid-cols-[1fr_2fr] lg:pt-4'
+                        : 'flex max-w-2xl flex-col gap-3 pt-4 tall:min-h-0',
+                    chosen &&
+                        (entering
+                            ? 'tall:min-h-0 tall:grid-rows-[minmax(0,1fr)]'
+                            : 'content-start pb-6 lg:pb-0 lg:tall:min-h-0 lg:tall:grid-rows-[minmax(0,1fr)]'),
                 )}
             >
                 {!chosen && onPitch && (
-                    <section className="-mx-5 -mt-6 bg-navy px-5 py-5 sm:mx-0 sm:mt-0 sm:rounded-lg">
-                        <p className="mb-3 text-center font-semibold text-league-light">
+                    <section className="-mx-5 -mt-4 shrink-0 bg-navy px-5 py-3 sm:mx-0 sm:mt-0 sm:rounded-lg">
+                        <p className="mb-2 text-center font-semibold text-league-light">
                             Na terenu
                         </p>
                         <Scoreboard
                             home={onPitch.home}
                             away={onPitch.away}
                             score={onPitch.score ?? [0, 0]}
+                            compact
                         />
                         <Link
                             href={show({
                                 tournament: tournament.id,
                                 match: onPitch.id,
                             })}
-                            className="mt-4 flex h-13 items-center justify-center rounded-lg bg-league text-lg font-bold text-ink outline-none focus-visible:ring-2 focus-visible:ring-white"
+                            className="mt-3 flex h-12 items-center justify-center rounded-lg bg-league text-lg font-bold text-ink outline-none focus-visible:ring-2 focus-visible:ring-white"
                         >
                             {canEnterData
                                 ? 'Upiši gol ili završi'
@@ -105,7 +113,7 @@ export default function MatchesIndex({
                 )}
 
                 {!chosen && finished.length === matches.length && (
-                    <div className="rounded-lg bg-league-mist px-4 py-4">
+                    <div className="shrink-0 rounded-lg bg-league-mist px-4 py-4">
                         <p className="text-lg font-semibold">
                             {matches.length === 0
                                 ? 'Utakmice će biti ovdje kad se izvuče žrijeb.'
@@ -128,35 +136,59 @@ export default function MatchesIndex({
                     </div>
                 )}
 
-                <div
-                    className={cn(
-                        'min-w-0',
-                        chosen && 'hidden lg:block',
-                        entering &&
-                            '-mr-4 scroll-slim pr-2.5 pb-6 tall:overflow-y-auto',
-                    )}
-                >
-                    <MatchList
-                        tournamentId={tournament.id}
-                        matches={
-                            chosen
-                                ? matches
-                                : matches.filter((match) => match !== onPitch)
-                        }
-                        selectedId={chosen?.id ?? null}
-                        canStart={canEnterData && !onPitch}
-                        canMove={canEnterData}
-                    />
-                </div>
+                {!chosen && (
+                    <div className="flex min-w-0 flex-1 flex-col tall:min-h-0">
+                        <MatchList
+                            tournamentId={tournament.id}
+                            matches={matches.filter(
+                                (match) => match !== onPitch,
+                            )}
+                            selectedId={null}
+                            canStart={canEnterData && !onPitch}
+                            canMove={canEnterData}
+                            tabs
+                            extraTab={
+                                hasGroups && (
+                                    <Link
+                                        href={`${draw(tournament.id).url}#grupe`}
+                                        className={tabClass(false)}
+                                    >
+                                        Tabele
+                                    </Link>
+                                )
+                            }
+                        />
+                    </div>
+                )}
 
                 {chosen && selected && (
-                    <MatchPanel
-                        key={selected.id}
-                        tournamentId={tournament.id}
-                        match={chosen}
-                        sheet={selected}
-                        canEnterData={canEnterData}
-                    />
+                    <>
+                        <div className="-mr-4 hidden scroll-slim pr-2.5 pb-6 lg:block tall:overflow-y-auto">
+                            <MatchList
+                                tournamentId={tournament.id}
+                                matches={matches}
+                                selectedId={chosen.id}
+                                canStart={canEnterData && !onPitch}
+                                canMove={canEnterData}
+                            />
+                        </div>
+                        <div
+                            className={cn(
+                                'min-w-0',
+                                entering
+                                    ? 'flex flex-col tall:min-h-0'
+                                    : '-mr-3 scroll-slim pr-3 lg:pr-1.5 lg:pb-6 lg:tall:overflow-y-auto',
+                            )}
+                        >
+                            <MatchPanel
+                                key={selected.id}
+                                tournamentId={tournament.id}
+                                match={chosen}
+                                sheet={selected}
+                                canEnterData={canEnterData}
+                            />
+                        </div>
+                    </>
                 )}
             </main>
         </div>

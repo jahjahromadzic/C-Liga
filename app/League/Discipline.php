@@ -33,7 +33,7 @@ final readonly class Discipline
     /** @return array<int, string> player id → YELLOWS or FINE, for players of the team who may not play this match */
     public function unavailable(TournamentTeam $entry): array
     {
-        $players = $entry->players()->pluck('player_id')->all();
+        $players = $entry->roster()->pluck('player_id')->all();
 
         $owing = $this->unpaidFromOtherMatches()->whereIn('player_id', $players)->pluck('player_id')->all();
         $paused = array_intersect($this->pausedForYellows($entry), $players);
@@ -58,7 +58,7 @@ final readonly class Discipline
     public function fines(): Collection
     {
         $entries = array_filter([$this->match->homeEntry, $this->match->awayEntry]);
-        $players = array_merge(...array_map(fn (TournamentTeam $entry): array => $entry->players()->pluck('player_id')->all(), array_values($entries)));
+        $players = array_merge(...array_map(fn (TournamentTeam $entry): array => $entry->roster()->pluck('player_id')->all(), array_values($entries)));
 
         return $this->unpaid()
             ->with(['player', 'team'])

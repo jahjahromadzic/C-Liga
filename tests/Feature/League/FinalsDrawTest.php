@@ -17,6 +17,7 @@ use App\Models\Season;
 use App\Models\Team;
 use App\Models\Tournament;
 use App\Models\TournamentTeam;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -186,5 +187,24 @@ class FinalsDrawTest extends TestCase
 
         $this->expectException(DrawException::class);
         $this->draw()->register();
+    }
+
+    public function test_the_delegate_makes_the_teams_and_the_pairs(): void
+    {
+        $this->season();
+        $delegate = User::factory()->create();
+        $this->finals->update(['delegate_id' => $delegate->id]);
+        $this->actingAs($delegate);
+
+        $this->post(route('delegate.finals.teams', $this->finals));
+        $this->assertCount(6, $this->draw()->seeded());
+
+        $this->post(route('delegate.finals.withdraw', [$this->finals, $this->entryId('T1')]));
+        $this->assertSame('T2', $this->draw()->seeded()->first()?->team?->name);
+        $this->assertCount(6, $this->draw()->seeded());
+
+        $this->post(route('delegate.finals.pairs', $this->finals));
+        $this->assertSame(4, $this->finals->matches()->count()); // two matches, two teams wait
+        $this->get(route('delegate.draw.show', $this->finals))->assertOk();
     }
 }

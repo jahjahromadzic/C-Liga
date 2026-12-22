@@ -92,6 +92,30 @@ final class FinalsDraw
         });
     }
 
+    /** What drawNextRound() would make now, as in "Napravi parove polufinala"; throws when something has to happen first. */
+    public function nextRound(): string
+    {
+        $knockout = $this->finals->matches()
+            ->whereIn('stage', [MatchStage::Knockout, MatchStage::Final])
+            ->get();
+
+        if ($knockout->isEmpty()) {
+            return 'parove 1. kruga';
+        }
+
+        $round = (int) $knockout->max('round');
+
+        if ($knockout->contains(fn (GameMatch $match): bool => $match->stage === MatchStage::Final)) {
+            throw new DrawException('Finale je već napravljeno.');
+        }
+
+        if ($knockout->contains(fn (GameMatch $match): bool => $match->status !== MatchStatus::Finished)) {
+            throw new DrawException("Prvo unesi rezultate svih utakmica {$round}. kruga.");
+        }
+
+        return $round === 1 ? 'parove polufinala' : 'finale';
+    }
+
     /**
      * Makes the next round of the fixed bracket: round 1, then the semi-finals, then the final.
      *
@@ -213,7 +237,7 @@ final class FinalsDraw
     }
 
     /** @return Collection<int, TournamentTeam> registered teams by seed */
-    private function seeded(): Collection
+    public function seeded(): Collection
     {
         return $this->finals->registrations()
             ->with('team')

@@ -41,6 +41,88 @@ final class GroupStage
         return $qualifiers;
     }
 
+    /** Whether every group match is finished. */
+    public function finished(): bool
+    {
+        return $this->tournament->groups()->exists() && ! $this->tournament->matches()
+            ->where('stage', MatchStage::Group)
+            ->where('status', '!=', MatchStatus::Finished)
+            ->exists();
+    }
+
+    /**
+     * The group table; when the order was decided or the group is closed, in that order.
+     *
+     * @return list<GroupStandingRow>
+     */
+    public function table(TournamentGroup $group): array
+    {
+        $rows = (new GroupStandings($group))->rows();
+
+        return array_values(($this->isDecided($rows)
+            ? $rows->sortBy(fn (GroupStandingRow $row): int => (int) $row->entry->group_position)
+            : $rows)->all());
+    }
+
+    /**
+     * Teams equal on every rule at the line between going through and going out, in the computed
+     * order. Empty when there is nothing to decide (yet).
+     *
+     * @return list<TournamentTeam>
+     */
+    public function tie(TournamentGroup $group): array
+    {
+        $rows = (new GroupStandings($group))->rows()->values();
+        $line = $group->advance_count - 1;
+
+        if (! $this->finished() || ! ($rows->get($line)->tiedWithNext ?? false)) {
+            return [];
+        }
+
+        $first = $line;
+        while ($rows->get($first)?->tiedWithPrevious) {
+            $first--;
+        }
+
+        $last = $line;
+        while ($rows->get($last)?->tiedWithNext) {
+            $last++;
+        }
+
+        return array_values($rows->slice($first, $last - $first + 1)->map(fn (GroupStandingRow $row): TournamentTeam => $row->entry)->all());
+    }
+
+    /**
+     * The delegate says in which order the tied teams are (earlier years, lots — čl. 3.13).
+     *
+     * @param  list<int>  $entryIds  exactly the teams of tie(), better one first
+     */
+    public function decideTie(TournamentGroup $group, array $entryIds): void
+    {
+        $tied = array_map(fn (TournamentTeam $entry): int => $entry->id, $this->tie($group));
+
+        if ($tied === [] || count($entryIds) !== count($tied) || array_diff($tied, $entryIds) !== []) {
+            throw new DrawException('Poredaj tačno one ekipe koje su izjednačene.');
+        }
+
+        if ($this->tournament->matches()->where('stage', '!=', MatchStage::Group)->exists()) {
+            throw new DrawException('Kup dio je već izvučen, pa se poredak u grupi više ne mijenja.');
+        }
+
+        $order = [];
+        foreach ((new GroupStandings($group))->rows() as $row) {
+            $order[] = in_array($row->entry->id, $tied, true) ? (int) array_shift($entryIds) : $row->entry->id;
+        }
+
+        $this->decide($group, $order);
+    }
+
+    /** @param  Collection<int, GroupStandingRow>  $rows */
+    private function isDecided(Collection $rows): bool
+    {
+        return $rows->isNotEmpty() && $rows->every(fn (GroupStandingRow $row): bool => $row->entry->group_position !== null);
+    }
+
     /** Saves the final group positions. Called when the knockout stage is drawn. */
     public function close(): void
     {
@@ -109,7 +191,7 @@ final class GroupStage
         $rows = (new GroupStandings($group))->rows()->values();
         $entries = $rows->map(fn (GroupStandingRow $row): TournamentTeam => $row->entry);
 
-        if ($entries->every(fn (TournamentTeam $entry): bool => $entry->group_position !== null)) {
+        if ($this->isDecided($rows)) {
             return array_values($entries->sortBy('group_position')->all());
         }
 
@@ -117,7 +199,7 @@ final class GroupStage
         $lastIn = $rows[$line] ?? null;
 
         if ($lastIn instanceof GroupStandingRow && $lastIn->tiedWithNext) {
-            throw new DrawException("U grupi {$group->name} su ekipe potpuno izjednačene na mjestu za prolaz. Redoslijed mora odrediti admin.");
+            throw new DrawException("U grupi {$group->name} su ekipe potpuno izjednačene na mjestu za prolaz. Prvo odredi ko je bolji.");
         }
 
         return array_values($entries->all());
@@ -133,17 +215,12 @@ final class GroupStage
 
     private function ensureFinished(): void
     {
-        $open = $this->tournament->matches()
-            ->where('stage', MatchStage::Group)
-            ->where('status', '!=', MatchStatus::Finished)
-            ->exists();
-
-        if ($open) {
-            throw new DrawException('Prvo unesi rezultate svih utakmica u grupama.');
-        }
-
         if (! $this->tournament->groups()->exists()) {
             throw new DrawException('Prvo izvuci grupe.');
+        }
+
+        if (! $this->finished()) {
+            throw new DrawException('Prvo unesi rezultate svih utakmica u grupama.');
         }
     }
 }

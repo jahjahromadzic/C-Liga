@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\RegistrationStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\Pivot;
@@ -16,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  *
  * @property RegistrationStatus $status
  * @property bool $is_reentry
+ * @property int|null $reentry_of_id
+ * @property-read int $roster_entry_id
  */
 #[Fillable([
     'tournament_id', 'team_id', 'group_id', 'group_position', 'is_reentry', 'reentry_of_id', 'seed', 'status',
@@ -72,6 +75,39 @@ class TournamentTeam extends Pivot
     public function players(): HasMany
     {
         return $this->hasMany(TournamentPlayer::class, 'tournament_team_id');
+    }
+
+    /**
+     * Players who may play for this entry. A re-entry has no list of its own: the same team
+     * plays with the players of its first registration (a player is on one list per tournament).
+     *
+     * @return HasMany<TournamentPlayer, $this>
+     */
+    public function roster(): HasMany
+    {
+        return $this->hasMany(TournamentPlayer::class, 'tournament_team_id', 'roster_entry_id');
+    }
+
+    /** @return Attribute<int, never> */
+    protected function rosterEntryId(): Attribute
+    {
+        return Attribute::get(fn (): int => $this->is_reentry && $this->reentry_of_id !== null ? $this->reentry_of_id : $this->id);
+    }
+
+    /**
+     * The given registrations together with their re-entries: all matches a list of players covers.
+     *
+     * @param  array<int, int>  $entryIds
+     * @return list<int>
+     */
+    public static function withReentries(array $entryIds): array
+    {
+        return array_values(self::query()
+            ->whereIn('id', $entryIds)
+            ->orWhereIn('reentry_of_id', $entryIds)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all());
     }
 
     /**

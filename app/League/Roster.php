@@ -54,7 +54,6 @@ final class Roster
                 'first_name' => Str::squish($firstName),
                 'last_name' => Str::squish($lastName),
                 'created_by' => $this->user->id,
-                'is_verified' => false,
             ]), $shirtNumber);
         });
     }

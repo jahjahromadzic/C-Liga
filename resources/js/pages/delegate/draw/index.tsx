@@ -2,35 +2,46 @@ import { Head } from '@inertiajs/react';
 import { useState } from 'react';
 import { Choice } from '@/components/delegate/controls';
 import { DelegateHeader } from '@/components/delegate/delegate-header';
+import { DrawnRounds } from '@/components/delegate/drawn-rounds';
+import { FinalsPairs } from '@/components/delegate/finals-pairs';
+import { GroupTables } from '@/components/delegate/group-tables';
 import { GroupsDraw } from '@/components/delegate/groups-draw';
 import { PairsDraw } from '@/components/delegate/pairs-draw';
+import { Reentries } from '@/components/delegate/reentries';
+import {
+    Screen,
+    ScreenMain,
+    ScrollArea,
+    Tabs,
+} from '@/components/delegate/screen';
 import { TournamentNav } from '@/components/delegate/tournament-nav';
 import { show as showTournament } from '@/routes/delegate/tournaments';
-import type { DrawnGroup, DrawnRound, NextDraw } from '@/types/delegate';
+import type {
+    DrawnRound,
+    FinalsState,
+    GroupTable,
+    NamedTeam,
+    NextDraw,
+} from '@/types/delegate';
 
 type Props = {
     tournament: { id: number; name: string };
     canEnterData: boolean;
     draw: NextDraw;
-    groups: DrawnGroup[];
+    finals: FinalsState | null;
+    reentries: { eligible: NamedTeam[]; waiting: NamedTeam[] };
+    groups: GroupTable[];
     rounds: DrawnRound[];
 };
 
-export default function DrawIndex({
-    tournament,
-    canEnterData,
-    draw,
-    groups,
-    rounds,
-}: Props) {
-    const [system, setSystem] = useState<'knockout' | 'groups'>('knockout');
+type View = 'draw' | 'reentry' | 'pairs' | 'groups';
 
-    const canDraw =
-        canEnterData && (draw.stage === 'first' || draw.stage === 'next');
-    const showPairs = draw.stage === 'next' || system === 'knockout';
+export default function DrawIndex(props: Props) {
+    const { tournament, rounds, groups } = props;
+    const drawn = rounds.reduce((sum, round) => sum + round.matches.length, 0);
 
     return (
-        <>
+        <Screen>
             <Head title="Žrijeb" />
             <DelegateHeader
                 title="Žrijeb"
@@ -41,115 +52,161 @@ export default function DrawIndex({
                 }}
             />
             <TournamentNav tournamentId={tournament.id} current="draw" />
+            <ScreenMain>
+                {/* After every draw it opens on what was just drawn. */}
+                <Views key={`${drawn}-${groups.length}`} {...props} />
+            </ScreenMain>
+        </Screen>
+    );
+}
 
-            <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-5 py-6">
-                {canDraw && (
-                    <section className="flex flex-col gap-5">
-                        <div className="flex items-baseline justify-between gap-4">
-                            <h2 className="text-2xl font-bold">{draw.title}</h2>
-                            <span className="text-ink-soft">
-                                Ekipa: {draw.teams.length}
-                            </span>
-                        </div>
+function Views({
+    tournament,
+    canEnterData,
+    draw,
+    finals,
+    reentries,
+    groups,
+    rounds,
+}: Props) {
+    const canDraw = finals
+        ? !finals.drawn || (canEnterData && finals.next !== null)
+        : canEnterData && (draw.stage === 'first' || draw.stage === 'next');
+    const canReenter =
+        canEnterData &&
+        reentries.eligible.length + reentries.waiting.length > 0;
+    const undecided = groups.some(
+        (group) => group.tie.length > 0 && !group.decided,
+    );
 
-                        {draw.stage === 'first' && draw.teams.length >= 4 && (
-                            <Choice
-                                label="Kako se igra turnir?"
-                                options={[
-                                    { value: 'knockout', label: 'Kup' },
-                                    { value: 'groups', label: 'Grupe pa kup' },
-                                ]}
-                                value={system}
-                                onChange={setSystem}
-                            />
-                        )}
+    const views: { key: View; label: string; shown: boolean }[] = [
+        { key: 'draw', label: 'Izvlačenje', shown: canDraw },
+        { key: 'reentry', label: 'Dokup', shown: canReenter },
+        { key: 'pairs', label: 'Parovi', shown: rounds.length > 0 },
+        { key: 'groups', label: 'Grupe', shown: groups.length > 0 },
+    ];
+    const shown = views.filter((view) => view.shown);
 
-                        {showPairs ? (
-                            <PairsDraw
-                                key={draw.title}
-                                tournamentId={tournament.id}
-                                teams={draw.teams}
-                                canAddThirdPlace={draw.canAddThirdPlace}
-                                canCross={draw.canCross}
-                            />
-                        ) : (
-                            <GroupsDraw
-                                tournamentId={tournament.id}
-                                teams={draw.teams}
-                            />
-                        )}
-                    </section>
-                )}
+    const [chosen, setChosen] = useState<View | null>(
+        (typeof window !== 'undefined' && window.location.hash === '#grupe') ||
+            undecided
+            ? 'groups'
+            : null,
+    );
+    const view =
+        shown.find((item) => item.key === chosen)?.key ?? shown[0]?.key ?? null;
 
-                {canEnterData && !canDraw && draw.message && (
-                    <p className="rounded-lg bg-league-mist px-4 py-3 text-lg font-semibold">
-                        {draw.message}
-                    </p>
-                )}
+    const message = finals
+        ? finals.message
+        : draw.stage === 'waiting'
+          ? draw.message
+          : null;
 
-                {rounds.map((round) => (
-                    <section key={round.title}>
-                        <h2 className="text-xl font-bold">{round.title}</h2>
-                        <ul className="mt-1 divide-y divide-line">
-                            {round.matches.map((match) => (
-                                <li
-                                    key={match.home}
-                                    className="grid min-h-12 grid-cols-[1fr_1.5rem_1fr] items-center text-lg font-semibold"
-                                >
-                                    <span>{match.home}</span>
-                                    {match.away === null ? (
-                                        <span className="col-span-2 text-right text-base font-normal text-ink-soft">
-                                            prolazi bez igranja
-                                        </span>
-                                    ) : (
-                                        <>
-                                            <span className="text-center text-ink-soft">
-                                                –
-                                            </span>
-                                            <span className="text-right">
-                                                {match.away}
-                                            </span>
-                                        </>
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
+    return (
+        <>
+            {shown.length > 1 && view && (
+                <Tabs
+                    label="Dijelovi žrijeba"
+                    tabs={shown}
+                    current={view}
+                    onChange={setChosen}
+                />
+            )}
+
+            {canEnterData && message && view !== 'draw' && (
+                <p className="mb-3 shrink-0 rounded-lg bg-league-mist px-4 py-2.5 font-semibold">
+                    {message}
+                </p>
+            )}
+
+            {view === 'draw' &&
+                (finals ? (
+                    <FinalsPairs
+                        tournamentId={tournament.id}
+                        finals={finals}
+                        canEnterData={canEnterData}
+                    />
+                ) : (
+                    <Draw
+                        tournamentId={tournament.id}
+                        draw={draw}
+                        reentryPossible={reentries.eligible.length > 0}
+                    />
                 ))}
+            {view === 'reentry' && (
+                <Reentries tournamentId={tournament.id} {...reentries} />
+            )}
+            {view === 'pairs' && (
+                <ScrollArea>
+                    <DrawnRounds rounds={rounds} />
+                </ScrollArea>
+            )}
+            {view === 'groups' && (
+                <ScrollArea>
+                    <GroupTables
+                        tournamentId={tournament.id}
+                        groups={groups}
+                        canEnterData={canEnterData}
+                    />
+                </ScrollArea>
+            )}
+        </>
+    );
+}
 
-                {groups.length > 0 && (
-                    <section>
-                        <h2 className="text-xl font-bold">Grupe</h2>
-                        <p className="text-ink-soft">
-                            {groups[0].advance === 1
-                                ? 'Prolazi samo prva ekipa.'
-                                : 'Prolaze prva i druga ekipa.'}
-                        </p>
-                        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                            {groups.map((group) => (
-                                <div
-                                    key={group.name}
-                                    className="rounded-lg border border-line p-4"
-                                >
-                                    <h3 className="font-bold">
-                                        Grupa {group.name}
-                                    </h3>
-                                    <ul className="mt-1">
-                                        {group.teams.map((team) => (
-                                            <li
-                                                key={team}
-                                                className="py-0.5 font-semibold"
-                                            >
-                                                {team}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            ))}
-                        </div>
-                    </section>
-                )}
-            </main>
+function Draw({
+    tournamentId,
+    draw,
+    reentryPossible,
+}: {
+    tournamentId: number;
+    draw: NextDraw;
+    reentryPossible: boolean;
+}) {
+    const [system, setSystem] = useState<'knockout' | 'groups'>('knockout');
+
+    return (
+        <>
+            <div className="flex shrink-0 items-baseline justify-between gap-4">
+                <h2 className="text-xl font-bold">{draw.title}</h2>
+                <span className="shrink-0 text-ink-soft">
+                    Ekipa: {draw.teams.length}
+                </span>
+            </div>
+            {reentryPossible && (
+                <p className="mt-1 shrink-0 text-ink-soft">
+                    Ako neko uzima dokup, prijavi ga prije izvlačenja, u dijelu
+                    Dokup.
+                </p>
+            )}
+
+            {draw.stage === 'first' && draw.teams.length >= 4 && (
+                <div className="mt-3 shrink-0">
+                    <Choice
+                        label="Kako se igra turnir?"
+                        options={[
+                            { value: 'knockout', label: 'Kup' },
+                            { value: 'groups', label: 'Grupe pa kup' },
+                        ]}
+                        value={system}
+                        onChange={setSystem}
+                    />
+                </div>
+            )}
+
+            {draw.stage === 'next' || system === 'knockout' ? (
+                <PairsDraw
+                    // Starts again when the teams change (e.g. a re-entry).
+                    key={draw.teams.map((team) => team.id).join()}
+                    tournamentId={tournamentId}
+                    teams={draw.teams}
+                    isFinal={draw.isFinal}
+                    canAddThirdPlace={draw.canAddThirdPlace}
+                    canCross={draw.canCross}
+                />
+            ) : (
+                <GroupsDraw tournamentId={tournamentId} teams={draw.teams} />
+            )}
         </>
     );
 }

@@ -6,7 +6,6 @@ use App\Models\Team;
 use Closure;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
@@ -47,15 +46,11 @@ class TeamForm
                             ->maxLength(30),
                     ]),
 
-                Section::make('Provjera')
+                Section::make('Napomena')
                     ->columnSpanFull()
                     ->schema([
-                        Toggle::make('is_verified')
-                            ->label('Provjerena')
-                            ->default(true)
-                            ->helperText('Ekipe koje delegat doda na turniru su neprovjerene dok admin ne potvrdi da nisu duplikat.'),
                         Textarea::make('notes')
-                            ->label('Napomena')
+                            ->hiddenLabel()
                             ->rows(3),
                     ]),
             ]);

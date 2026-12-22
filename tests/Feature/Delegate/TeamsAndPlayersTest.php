@@ -59,13 +59,13 @@ class TeamsAndPlayersTest extends TestCase
         }
     }
 
-    public function test_a_new_team_waits_for_the_admin_to_check_it(): void
+    public function test_a_new_team_is_added_by_the_delegate(): void
     {
         $this->post(route('delegate.teams.store', $this->tournament), ['name' => '  Boss   Star ']);
 
         $entry = TournamentTeam::firstOrFail();
         $this->assertSame('Boss Star', $entry->team?->name);
-        $this->assertFalse($entry->team->is_verified);
+        $this->assertSame($this->delegate->id, $entry->team->created_by);
     }
 
     public function test_a_known_team_is_reused_and_cannot_be_added_twice(): void

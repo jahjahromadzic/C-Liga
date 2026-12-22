@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { DelegateHeader } from '@/components/delegate/delegate-header';
+import { Screen, ScreenMain, ScrollArea } from '@/components/delegate/screen';
 import { show } from '@/routes/delegate/tournaments';
 import type { TournamentSummary } from '@/types/delegate';
 
@@ -16,30 +17,35 @@ export default function TournamentsIndex({ tournaments }: Props) {
         .reverse();
 
     return (
-        <>
+        <Screen>
             <Head title="Moji turniri" />
             <DelegateHeader title="Moji turniri" subtitle={auth.user.name} />
 
-            <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-6">
-                {tournaments.length === 0 && (
-                    <p className="text-lg">
-                        Još nemaš dodijeljenih turnira. Turnir ti dodjeljuje
-                        administrator lige.
-                    </p>
-                )}
+            <ScreenMain className="max-w-6xl">
+                <ScrollArea>
+                    {tournaments.length === 0 && (
+                        <p className="text-lg">
+                            Još nemaš dodijeljenih turnira. Turnir ti dodjeljuje
+                            administrator lige.
+                        </p>
+                    )}
 
-                <div className="flex flex-col gap-8">
-                    {active.map((tournament) => (
-                        <ActiveTournament
-                            key={tournament.id}
-                            tournament={tournament}
+                    <div className="flex flex-col gap-8">
+                        {active.map((tournament) => (
+                            <ActiveTournament
+                                key={tournament.id}
+                                tournament={tournament}
+                            />
+                        ))}
+                        <TournamentList title="Slijede" tournaments={planned} />
+                        <TournamentList
+                            title="Završeni"
+                            tournaments={finished}
                         />
-                    ))}
-                    <TournamentList title="Slijede" tournaments={planned} />
-                    <TournamentList title="Završeni" tournaments={finished} />
-                </div>
-            </main>
-        </>
+                    </div>
+                </ScrollArea>
+            </ScreenMain>
+        </Screen>
     );
 }
 

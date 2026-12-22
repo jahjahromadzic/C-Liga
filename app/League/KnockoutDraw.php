@@ -64,14 +64,15 @@ final class KnockoutDraw
 
         $round = (int) $matches->max('round');
 
-        if ($round === 1 && ($reentries = $this->reentryDraw($matches)) !== null) {
-            return $reentries;
-        }
-
         $current = $matches->where('round', $round);
 
         if ($current->contains(fn (GameMatch $match): bool => $match->status !== MatchStatus::Finished || $match->winner_entry_id === null)) {
             throw new DrawException("Prvo unesi rezultate svih utakmica {$round}. kruga.");
+        }
+
+        // Only now is it known which teams lost and may enter again.
+        if ($round === 1 && ($reentries = $this->reentryDraw($matches)) !== null) {
+            return $reentries;
         }
 
         $winners = TournamentTeam::query()

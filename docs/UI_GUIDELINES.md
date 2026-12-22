@@ -33,6 +33,9 @@ replace it, so it stays sharp at every size.
 
 ## General
 
+- Delegate panel: a screen is as tall as the window (`components/delegate/screen.tsx`). The header,
+  the choices and the main button stay in place; only the list (teams, matches, players) scrolls.
+  Long screens are split into tabs. The whole page scrolls only on very low windows.
 - One task per screen. The screen says what to do next in plain Bosnian ("Potvrdi ekipe koje su došle").
 - Normal text sizes. Simplicity comes from clear layout and few choices, not from large type.
 - Buttons and fields large enough to tap comfortably on a phone (standard ~44 px touch size).

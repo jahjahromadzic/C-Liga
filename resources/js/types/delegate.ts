@@ -56,11 +56,40 @@ export type NextDraw = {
     message: string | null;
     title: string;
     teams: DrawTeam[];
+    isFinal: boolean;
     canAddThirdPlace: boolean;
     canCross: boolean;
 };
 
-export type DrawnGroup = { name: string; advance: number; teams: string[] };
+export type NamedTeam = { id: number; name: string };
+
+export type GroupTable = {
+    id: number;
+    name: string;
+    /** How many teams go through. */
+    advance: number;
+    rows: {
+        id: number;
+        name: string;
+        played: number;
+        won: number;
+        drawn: number;
+        lost: number;
+        goals: string;
+        points: number;
+    }[];
+    /** Equal on every rule at the line for going through: the delegate decides. */
+    tie: NamedTeam[];
+    decided: boolean;
+};
+
+export type FinalsState = {
+    teams: { id: number; name: string; seed: number }[];
+    drawn: boolean;
+    /** What can be made now; null: see message. */
+    next: string | null;
+    message: string | null;
+};
 
 export type DrawnRound = {
     title: string;
@@ -94,6 +123,8 @@ export type SheetPlayer = {
 
 export type SheetSide = {
     entryId: number;
+    /** Registration whose list of players is used (a re-entry has none of its own). */
+    rosterId: number;
     name: string;
     players: SheetPlayer[];
     ownGoals: number;

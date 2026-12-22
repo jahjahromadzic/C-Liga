@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Delegate\DrawController;
+use App\Http\Controllers\Delegate\FinalsController;
 use App\Http\Controllers\Delegate\MatchController;
 use App\Http\Controllers\Delegate\PlayerController;
+use App\Http\Controllers\Delegate\ReentryController;
 use App\Http\Controllers\Delegate\SubmissionController;
 use App\Http\Controllers\Delegate\TeamController;
 use App\Http\Controllers\Delegate\TournamentController;
@@ -27,6 +29,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('kup', [DrawController::class, 'knockout'])->name('draw.knockout');
             Route::post('grupe', [DrawController::class, 'groupStage'])->name('draw.groups');
             Route::post('unakrsno', [DrawController::class, 'crosswise'])->name('draw.crosswise');
+            Route::post('grupa/{group}/poredak', [DrawController::class, 'decideTie'])->scopeBindings()->name('draw.tie');
+            Route::post('dokup/{registration}', [ReentryController::class, 'store'])->scopeBindings()->name('reentries.store');
+            Route::delete('dokup/{registration}', [ReentryController::class, 'destroy'])->scopeBindings()->name('reentries.destroy');
+            Route::post('finale/ekipe', [FinalsController::class, 'teams'])->name('finals.teams');
+            Route::post('finale/odustaje/{registration}', [FinalsController::class, 'withdraw'])->scopeBindings()->name('finals.withdraw');
+            Route::post('finale/parovi', [FinalsController::class, 'pairs'])->name('finals.pairs');
         });
 
         Route::prefix('turniri/{tournament}/predaja')->group(function () {

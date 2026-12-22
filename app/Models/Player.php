@@ -8,14 +8,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['first_name', 'last_name', 'birth_year', 'place', 'created_by', 'is_verified'])]
+#[Fillable(['first_name', 'last_name', 'birth_year', 'place', 'created_by'])]
 class Player extends Model
 {
     protected function casts(): array
     {
         return [
             'birth_year' => 'integer',
-            'is_verified' => 'boolean',
         ];
     }
 

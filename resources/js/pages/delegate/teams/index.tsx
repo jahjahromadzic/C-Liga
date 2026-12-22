@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { DelegateHeader } from '@/components/delegate/delegate-header';
 import { RosterPanel } from '@/components/delegate/roster-panel';
+import { Screen } from '@/components/delegate/screen';
 import { TeamList } from '@/components/delegate/team-list';
 import { TournamentNav } from '@/components/delegate/tournament-nav';
 import { cn } from '@/lib/utils';
@@ -33,7 +34,7 @@ export default function TeamsIndex({
     const teamsEditable = canEnterData && !drawn;
 
     return (
-        <>
+        <Screen>
             <Head title={selected?.name ?? 'Ekipe'} />
             <DelegateHeader
                 title={selected?.name ?? 'Ekipe i igrači'}
@@ -53,8 +54,13 @@ export default function TeamsIndex({
 
             <TournamentNav tournamentId={tournament.id} current="teams" />
 
-            <main className="mx-auto grid w-full max-w-6xl flex-1 content-start gap-x-12 px-5 py-6 lg:grid-cols-[2fr_3fr]">
-                <div className={cn(selected && 'hidden lg:block')}>
+            <main className="mx-auto grid w-full max-w-6xl flex-1 gap-x-12 px-5 pt-4 lg:grid-cols-[2fr_3fr] tall:min-h-0 tall:grid-rows-[minmax(0,1fr)]">
+                <div
+                    className={cn(
+                        'min-w-0 flex-col tall:min-h-0',
+                        selected ? 'hidden lg:flex' : 'flex',
+                    )}
+                >
                     <TeamList
                         tournamentId={tournament.id}
                         teams={teams}
@@ -64,7 +70,12 @@ export default function TeamsIndex({
                         matches={teamMatches}
                     />
                 </div>
-                <div className={cn(!selected && 'hidden lg:block')}>
+                <div
+                    className={cn(
+                        'min-w-0 flex-col tall:min-h-0',
+                        selected ? 'flex' : 'hidden lg:flex',
+                    )}
+                >
                     {selected ? (
                         <RosterPanel
                             tournamentId={tournament.id}
@@ -81,6 +92,6 @@ export default function TeamsIndex({
                     )}
                 </div>
             </main>
-        </>
+        </Screen>
     );
 }

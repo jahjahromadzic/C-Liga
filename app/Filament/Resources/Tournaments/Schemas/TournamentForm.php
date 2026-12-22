@@ -7,7 +7,9 @@ use App\Enums\TournamentStatus;
 use App\Enums\TournamentType;
 use App\Enums\UserRole;
 use App\Models\Season;
+use App\Models\Team;
 use App\Models\Tournament;
+use App\Models\TournamentPlayer;
 use App\Models\User;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -122,6 +124,26 @@ class TournamentForm
                             ->visibleOn('edit'),
                     ]),
 
+                Section::make('Najbolji pojedinci')
+                    ->description('Upisuje ih delegat na kraju turnira. Ovdje se mogu ispraviti.')
+                    ->columns(2)
+                    ->columnSpanFull()
+                    ->collapsible()
+                    ->visible(fn (?Tournament $record): bool => $record?->matches()->exists() ?? false)
+                    ->schema([
+                        self::player('top_scorer_id', 'Najbolji strijelac'),
+                        self::player('best_player_id', 'Najbolji igrač'),
+                        self::player('best_goalkeeper_id', 'Najbolji vratar'),
+                        Select::make('fair_play_team_id')
+                            ->label('Fair play ekipa')
+                            ->searchable()
+                            ->options(fn (?Tournament $record): array => $record === null ? [] : Team::query()
+                                ->whereIn('id', $record->registrations()->select('team_id'))
+                                ->orderBy('name')
+                                ->pluck('name', 'id')
+                                ->all()),
+                    ]),
+
                 Section::make('Delegat i status')
                     ->columns(2)
                     ->columnSpanFull()
@@ -157,6 +179,22 @@ class TournamentForm
     private static function isLocked(?Tournament $record): bool
     {
         return $record?->isApproved() ?? false;
+    }
+
+    /** One of the players who were at the tournament. */
+    private static function player(string $name, string $label): Select
+    {
+        return Select::make($name)
+            ->label($label)
+            ->searchable()
+            ->options(fn (?Tournament $record): array => $record === null ? [] : $record->rosterEntries()
+                ->with(['player', 'registration.team'])
+                ->get()
+                ->mapWithKeys(fn (TournamentPlayer $row): array => [
+                    $row->player_id => "{$row->player?->last_name} {$row->player?->first_name} ({$row->registration?->team?->name})",
+                ])
+                ->sort()
+                ->all());
     }
 
     private static function money(string $name, string $label): TextInput

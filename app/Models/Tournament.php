@@ -18,12 +18,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property TournamentStatus $status
  * @property CarbonImmutable $starts_on
  * @property CarbonImmutable $ends_on
+ * @property int|null $top_scorer_id
+ * @property int|null $best_player_id
+ * @property int|null $best_goalkeeper_id
+ * @property int|null $fair_play_team_id
  */
 #[Fillable([
     'season_id', 'delegate_id', 'ordinal', 'type', 'format', 'name', 'location',
     'starts_on', 'ends_on', 'organizer_name', 'organizer_phone', 'prize_fund',
     'first_prize', 'entry_fee', 'reentry_fee', 'charity_amount', 'match_minutes',
-    'status', 'notes',
+    'status', 'notes', 'top_scorer_id', 'best_player_id', 'best_goalkeeper_id', 'fair_play_team_id',
 ])]
 class Tournament extends Model
 {

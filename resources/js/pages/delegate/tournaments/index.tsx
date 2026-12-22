@@ -20,7 +20,7 @@ export default function TournamentsIndex({ tournaments }: Props) {
             <Head title="Moji turniri" />
             <DelegateHeader title="Moji turniri" subtitle={auth.user.name} />
 
-            <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-6">
+            <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-6">
                 {tournaments.length === 0 && (
                     <p className="text-lg">
                         Još nemaš dodijeljenih turnira. Turnir ti dodjeljuje

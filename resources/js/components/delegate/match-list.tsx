@@ -24,7 +24,7 @@ export function MatchList({
         .reverse();
 
     const list = (rows: MatchRow[]) => (
-        <ul className="divide-y divide-line">
+        <ul className="mt-1 divide-y divide-line">
             {rows.map((match) => (
                 <Row
                     key={match.id}
@@ -103,7 +103,7 @@ function Row({
             <Link
                 href={show(params)}
                 aria-current={selected ? 'true' : undefined}
-                className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-2.5 outline-none hover:bg-league-mist focus-visible:ring-2 focus-visible:ring-navy"
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2.5 pr-3 pl-2 outline-none hover:bg-league-mist focus-visible:ring-2 focus-visible:ring-navy"
             >
                 <span className="w-6 shrink-0 text-center font-semibold text-ink-soft">
                     {match.number}
@@ -111,22 +111,22 @@ function Row({
                 <span className="min-w-0 flex-1">
                     {line('home', 0)}
                     {line('away', 1)}
-                    <span className="text-sm text-ink-soft">
+                    <span className="mt-0.5 flex items-center gap-2 text-sm text-ink-soft">
                         {match.label}
                         {match.forfeit && ', bez igre'}
                         {match.penalties && ', penali u zagradi'}
+                        {match.status === 'on_pitch' && (
+                            <span className="rounded-md bg-league px-2 font-bold text-ink">
+                                Na terenu
+                            </span>
+                        )}
+                        {match.status === 'next' && (
+                            <span className="rounded-md bg-navy-soft/50 px-2 font-bold text-ink">
+                                Slijedi
+                            </span>
+                        )}
                     </span>
                 </span>
-                {match.status === 'on_pitch' && (
-                    <span className="shrink-0 rounded-md bg-league px-2 py-1 text-sm font-bold">
-                        Na terenu
-                    </span>
-                )}
-                {match.status === 'next' && !canStart && (
-                    <span className="shrink-0 text-sm font-semibold">
-                        Slijedi
-                    </span>
-                )}
             </Link>
             {canStart && (
                 <Link

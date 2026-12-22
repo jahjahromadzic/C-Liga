@@ -113,3 +113,12 @@ export type MatchSheet = {
     seen: number;
     last: string | null;
 };
+
+/** A player (detail: his team) or a team that can get an award. */
+export type AwardOption = { id: number; name: string; detail: string };
+
+export type AwardName =
+    | 'top_scorer'
+    | 'best_player'
+    | 'best_goalkeeper'
+    | 'fair_play';

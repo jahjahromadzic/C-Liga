@@ -7,6 +7,7 @@ import { TournamentNav } from '@/components/delegate/tournament-nav';
 import { cn } from '@/lib/utils';
 import { show as draw } from '@/routes/delegate/draw';
 import { index, show } from '@/routes/delegate/matches';
+import { show as submission } from '@/routes/delegate/submission';
 import { show as showTournament } from '@/routes/delegate/tournaments';
 import type { MatchRow, MatchSheet } from '@/types/delegate';
 
@@ -33,8 +34,17 @@ export default function MatchesIndex({
         ? `${chosen.number}. utakmica, ${chosen.label}`
         : 'Utakmice';
 
+    // While entering, only the players scroll: the score and the buttons stay in place.
+    const entering =
+        canEnterData && selected !== null && selected.open && !selected.problem;
+
     return (
-        <>
+        <div
+            className={cn(
+                'flex flex-1 flex-col',
+                entering && 'tall:h-svh tall:flex-none',
+            )}
+        >
             <Head title={title} />
             <DelegateHeader
                 title={title}
@@ -55,15 +65,18 @@ export default function MatchesIndex({
                           }
                 }
             />
-            <div className={cn(chosen && 'hidden lg:block')}>
+            <div className={cn('shrink-0', chosen && 'hidden lg:block')}>
                 <TournamentNav tournamentId={tournament.id} current="matches" />
             </div>
 
             <main
                 className={cn(
-                    'mx-auto w-full flex-1 px-5 py-6',
+                    'mx-auto w-full flex-1 px-5 pt-6',
+                    entering
+                        ? 'lg:pt-4 tall:min-h-0 tall:grid-rows-[minmax(0,1fr)]'
+                        : 'content-start pb-6',
                     chosen
-                        ? 'grid max-w-5xl content-start gap-x-12 lg:grid-cols-[2fr_3fr]'
+                        ? 'grid max-w-6xl gap-x-10 lg:grid-cols-[1fr_2fr]'
                         : 'flex max-w-2xl flex-col gap-6',
                 )}
             >
@@ -98,18 +111,31 @@ export default function MatchesIndex({
                                 ? 'Utakmice će biti ovdje kad se izvuče žrijeb.'
                                 : 'Sve izvučene utakmice su završene.'}
                         </p>
-                        {!finalDrawn && canEnterData && (
+                        {canEnterData && (
                             <Link
-                                href={draw(tournament.id)}
+                                href={
+                                    finalDrawn
+                                        ? submission(tournament.id)
+                                        : draw(tournament.id)
+                                }
                                 className="mt-3 flex h-12 items-center justify-center rounded-lg bg-navy px-5 font-bold text-white outline-none focus-visible:ring-2 focus-visible:ring-league"
                             >
-                                Idi na žrijeb
+                                {finalDrawn
+                                    ? 'Upiši najbolje i predaj turnir'
+                                    : 'Idi na žrijeb'}
                             </Link>
                         )}
                     </div>
                 )}
 
-                <div className={cn('min-w-0', chosen && 'hidden lg:block')}>
+                <div
+                    className={cn(
+                        'min-w-0',
+                        chosen && 'hidden lg:block',
+                        entering &&
+                            '-mr-4 scroll-slim pr-2.5 pb-6 tall:overflow-y-auto',
+                    )}
+                >
                     <MatchList
                         tournamentId={tournament.id}
                         matches={
@@ -132,6 +158,6 @@ export default function MatchesIndex({
                     />
                 )}
             </main>
-        </>
+        </div>
     );
 }

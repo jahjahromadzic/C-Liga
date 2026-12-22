@@ -6,7 +6,10 @@ import type { ReactNode } from 'react';
  */
 export default function DelegateLayout({ children }: { children: ReactNode }) {
     return (
-        <div className="flex min-h-svh flex-col bg-white font-panel text-ink">
+        <div
+            data-panel="delegate"
+            className="flex min-h-svh flex-col bg-white font-panel text-ink"
+        >
             {children}
         </div>
     );

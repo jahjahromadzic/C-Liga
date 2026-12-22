@@ -71,16 +71,14 @@ export function MatchPanel({
     };
 
     return (
-        <section className="min-w-0">
-            <div className="-mx-5 -mt-6 bg-navy px-5 pb-5 lg:m-0 lg:bg-transparent lg:p-0">
-                <h2 className="mb-3 hidden text-xl font-bold lg:block">
-                    {match.number}. utakmica, {match.label}
-                </h2>
+        <section className={cn('min-w-0', editable && 'flex min-h-0 flex-col')}>
+            <div className="-mx-5 -mt-6 shrink-0 bg-navy px-5 pb-4 lg:m-0 lg:bg-transparent lg:p-0">
                 <Scoreboard
                     home={match.home}
                     away={match.away}
                     score={score}
                     penalties={match.penalties}
+                    compact={editable}
                 />
             </div>
 
@@ -133,10 +131,10 @@ export function MatchPanel({
 
             {editable && (
                 <>
-                    <h3 className="mt-4 font-semibold">
+                    <h3 className="mt-3 font-semibold">
                         1. Odaberi gol, žuti ili crveni
                     </h3>
-                    <div className="mt-2 grid grid-cols-3 gap-2">
+                    <div className="mt-1.5 grid shrink-0 grid-cols-3 gap-2">
                         <ModeButton
                             active={mode === 'goal'}
                             onClick={() => setMode('goal')}
@@ -156,16 +154,23 @@ export function MatchPanel({
                             <CardMark type="red" /> Crveni
                         </ModeButton>
                     </div>
-                    <h3 className="mt-4 font-semibold">2. Odaberi igrača</h3>
+                    <h3 className="mt-3 font-semibold">2. Odaberi igrača</h3>
                 </>
             )}
 
-            <div className="mt-2 grid grid-cols-2 gap-3 lg:gap-6">
+            <div
+                className={cn(
+                    'mt-1.5 grid grid-cols-2 gap-5 lg:gap-8',
+                    editable &&
+                        '-mr-3 -ml-1 scroll-slim flex-1 content-start overscroll-contain py-1 pr-1.5 pl-1 tall:min-h-0 tall:overflow-y-auto',
+                )}
+            >
                 {[sheet.home, sheet.away].map((side) =>
                     editable ? (
                         <div
                             key={side.entryId}
-                            className="flex min-w-0 flex-col gap-2"
+                            // The second team has a thin line on its left, between the two teams.
+                            className="relative grid min-w-0 grid-cols-1 content-start gap-2 before:absolute before:inset-y-0 before:-left-2.5 before:w-px before:bg-line first:before:hidden lg:before:-left-4 xl:grid-cols-2"
                         >
                             {side.players.map((player) => (
                                 <EntryButton
@@ -221,9 +226,9 @@ export function MatchPanel({
 
             <div
                 className={cn(
-                    'mt-4',
-                    editable &&
-                        'sticky bottom-0 -mx-5 border-t border-line bg-white px-5 py-3 lg:mx-0 lg:px-0',
+                    editable
+                        ? 'sticky bottom-0 -mx-5 shrink-0 border-t border-line bg-white px-5 py-3 lg:mx-0 lg:px-0'
+                        : 'mt-4',
                 )}
             >
                 {failed && (
@@ -353,10 +358,10 @@ function OtherGoal({ label }: { label: string }) {
 function PlayerName({ player }: { player: SheetPlayer }) {
     return (
         <>
-            <span className="w-6 shrink-0 text-center text-[15px] text-ink-soft">
+            <span className="w-6 shrink-0 text-center text-[15px] text-ink-soft xl:w-5">
                 {player.number}
             </span>
-            <span className="min-w-0 flex-1 text-[17px] leading-5 break-words">
+            <span className="min-w-0 flex-1 text-[17px] leading-5 break-words xl:text-base xl:leading-5">
                 {player.name}
             </span>
             {player.out && (

@@ -53,7 +53,7 @@ export default function TeamsIndex({
 
             <TournamentNav tournamentId={tournament.id} current="teams" />
 
-            <main className="mx-auto grid w-full max-w-5xl flex-1 content-start gap-x-12 px-5 py-6 lg:grid-cols-[2fr_3fr]">
+            <main className="mx-auto grid w-full max-w-6xl flex-1 content-start gap-x-12 px-5 py-6 lg:grid-cols-[2fr_3fr]">
                 <div className={cn(selected && 'hidden lg:block')}>
                     <TeamList
                         tournamentId={tournament.id}

@@ -7,6 +7,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Enough height to keep the scoreboard and the buttons still while only the players scroll. */
+@custom-variant tall (@media (min-height: 600px));
+
 @theme {
     --font-sans:
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
@@ -152,5 +155,38 @@
 
     body {
         @apply bg-background text-foreground;
+    }
+}
+
+/* The delegate panel is always light, also when Windows or the phone uses the dark theme. */
+html:has([data-panel='delegate']) {
+    color-scheme: light !important;
+    background-color: white;
+}
+
+/* Thin scrollbar in the league's colours instead of the system one. */
+@utility scroll-slim {
+    scrollbar-gutter: stable;
+
+    &::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        border-radius: 3px;
+        background-color: var(--color-line);
+    }
+
+    &:hover::-webkit-scrollbar-thumb {
+        background-color: var(--color-navy-soft);
+    }
+
+    @supports not selector(::-webkit-scrollbar) {
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-navy-soft) transparent;
     }
 }

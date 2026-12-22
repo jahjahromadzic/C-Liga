@@ -12,8 +12,8 @@ type Props = {
 
 export function DelegateHeader({ title, subtitle, back }: Props) {
     return (
-        <header className="bg-navy text-white">
-            <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-5 py-4">
+        <header className="shrink-0 bg-navy text-white">
+            <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-5 py-4">
                 {back ? (
                     <Link
                         href={back.href}

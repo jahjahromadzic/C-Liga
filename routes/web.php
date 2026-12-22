@@ -4,6 +4,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Delegate\DrawController;
 use App\Http\Controllers\Delegate\MatchController;
 use App\Http\Controllers\Delegate\PlayerController;
+use App\Http\Controllers\Delegate\SubmissionController;
 use App\Http\Controllers\Delegate\TeamController;
 use App\Http\Controllers\Delegate\TournamentController;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +27,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('kup', [DrawController::class, 'knockout'])->name('draw.knockout');
             Route::post('grupe', [DrawController::class, 'groupStage'])->name('draw.groups');
             Route::post('unakrsno', [DrawController::class, 'crosswise'])->name('draw.crosswise');
+        });
+
+        Route::prefix('turniri/{tournament}/predaja')->group(function () {
+            Route::get('/', [SubmissionController::class, 'show'])->name('submission.show');
+            Route::post('nagrada', [SubmissionController::class, 'award'])->name('submission.award');
+            Route::post('c-duga', [SubmissionController::class, 'charity'])->name('submission.charity');
+            Route::post('/', [SubmissionController::class, 'submit'])->name('submission.submit');
         });
 
         // {match} must belong to {tournament}.

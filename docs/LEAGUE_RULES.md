@@ -328,6 +328,22 @@ Code: `app/League/TeamRegistration.php`, `Roster.php`.
 - Built together with the public pages. Still open: who confirms (delegate or organizer) and
   whether the entry fee is paid in advance.
 
+## 15. Best individuals and handing over — Decision (project owner)
+
+Code: `app/League/TournamentSubmission.php`.
+
+- When the final (and every other match) is finished, the delegate enters the best individuals, as
+  on the Karton turnira: top scorer, best player, best goalkeeper, fair play team. Not the admin,
+  who was not at the tournament; he can only correct them.
+- Top scorer: worked out from the goals (own goals, forfeits and unknown scorers left out). Equal
+  goals: the player whose team had fewer matches (čl. 11.13 a). Still equal: the delegate chooses
+  one of them by čl. 11.13 b and c. Two players sharing the award (11.13 d) is not supported yet.
+- C-Duga: the money collected at the tournament.
+- Everything may stay empty (in 2026 most tournaments had no fair play team); before submitting,
+  the delegate sees what is missing and how many red cards are unpaid.
+- After submitting the delegate can only look at the tournament. The admin checks and approves it.
+- Third place without a match for it: the admin chooses when approving (Q5).
+
 ## Open questions for the league
 
 | #   | Question                                                          | Default until answered                |

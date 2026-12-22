@@ -34,7 +34,7 @@ export default function TournamentShow({ tournament, canEnterData }: Props) {
 
             <TournamentNav tournamentId={tournament.id} />
 
-            <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-6">
+            <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-6">
                 {!canEnterData && (
                     <p className="mb-6 rounded-lg bg-league-mist px-4 py-3 font-semibold">
                         Turnir je predan. Podatke možeš pregledati, ali ne i

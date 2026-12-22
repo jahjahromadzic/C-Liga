@@ -12,6 +12,7 @@ use App\League\MatchResult;
 use App\League\MatchSchedule;
 use App\League\MatchSheet;
 use App\League\ScheduleRow;
+use App\League\TournamentSubmission;
 use App\Models\Card;
 use App\Models\Charge;
 use App\Models\GameMatch;
@@ -126,7 +127,10 @@ class MatchController extends Controller
             (int) $data['seen'],
         );
 
-        return redirect()->route('delegate.matches.index', $tournament);
+        // After the last match (the final) come the awards and handing over.
+        $next = (new TournamentSubmission($tournament))->problem() === null ? 'delegate.submission.show' : 'delegate.matches.index';
+
+        return redirect()->route($next, $tournament);
     }
 
     /** The delegate confirms that a red card fine was paid. */

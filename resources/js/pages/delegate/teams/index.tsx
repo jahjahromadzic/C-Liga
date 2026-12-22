@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import { DelegateHeader } from '@/components/delegate/delegate-header';
 import { RosterPanel } from '@/components/delegate/roster-panel';
 import { TeamList } from '@/components/delegate/team-list';
+import { TournamentNav } from '@/components/delegate/tournament-nav';
 import { cn } from '@/lib/utils';
 import { index } from '@/routes/delegate/teams';
 import { show as showTournament } from '@/routes/delegate/tournaments';
@@ -49,6 +50,8 @@ export default function TeamsIndex({
                           }
                 }
             />
+
+            <TournamentNav tournamentId={tournament.id} current="teams" />
 
             <main className="mx-auto grid w-full max-w-5xl flex-1 content-start gap-x-12 px-5 py-6 lg:grid-cols-[2fr_3fr]">
                 <div className={cn(selected && 'hidden lg:block')}>

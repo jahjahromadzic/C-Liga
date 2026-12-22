@@ -294,6 +294,23 @@ Code: `app/League/TeamRegistration.php`, `Roster.php`.
 - Not implemented yet (comes with charges and suspensions): blocking a team or a player because
   of an unpaid charge or a suspension.
 
+## 13. System of the tournament — Decision (project owner)
+
+- The delegate, not the admin, decides whether the tournament is a knockout or groups and then a
+  knockout, because it depends on how many teams come. He chooses it with the first draw; after
+  that it cannot be changed. For groups he also chooses how many groups and how many go through.
+- The Finale has no draw (section 7).
+- Undoing a draw (a wrongly entered physical draw): not implemented yet, for the admin.
+
+## 14. Teams registering themselves — Decision (project owner), not built yet
+
+- A public "Prijavi ekipu" form on the tournament page, without an account, open until a deadline
+  set by the admin: team name, contact name and phone, optionally the players.
+- A registration waits for confirmation; the team is on the list only once it is accepted.
+- The delegate can always enter teams and players himself, as now. Both ways work side by side.
+- Built together with the public pages. Still open: who confirms (delegate or organizer) and
+  whether the entry fee is paid in advance.
+
 ## Open questions for the league
 
 | #   | Question                                                          | Default until answered                |

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Delegate\DrawController;
 use App\Http\Controllers\Delegate\PlayerController;
 use App\Http\Controllers\Delegate\TeamController;
 use App\Http\Controllers\Delegate\TournamentController;
@@ -18,6 +19,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('delegat')->name('delegate.')->group(function () {
         Route::get('/', [TournamentController::class, 'index'])->name('tournaments.index');
         Route::get('turniri/{tournament}', [TournamentController::class, 'show'])->name('tournaments.show');
+
+        Route::prefix('turniri/{tournament}/zrijeb')->group(function () {
+            Route::get('/', [DrawController::class, 'show'])->name('draw.show');
+            Route::post('kup', [DrawController::class, 'knockout'])->name('draw.knockout');
+            Route::post('grupe', [DrawController::class, 'groupStage'])->name('draw.groups');
+            Route::post('unakrsno', [DrawController::class, 'crosswise'])->name('draw.crosswise');
+        });
 
         // {registration} must belong to {tournament}, and {player} to {registration}.
         Route::prefix('turniri/{tournament}/ekipe')->scopeBindings()->group(function () {

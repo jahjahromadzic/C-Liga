@@ -158,17 +158,12 @@ final class KnockoutDraw
     public function drawCrossGroups(): Collection
     {
         return $this->locked(function (DrawRound $draw): Collection {
+            if (! $this->canDrawCrosswise()) {
+                throw new DrawException('Unakrsni parovi su mogući samo za prvi krug poslije grupa, uz paran broj grupa i isti broj prolaznika (1 ili 2) u svakoj.');
+            }
+
             $groups = $this->tournament->groups()->get()->values();
-
-            if ($this->tournament->format !== TournamentFormat::GroupsKnockout || $draw->round !== 1 || $this->knockoutMatches()->isNotEmpty()) {
-                throw new DrawException('Unakrsni parovi su mogući samo za prvi krug poslije grupa.');
-            }
-
             $advance = (int) $groups->first()?->advance_count;
-
-            if ($groups->count() % 2 === 1 || $groups->contains(fn (TournamentGroup $group): bool => $group->advance_count !== $advance) || $advance > 2) {
-                throw new DrawException('Unakrsni parovi trebaju paran broj grupa i isti broj prolaznika (1 ili 2) u svakoj grupi.');
-            }
 
             $place = fn (int $groupId, int $position): int => (int) TournamentTeam::query()
                 ->where('group_id', $groupId)
@@ -189,6 +184,37 @@ final class KnockoutDraw
 
             return $this->create($draw, $pairs, null, false);
         });
+    }
+
+    /** First knockout round after an even number of groups with the same number going through. */
+    public function canDrawCrosswise(): bool
+    {
+        if ($this->tournament->format !== TournamentFormat::GroupsKnockout || $this->knockoutMatches()->isNotEmpty()) {
+            return false;
+        }
+
+        $groups = $this->tournament->groups()->get();
+        $advance = (int) $groups->first()?->advance_count;
+
+        return $groups->count() >= 2
+            && $groups->count() % 2 === 0
+            && $advance <= 2
+            && $groups->every(fn (TournamentGroup $group): bool => $group->advance_count === $advance);
+    }
+
+    /** With the final, when two matches were played in the round before it. */
+    public function canAddThirdPlaceMatch(DrawRound $draw): bool
+    {
+        return $draw->isFinal() && $this->playedInRound($draw->round - 1)->count() === 2;
+    }
+
+    /** @return Collection<int, GameMatch> knockout matches of a round, byes left out */
+    private function playedInRound(int $round): Collection
+    {
+        return $this->knockoutMatches()
+            ->where('round', $round)
+            ->reject(fn (GameMatch $match): bool => $match->isBye())
+            ->values();
     }
 
     /**
@@ -283,11 +309,9 @@ final class KnockoutDraw
     /** Match for 3rd place between the two teams that lost the round before the final. */
     private function thirdPlaceMatch(DrawRound $draw, int $matchNo): GameMatch
     {
-        $played = $this->knockoutMatches()
-            ->where('round', $draw->round - 1)
-            ->reject(fn (GameMatch $match): bool => $match->isBye());
+        $played = $this->playedInRound($draw->round - 1);
 
-        if (! $draw->isFinal() || $played->count() !== 2) {
+        if (! $this->canAddThirdPlaceMatch($draw)) {
             throw new DrawException('Utakmica za 3. mjesto se igra samo uz finale, kad su u prethodnom krugu odigrane dvije utakmice.');
         }
 

@@ -1,6 +1,6 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { DelegateHeader } from '@/components/delegate/delegate-header';
-import { index as teams } from '@/routes/delegate/teams';
+import { TournamentNav } from '@/components/delegate/tournament-nav';
 import { index } from '@/routes/delegate/tournaments';
 import type { TournamentDetails } from '@/types/delegate';
 
@@ -32,6 +32,8 @@ export default function TournamentShow({ tournament, canEnterData }: Props) {
                 back={{ href: index(), label: 'Nazad na moje turnire' }}
             />
 
+            <TournamentNav tournamentId={tournament.id} />
+
             <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-6">
                 {!canEnterData && (
                     <p className="mb-6 rounded-lg bg-league-mist px-4 py-3 font-semibold">
@@ -39,13 +41,6 @@ export default function TournamentShow({ tournament, canEnterData }: Props) {
                         mijenjati.
                     </p>
                 )}
-
-                <Link
-                    href={teams(tournament.id)}
-                    className="mb-6 flex h-13 items-center justify-center rounded-lg bg-league px-8 text-lg font-bold outline-none hover:bg-league-light focus-visible:ring-2 focus-visible:ring-navy"
-                >
-                    Ekipe i igrači
-                </Link>
 
                 <dl className="divide-y divide-line">
                     {details.map(([label, value]) => (

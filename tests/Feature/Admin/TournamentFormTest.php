@@ -29,7 +29,6 @@ class TournamentFormTest extends TestCase
 
         Livewire::test(EditTournament::class, ['record' => $this->tournament->id])
             ->assertFormFieldIsDisabled('name')
-            ->assertFormFieldIsDisabled('format')
             ->assertFormFieldIsDisabled('status')
             ->assertFormFieldIsEnabled('charity_amount')
             ->fillForm(['name' => 'Novi naziv', 'status' => TournamentStatus::Planned->value, 'charity_amount' => 350])
@@ -58,6 +57,7 @@ class TournamentFormTest extends TestCase
     {
         Livewire::test(CreateTournament::class)
             ->assertFormFieldIsVisible('entry_fee')
+            ->assertFormFieldIsHidden('format')
             ->assertFormFieldIsHidden('charity_amount');
     }
 }

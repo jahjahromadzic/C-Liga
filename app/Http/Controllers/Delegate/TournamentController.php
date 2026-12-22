@@ -35,7 +35,7 @@ class TournamentController extends Controller
         return Inertia::render('delegate/tournaments/show', [
             'tournament' => [
                 ...$this->summary($tournament),
-                'format' => $tournament->format->getLabel(),
+                'format' => $tournament->matches()->exists() ? $tournament->format->getLabel() : 'Bira se pri žrijebu',
                 'organizer' => $tournament->organizer_name,
                 'organizerPhone' => $tournament->organizer_phone,
                 'teamCount' => $tournament->registrations()

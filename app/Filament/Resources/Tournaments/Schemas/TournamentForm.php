@@ -63,8 +63,9 @@ class TournamentForm
                         Select::make('format')
                             ->label('Sistem takmičenja')
                             ->options(TournamentFormat::class)
-                            ->required()
-                            ->default(TournamentFormat::Knockout),
+                            // The delegate chooses it with the first draw, on the tournament day.
+                            ->disabled()
+                            ->visible(fn (?Tournament $record): bool => $record?->matches()->exists() ?? false),
                     ]),
 
                 Section::make('Termin i mjesto')

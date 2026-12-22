@@ -11,7 +11,8 @@ import { cn } from '@/lib/utils';
 type ChoiceProps<T extends string | number> = {
     label: string;
     options: { value: T; label: string }[];
-    value: T;
+    /** null: nothing chosen yet */
+    value: T | null;
     onChange: (value: T) => void;
 };
 
@@ -33,7 +34,7 @@ export function Choice<T extends string | number>({
                         aria-pressed={option.value === value}
                         onClick={() => onChange(option.value)}
                         className={cn(
-                            'h-12 min-w-14 flex-1 cursor-pointer rounded-lg border-2 px-4 font-bold outline-none focus-visible:ring-2 focus-visible:ring-navy',
+                            'min-h-12 min-w-14 flex-1 cursor-pointer rounded-lg border-2 px-3 py-1.5 leading-5 font-bold outline-none focus-visible:ring-2 focus-visible:ring-navy',
                             option.value === value
                                 ? 'border-navy bg-navy-soft/40'
                                 : 'border-line bg-white',

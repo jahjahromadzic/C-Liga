@@ -35,7 +35,7 @@ use Inertia\Response;
  *
  * @phpstan-type MatchRow array{id: int, number: int, label: string, home: string, away: string, status: string, score: array{int, int}|null, penalties: array{int, int}|null, winner: string|null, forfeit: bool}
  * @phpstan-type SheetPlayer array{id: int, number: int|null, name: string, goals: int, yellow: bool, red: bool, out: string|null}
- * @phpstan-type Side array{entryId: int, name: string, players: list<SheetPlayer>, ownGoals: int, unknownGoals: int}
+ * @phpstan-type Side array{entryId: int, name: string, players: list<SheetPlayer>, ownGoals: int, unknownGoals: int, absencePenalty: bool}
  * @phpstan-type Fine array{id: int, player: string, team: string, amount: float}
  */
 class MatchController extends Controller
@@ -127,10 +127,46 @@ class MatchController extends Controller
             (int) $data['seen'],
         );
 
-        // After the last match (the final) come the awards and handing over.
-        $next = (new TournamentSubmission($tournament))->problem() === null ? 'delegate.submission.show' : 'delegate.matches.index';
+        return $this->afterMatch($tournament);
+    }
 
-        return redirect()->route($next, $tournament);
+    /** The match is not played: a team did not come, or it gives the match up. */
+    public function notPlayed(Request $request, Tournament $tournament, GameMatch $match, #[CurrentUser] User $user): RedirectResponse
+    {
+        Gate::authorize('enterData', $tournament);
+
+        $data = $request->validate([
+            'reason' => ['required', Rule::in(['no_show', 'forfeit'])],
+            // The team that did not come or gives up.
+            'entry_id' => ['required', 'integer', Rule::in([$match->home_entry_id, $match->away_entry_id])],
+        ]);
+
+        $entryId = (int) $data['entry_id'];
+
+        if ($data['reason'] === 'no_show') {
+            (new MatchResult)->noShow($match, $entryId, $user);
+        } else {
+            (new MatchResult)->forfeit($match, (int) ($entryId === $match->home_entry_id ? $match->away_entry_id : $match->home_entry_id));
+        }
+
+        return $this->afterMatch($tournament);
+    }
+
+    /** Plays a match that has not started one place earlier or later. */
+    public function move(Request $request, Tournament $tournament, GameMatch $match): RedirectResponse
+    {
+        Gate::authorize('enterData', $tournament);
+
+        $data = $request->validate(['direction' => ['required', Rule::in(['up', 'down'])]]);
+        $schedule = new MatchSchedule($tournament);
+
+        if ($data['direction'] === 'up') {
+            $schedule->moveUp($match);
+        } else {
+            $schedule->moveDown($match);
+        }
+
+        return back();
     }
 
     /** The delegate confirms that a red card fine was paid. */
@@ -152,6 +188,14 @@ class MatchController extends Controller
         (new MatchResult)->reopen($match);
 
         return back();
+    }
+
+    /** After the last match (the final) come the awards and handing over. */
+    private function afterMatch(Tournament $tournament): RedirectResponse
+    {
+        $next = (new TournamentSubmission($tournament))->problem() === null ? 'delegate.submission.show' : 'delegate.matches.index';
+
+        return redirect()->route($next, $tournament);
     }
 
     private function page(Tournament $tournament, ?GameMatch $selected = null): Response
@@ -215,18 +259,21 @@ class MatchController extends Controller
         ];
     }
 
-    /** @return array{id: int, open: bool, problem: string|null, fines: list<Fine>, home: Side, away: Side, seen: int, last: string|null} */
+    /** @return array{id: int, open: bool, problem: string|null, fines: list<Fine>, absence: array{points: int, fine: float}, home: Side, away: Side, seen: int, last: string|null} */
     private function sheet(GameMatch $match): array
     {
         $home = $match->homeEntry()->with('team')->firstOrFail();
         $away = $match->awayEntry()->with('team')->firstOrFail();
         $last = MatchSheet::lastEntry($match);
+        $season = $match->tournament()->firstOrFail()->season()->firstOrFail();
 
         return [
             'id' => $match->id,
             'open' => in_array($match->status, [MatchStatus::Scheduled, MatchStatus::InProgress], true),
             'problem' => $match->status === MatchStatus::Scheduled ? MatchSheet::startProblem($match) : null,
             'fines' => $this->fines($match),
+            // What a team gets when it never came to the tournament (čl. 20.6).
+            'absence' => ['points' => (int) $season->rule('no_show_points'), 'fine' => (float) $season->rule('no_show_fine')],
             'home' => $this->side($match, $home),
             'away' => $this->side($match, $away),
             'seen' => $last->entry_no ?? 0,
@@ -282,6 +329,7 @@ class MatchController extends Controller
             'players' => array_values($players->all()),
             'ownGoals' => $goals->where('is_own_goal', true)->count(),
             'unknownGoals' => $goals->where('is_own_goal', false)->whereNull('player_id')->count(),
+            'absencePenalty' => (new MatchResult)->penalizesAbsence($match, $entry),
         ];
     }
 

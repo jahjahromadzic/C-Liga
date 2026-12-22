@@ -45,6 +45,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('{match}/karton', [MatchController::class, 'card'])->name('matches.card');
             Route::post('{match}/ponisti', [MatchController::class, 'undo'])->name('matches.undo');
             Route::post('{match}/zavrsi', [MatchController::class, 'finish'])->name('matches.finish');
+            Route::post('{match}/ne-igra-se', [MatchController::class, 'notPlayed'])->name('matches.not-played');
+            Route::post('{match}/pomjeri', [MatchController::class, 'move'])->name('matches.move');
             Route::post('{match}/kazna-placena', [MatchController::class, 'payFine'])->name('matches.fine');
             Route::post('{match}/ispravi', [MatchController::class, 'reopen'])->name('matches.reopen');
         });

@@ -285,6 +285,9 @@ Code: `app/League/MatchResult.php`, `MatchSheet.php`, `MatchSchedule.php`.
 - A draw always goes to 6 m penalties (čl. 4.13): the penalty score is required and decides the
   winner. In a group it only matters for the order (section 4).
 - Forfeit (par-forfe): 3:0 for the team that was ready; those goals never count for scorers.
+- "Utakmica se ne igra" on the match screen: a team did not come (section 12) or it gives the
+  match up. Giving up is possible during the match too; goals already entered stay on record but
+  the result is 3:0 and nobody's goals from it count for scorers.
 - A finished result can be reopened and fixed until something was drawn from it (the next
   knockout round, or the knockout after the groups). After that only the admin can fix it.
 - One pitch, one order. Statuses: Završeno, Na terenu, Slijedi (first match not started),
@@ -300,7 +303,7 @@ Code: `app/League/TeamRegistration.php`, `Roster.php`.
 - Teams are entered before the tournament day and can be added or removed until the draw.
   Nobody marks who came: absence shows when a match should start.
 - "Ekipa se nije pojavila" on the match screen: the other team wins 3:0. If the absent team has
-  not played at this tournament at all, it gets no points and the penalties of čl. 20.6 are
+  not finished any other match at this tournament (a bye does not count), it gets no points and the penalties of čl. 20.6 are
   recorded automatically (−1 point, 50 KM). If it already played and left, it only loses the
   match (Q15, default). Reopening the match takes the penalties back. Finale: the admin decides.
 - Players: at most 13, from the 11th on a fee of 50 KM each is recorded automatically (season

@@ -1,0 +1,122 @@
+import { useState } from 'react';
+import { Choice } from '@/components/delegate/controls';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import type { MatchSheet } from '@/types/delegate';
+
+export type NotPlayedReason = 'no_show' | 'forfeit';
+
+type Props = {
+    sheet: MatchSheet;
+    disabled: boolean;
+    onConfirm: (reason: NotPlayedReason, entryId: number) => void;
+};
+
+/** The match is not played (or not finished): 3:0 for the other team. */
+export function NotPlayed({ sheet, disabled, onConfirm }: Props) {
+    const [open, setOpen] = useState(false);
+    // Once a goal or a card is entered, both teams are clearly there.
+    const started = sheet.seen > 0;
+    const [reason, setReason] = useState<NotPlayedReason | null>(
+        started ? 'forfeit' : null,
+    );
+    const [entryId, setEntryId] = useState<number | null>(null);
+
+    const team = [sheet.home, sheet.away].find((s) => s.entryId === entryId);
+    const winner = sheet.home === team ? sheet.away : sheet.home;
+
+    const consequence = () => {
+        if (!team || !reason) {
+            return '';
+        }
+
+        const result = `${winner.name} dobija 3:0.`;
+
+        if (reason === 'forfeit') {
+            return `${result} ${team.name} nema dodatne kazne.`;
+        }
+
+        return team.absencePenalty
+            ? `${result} ${team.name} dobija ${sheet.absence.points} bod i kaznu ${sheet.absence.fine} KM.`
+            : `${result} ${team.name} nema dodatne kazne.`;
+    };
+
+    return (
+        <>
+            <button
+                type="button"
+                disabled={disabled}
+                onClick={() => setOpen(true)}
+                className="min-h-12 w-full cursor-pointer rounded-lg px-4 font-semibold text-ink-soft underline outline-none hover:bg-league-mist focus-visible:ring-2 focus-visible:ring-navy disabled:cursor-default disabled:opacity-50"
+            >
+                {started ? 'Ekipa predaje utakmicu' : 'Utakmica se ne igra'}
+            </button>
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogContent className="bg-white font-panel text-ink">
+                    <DialogTitle className="pr-6 text-xl font-bold">
+                        {started
+                            ? 'Ekipa predaje utakmicu'
+                            : 'Utakmica se ne igra'}
+                    </DialogTitle>
+                    <DialogDescription className="sr-only">
+                        Izaberi razlog i ekipu. Druga ekipa dobija 3:0.
+                    </DialogDescription>
+                    {!started && (
+                        <Choice
+                            label="Šta se desilo?"
+                            options={[
+                                {
+                                    value: 'no_show',
+                                    label: 'Ekipa nije došla',
+                                },
+                                { value: 'forfeit', label: 'Ekipa predaje' },
+                            ]}
+                            value={reason}
+                            onChange={setReason}
+                        />
+                    )}
+                    <Choice
+                        label="Koja ekipa?"
+                        options={[sheet.home, sheet.away].map((side) => ({
+                            value: side.entryId,
+                            label: side.name,
+                        }))}
+                        value={entryId}
+                        onChange={setEntryId}
+                    />
+                    {consequence() && (
+                        <p className="rounded-lg bg-league-mist px-4 py-3 font-semibold">
+                            {consequence()}
+                        </p>
+                    )}
+                    <div className="flex gap-2">
+                        <button
+                            type="button"
+                            disabled={!reason || !entryId}
+                            onClick={() => {
+                                if (reason && entryId) {
+                                    setOpen(false);
+                                    onConfirm(reason, entryId);
+                                }
+                            }}
+                            className="h-12 flex-1 cursor-pointer rounded-lg bg-navy px-5 font-bold text-white outline-none focus-visible:ring-2 focus-visible:ring-league disabled:cursor-default disabled:opacity-50"
+                        >
+                            Potvrdi
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setOpen(false)}
+                            className="h-12 cursor-pointer rounded-lg px-5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                        >
+                            Odustani
+                        </button>
+                    </div>
+                </DialogContent>
+            </Dialog>
+        </>
+    );
+}

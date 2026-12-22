@@ -1,6 +1,10 @@
 import { Link } from '@inertiajs/react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { useSave } from '@/hooks/use-save';
 import { cn } from '@/lib/utils';
-import { show, start } from '@/routes/delegate/matches';
+import { move, show, start } from '@/routes/delegate/matches';
 import type { MatchRow } from '@/types/delegate';
 
 type Props = {
@@ -9,6 +13,8 @@ type Props = {
     selectedId: number | null;
     /** Shows "Počni" on the next match. */
     canStart: boolean;
+    /** The delegate may change the order of matches that have not started. */
+    canMove: boolean;
 };
 
 /** Matches still to be played in order, then the finished ones, latest first. */
@@ -17,11 +23,40 @@ export function MatchList({
     matches,
     selectedId,
     canStart,
+    canMove,
 }: Props) {
+    const { busy, save } = useSave();
+    const [moving, setMoving] = useState(false);
     const toPlay = matches.filter((match) => match.status !== 'finished');
     const finished = matches
         .filter((match) => match.status === 'finished')
         .reverse();
+
+    const waiting = matches.filter(
+        (match) => match.status === 'next' || match.status === 'upcoming',
+    );
+    const showMoving = canMove && waiting.length > 1;
+
+    const moveButton = (match: MatchRow, direction: 'up' | 'down') => {
+        const edge = direction === 'up' ? waiting[0] : waiting.at(-1);
+        const Icon = direction === 'up' ? ArrowUp : ArrowDown;
+
+        return (
+            <button
+                type="button"
+                disabled={busy || match.id === edge?.id}
+                aria-label={`${direction === 'up' ? 'Ranije' : 'Kasnije'}: ${match.home} – ${match.away}`}
+                onClick={() =>
+                    save(move({ tournament: tournamentId, match: match.id }), {
+                        direction,
+                    })
+                }
+                className="flex size-11 cursor-pointer items-center justify-center rounded-lg border border-navy outline-none focus-visible:ring-2 focus-visible:ring-navy disabled:cursor-default disabled:border-line disabled:text-ink-soft/40"
+            >
+                <Icon className="size-5" />
+            </button>
+        );
+    };
 
     const list = (rows: MatchRow[]) => (
         <ul className="mt-1 divide-y divide-line">
@@ -31,7 +66,15 @@ export function MatchList({
                     tournamentId={tournamentId}
                     match={match}
                     selected={match.id === selectedId}
-                    canStart={canStart && match.status === 'next'}
+                    canStart={canStart && !moving && match.status === 'next'}
+                    moveButtons={
+                        showMoving && moving && waiting.includes(match) ? (
+                            <span className="flex shrink-0 gap-1.5">
+                                {moveButton(match, 'up')}
+                                {moveButton(match, 'down')}
+                            </span>
+                        ) : null
+                    }
                 />
             ))}
         </ul>
@@ -41,7 +84,19 @@ export function MatchList({
         <div className="flex flex-col gap-6">
             {toPlay.length > 0 && (
                 <section>
-                    <h2 className="text-xl font-bold">Na redu</h2>
+                    <div className="flex min-h-11 items-center justify-between gap-3">
+                        <h2 className="text-xl font-bold">Na redu</h2>
+                        {showMoving && (
+                            <button
+                                type="button"
+                                aria-pressed={moving}
+                                onClick={() => setMoving(!moving)}
+                                className="h-11 cursor-pointer rounded-lg px-2 font-semibold text-navy underline outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                            >
+                                {moving ? 'Gotovo' : 'Promijeni redoslijed'}
+                            </button>
+                        )}
+                    </div>
                     {list(toPlay)}
                 </section>
             )}
@@ -60,11 +115,13 @@ function Row({
     match,
     selected,
     canStart,
+    moveButtons,
 }: {
     tournamentId: number;
     match: MatchRow;
     selected: boolean;
     canStart: boolean;
+    moveButtons: ReactNode;
 }) {
     const params = { tournament: tournamentId, match: match.id };
 
@@ -128,6 +185,7 @@ function Row({
                     </span>
                 </span>
             </Link>
+            {moveButtons}
             {canStart && (
                 <Link
                     href={start(params)}

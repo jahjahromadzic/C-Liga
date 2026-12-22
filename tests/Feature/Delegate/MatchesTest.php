@@ -279,6 +279,57 @@ class MatchesTest extends TestCase
         $this->assertSame(MatchStatus::Scheduled, $this->match->status);
     }
 
+    private function notPlayed(string $reason, string $entry): void
+    {
+        $this->send('not-played', ['reason' => $reason, 'entry_id' => $this->entries[$entry]->id]);
+    }
+
+    public function test_a_team_that_did_not_come_loses_and_is_fined(): void
+    {
+        $this->notPlayed('no_show', 'Gata');
+
+        $this->assertSame([3, 0], [$this->match->home_score, $this->match->away_score]);
+        $this->assertSame($this->entries['Tržac']->id, $this->match->winner_entry_id);
+        $this->assertSame(50.0, (float) Charge::sum('amount'));
+
+        $this->send('reopen');
+        $this->assertSame(0, Charge::count());
+    }
+
+    public function test_a_team_that_gives_the_match_up_is_not_fined(): void
+    {
+        $this->goal(0, 'Gata');
+        $this->notPlayed('no_show', 'Gata'); // it is here: it has a goal
+        $this->assertSame(MatchStatus::InProgress, $this->match->status);
+
+        $this->notPlayed('forfeit', 'Gata');
+
+        $this->assertSame([3, 0], [$this->match->home_score, $this->match->away_score]);
+        $this->assertSame(0, Charge::count());
+    }
+
+    public function test_a_team_that_won_without_playing_and_then_left_is_not_fined(): void
+    {
+        $next = $this->anotherMatch(50);
+        $this->notPlayed('forfeit', 'Gata');
+
+        $this->match = $next;
+        $this->notPlayed('no_show', 'Tržac');
+
+        $this->assertSame($this->entries['Gata']->id, $this->match->winner_entry_id);
+        $this->assertSame(0, Charge::count());
+    }
+
+    public function test_the_delegate_changes_the_order(): void
+    {
+        $first = $this->match;
+        $second = $this->anotherMatch(50);
+
+        $this->send('move', ['direction' => 'down']);
+
+        $this->assertSame([50, 1], [$first->refresh()->match_no, $second->refresh()->match_no]);
+    }
+
     public function test_goals_without_a_scorer_stay_out_of_the_scorers_list(): void
     {
         $dizdar = $this->player('Dizdar');

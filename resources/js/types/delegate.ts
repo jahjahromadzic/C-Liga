@@ -98,6 +98,8 @@ export type SheetSide = {
     players: SheetPlayer[];
     ownGoals: number;
     unknownGoals: number;
+    /** Not at the tournament so far: not coming costs points and a fine. */
+    absencePenalty: boolean;
 };
 
 export type MatchSheet = {
@@ -107,6 +109,8 @@ export type MatchSheet = {
     problem: string | null;
     /** Unpaid red card fines to settle at this match. */
     fines: { id: number; player: string; team: string; amount: number }[];
+    /** Penalty for a team that never came. */
+    absence: { points: number; fine: number };
     home: SheetSide;
     away: SheetSide;
     /** Number of the last entry on this screen; the server refuses an entry that arrives twice. */

@@ -111,13 +111,17 @@ final class MatchResult
                 throw new MatchException('Ekipa mora biti iz ove utakmice.');
             }
 
+            if ($match->goals()->exists() || $match->cards()->exists()) {
+                throw new MatchException('Utakmica ima upisane golove ili kartone, pa je ekipa došla. Izaberi predaju utakmice.');
+            }
+
             $winner = $absentEntryId === $match->home_entry_id ? $match->away_entry_id : $match->home_entry_id;
             $this->recordForfeit($match, (int) $winner);
 
             $entry = TournamentTeam::query()->whereKey($absentEntryId)->firstOrFail();
             $tournament = $match->tournament()->firstOrFail();
 
-            if ($entry->status !== RegistrationStatus::Registered || $tournament->isFinals() || $this->hasPlayed($entry)) {
+            if (! $this->penalizesAbsence($match, $entry)) {
                 return;
             }
 
@@ -144,6 +148,14 @@ final class MatchResult
                 'recorded_by' => $user->id,
             ]);
         });
+    }
+
+    /** Whether noShow() for this team would also record the penalties of čl. 20.6. */
+    public function penalizesAbsence(GameMatch $match, TournamentTeam $entry): bool
+    {
+        return $entry->status === RegistrationStatus::Registered
+            && ! $match->tournament()->firstOrFail()->isFinals()
+            && ! $this->wasPresent($match, $entry);
     }
 
     public function reopen(GameMatch $match): void
@@ -189,8 +201,12 @@ final class MatchResult
         ]);
     }
 
-    /** Whether the team (first entry or re-entry) has played a real match at this tournament. */
-    private function hasPlayed(TournamentTeam $entry): bool
+    /**
+     * Whether the team (first entry or re-entry) has another finished match at this tournament.
+     * A win because the opponent did not come counts too; a bye does not. If the team itself had
+     * not come to that match, it would already be marked as absent.
+     */
+    private function wasPresent(GameMatch $match, TournamentTeam $entry): bool
     {
         $entries = TournamentTeam::query()
             ->where('tournament_id', $entry->tournament_id)
@@ -199,7 +215,8 @@ final class MatchResult
 
         return GameMatch::query()
             ->where('status', MatchStatus::Finished)
-            ->where('result_type', MatchResultType::Played)
+            ->whereNotNull('away_entry_id')
+            ->whereKeyNot($match->id)
             ->where(fn ($query) => $query->whereIn('home_entry_id', $entries)->orWhereIn('away_entry_id', $entries))
             ->exists();
     }

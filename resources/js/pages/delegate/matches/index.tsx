@@ -145,6 +145,7 @@ export default function MatchesIndex({
                         }
                         selectedId={chosen?.id ?? null}
                         canStart={canEnterData && !onPitch}
+                        canMove={canEnterData}
                     />
                 </div>
 

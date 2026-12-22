@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { ConfirmButton } from '@/components/delegate/controls';
 import { FinishMatch } from '@/components/delegate/finish-match';
+import { NotPlayed } from '@/components/delegate/not-played';
 import { Scoreboard } from '@/components/delegate/scoreboard';
 import { useSave } from '@/hooks/use-save';
 import { cn } from '@/lib/utils';
@@ -11,6 +12,7 @@ import {
     fine,
     finish,
     goal,
+    notPlayed,
     reopen,
     undo,
 } from '@/routes/delegate/matches';
@@ -44,6 +46,17 @@ export function MatchPanel({
     const params = { tournament: tournamentId, match: sheet.id };
     const score = match.score ?? [0, 0];
     const editable = canEnterData && sheet.open && sheet.problem === null;
+
+    const notPlayedButton = (
+        <NotPlayed
+            key={sheet.seen}
+            sheet={sheet}
+            disabled={busy}
+            onConfirm={(reason, entryId) =>
+                save(notPlayed(params), { reason, entry_id: entryId })
+            }
+        />
+    );
 
     const addGoal = (side: SheetSide, playerId: number | null, own = false) => {
         save(goal(params), {
@@ -81,6 +94,12 @@ export function MatchPanel({
                     compact={editable}
                 />
             </div>
+
+            {match.forfeit && (
+                <p className="mt-4 rounded-lg bg-league-mist px-4 py-3 font-semibold">
+                    Utakmica nije odigrana do kraja, upisano je 3:0.
+                </p>
+            )}
 
             {canEnterData && sheet.fines.length > 0 && !editable && (
                 <ul className="mt-4 flex flex-col gap-3">
@@ -222,6 +241,9 @@ export function MatchPanel({
                         <Summary key={side.entryId} side={side} />
                     ),
                 )}
+                {editable && (
+                    <div className="col-span-2">{notPlayedButton}</div>
+                )}
             </div>
 
             <div
@@ -274,6 +296,7 @@ export function MatchPanel({
                         </div>
                     </>
                 )}
+                {canEnterData && sheet.problem && notPlayedButton}
                 {canEnterData && !sheet.open && (
                     <button
                         type="button"

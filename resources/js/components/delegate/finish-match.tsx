@@ -20,7 +20,10 @@ type Props = {
 /** Asks once before the result becomes public; a draw also needs the penalties. */
 export function FinishMatch({ match, score, disabled, onFinish }: Props) {
     const [open, setOpen] = useState(false);
-    const [penalties, setPenalties] = useState<[string, string]>(['', '']);
+    // A corrected match had its penalties; they are offered again.
+    const [penalties, setPenalties] = useState(
+        toText(match.penalties ?? [null, null]),
+    );
     const [fouls, setFouls] = useState(toText(match.fouls));
 
     const draw = score[0] === score[1];
@@ -49,7 +52,7 @@ export function FinishMatch({ match, score, disabled, onFinish }: Props) {
                 onClick={() => setOpen(true)}
                 className="h-13 cursor-pointer rounded-full bg-league px-3 text-lg font-bold text-coal outline-none focus-visible:ring-2 focus-visible:ring-coal disabled:cursor-default disabled:opacity-50"
             >
-                Završi utakmicu
+                {match.correcting ? 'Završi ispravku' : 'Završi utakmicu'}
             </button>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent
@@ -63,7 +66,9 @@ export function FinishMatch({ match, score, disabled, onFinish }: Props) {
                     }}
                 >
                     <DialogTitle className="pr-6 text-xl font-bold">
-                        Završiti utakmicu?
+                        {match.correcting
+                            ? 'Završiti ispravku?'
+                            : 'Završiti utakmicu?'}
                     </DialogTitle>
                     <DialogDescription className="text-lg font-semibold text-coal">
                         {match.home} {score[0]} : {score[1]} {match.away}

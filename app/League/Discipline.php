@@ -36,7 +36,10 @@ final readonly class Discipline
     {
         $players = $entry->roster()->pluck('player_id')->all();
 
-        $owing = $this->unpaidFromOtherMatches()->whereIn('player_id', $players)->pluck('player_id')->all();
+        // A fine from a later match says nothing about a match that is only being corrected.
+        $owing = $this->match->isBeingCorrected()
+            ? []
+            : $this->unpaidFromOtherMatches()->whereIn('player_id', $players)->pluck('player_id')->all();
         $paused = array_intersect($this->pausedForYellows($entry), $players);
 
         return array_fill_keys($paused, self::YELLOWS) + array_fill_keys($owing, self::FINE);
@@ -101,7 +104,7 @@ final readonly class Discipline
         }
 
         if ($charge !== null && $charge->status !== ChargeStatus::Unpaid) {
-            throw new MatchException('Kazna za ovaj crveni karton je već plaćena. Ispravku može napraviti samo admin.');
+            throw new MatchException('Kazna za ovaj crveni karton je već plaćena. Prvo u dijelu Uplate označi da nije plaćena.');
         }
 
         $charge?->delete();

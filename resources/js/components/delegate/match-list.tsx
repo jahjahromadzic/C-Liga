@@ -210,7 +210,7 @@ function Row({
             >
                 {match[side]}
             </span>
-            {match.penalties && (
+            {match.penalties && !match.correcting && (
                 <span className="text-sm text-dim">
                     ({match.penalties[index]})
                 </span>
@@ -244,7 +244,14 @@ function Row({
                     <span className="mt-0.5 flex items-center gap-2 text-sm text-dim">
                         {match.label}
                         {match.forfeit && ', bez igre'}
-                        {match.penalties && ', penali u zagradi'}
+                        {match.penalties &&
+                            !match.correcting &&
+                            ', penali u zagradi'}
+                        {match.correcting && (
+                            <span className="rounded-md bg-stone px-2 font-bold text-coal">
+                                Ispravka
+                            </span>
+                        )}
                         {match.status === 'on_pitch' && (
                             <span className="rounded-md bg-league px-2 font-bold text-coal">
                                 Na terenu

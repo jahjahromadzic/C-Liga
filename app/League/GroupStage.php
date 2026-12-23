@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
  *
  * The order comes from GroupStandings. When teams are equal on every rule right at the line
  * between going through and going out, the admin (or delegate) decides the order with decide().
+ * A result can be corrected after the knockout is drawn, as long as the same teams go through.
  */
 final class GroupStage
 {
@@ -130,6 +131,38 @@ final class GroupStage
 
         foreach ($this->tournament->groups()->get() as $group) {
             $this->save($this->order($group));
+        }
+    }
+
+    /**
+     * A group result was corrected after close(): saves the new positions. Teams that are equal
+     * keep the order they had. The teams that went through cannot change any more.
+     */
+    public function correct(): void
+    {
+        if (! $this->finished()) {
+            return; // another group match is being corrected too; the last one checks everything
+        }
+
+        foreach ($this->tournament->groups()->get() as $group) {
+            $rows = (new GroupStandings($group))->rows()->values();
+            $order = [];
+            $place = 0;
+
+            foreach ($rows as $row) {
+                $place += $row->tiedWithPrevious ? 0 : 1;
+                $order[$row->entry->id] = [$place, (int) $row->entry->group_position];
+            }
+
+            $entries = $rows->map(fn (GroupStandingRow $row): TournamentTeam => $row->entry);
+            $corrected = $entries->sortBy(fn (TournamentTeam $entry): array => $order[$entry->id])->values();
+            $wentThrough = $entries->filter(fn (TournamentTeam $entry): bool => $entry->group_position <= $group->advance_count);
+
+            if ($corrected->take($group->advance_count)->pluck('id')->diff($wentThrough->pluck('id'))->isNotEmpty()) {
+                throw new MatchException("S ovim rezultatom bi iz grupe {$group->name} prošla druga ekipa, a kup dio je već izvučen. Provjeri upisane golove.");
+            }
+
+            $this->save($corrected->all());
         }
     }
 

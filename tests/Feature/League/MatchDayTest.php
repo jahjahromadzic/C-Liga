@@ -163,7 +163,7 @@ class MatchDayTest extends TestCase
         $this->assertSame(0, PointAdjustment::count() + Charge::count());
     }
 
-    public function test_a_result_can_be_fixed_until_the_next_round_is_drawn(): void
+    public function test_a_result_can_be_fixed_but_after_the_next_draw_the_winner_stays(): void
     {
         $this->roundOne();
         $this->result->finish($this->match(1), 2, 1);
@@ -177,8 +177,14 @@ class MatchDayTest extends TestCase
         $this->result->finish($this->match(1), 0, 3);
         (new KnockoutDraw($this->tournament))->drawRandom();
 
-        $this->expectException(MatchException::class);
         $this->result->reopen($this->match(1));
+        $this->result->finish($this->match(1), 1, 4);
+        $this->assertSame([1, 4], [$this->match(1)->home_score, $this->match(1)->away_score]);
+
+        $this->result->reopen($this->match(1));
+        $this->expectException(MatchException::class);
+        $this->expectExceptionMessage('Pobjednik mora ostati');
+        $this->result->finish($this->match(1), 3, 1);
     }
 
     public function test_the_delegate_can_swap_matches_that_have_not_started(): void

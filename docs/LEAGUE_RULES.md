@@ -303,8 +303,14 @@ Code: `app/League/MatchResult.php`, `MatchSheet.php`, `MatchSchedule.php`.
   goals already entered stay on record but the result is 3:0 and nobody's goals from it count for
   scorers. If the other team already leads by more than three goals, that result stays, as a
   played match with its scorers (čl. 7.11).
-- A finished result can be reopened and fixed until something was drawn from it (the next
-  knockout round, or the knockout after the groups). After that only the admin can fix it.
+- A finished result can be reopened and fixed (project owner, 23.12.2026). Until something was drawn
+  from it, everything can change; a wrong winner is noticed at the next draw, which can be repeated
+  until its first match starts. Later the tournament cannot go back, so goals, scorers and cards can
+  be fixed, but the winner stays, and in a group the same teams go through (equal teams keep the
+  order that was decided). Until such a correction is finished guests see the old result, and other
+  matches go on. The same when the loser has entered again (dokup). The delegate does it himself
+  until he sends the tournament; after that the admin returns it to him.
+- "Svi upisi" on the match screen lists every goal and card; any of them can be taken out.
 - One pitch, one order. Statuses: Završeno, Na terenu, Slijedi (first match not started),
   Na rasporedu, Otkazano. Byes are not listed.
 - The delegate can move a match that has not started one place up or down (swap with the

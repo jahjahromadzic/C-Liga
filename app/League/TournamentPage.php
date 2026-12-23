@@ -305,7 +305,9 @@ final class TournamentPage
         return Goal::query()
             ->whereIn('match_id', $matchIds)
             ->whereHas('match', fn ($query) => $query
-                ->where('status', MatchStatus::Finished)
+                // Also a match that is being corrected: it has a winner.
+                ->whereIn('status', [MatchStatus::Finished, MatchStatus::InProgress])
+                ->whereNotNull('winner_entry_id')
                 ->where('result_type', '!=', MatchResultType::Forfeit))
             ->with(['player', 'team'])
             ->orderBy('entry_no')

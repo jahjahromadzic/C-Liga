@@ -78,6 +78,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('{match}/gol', [MatchController::class, 'goal'])->name('matches.goal');
             Route::post('{match}/karton', [MatchController::class, 'card'])->name('matches.card');
             Route::post('{match}/ponisti', [MatchController::class, 'undo'])->name('matches.undo');
+            Route::post('{match}/ukloni', [MatchController::class, 'remove'])->name('matches.remove');
             Route::post('{match}/zavrsi', [MatchController::class, 'finish'])->name('matches.finish');
             Route::post('{match}/prekrsaji', [MatchController::class, 'fouls'])->name('matches.fouls');
             Route::post('{match}/ne-igra-se', [MatchController::class, 'notPlayed'])->name('matches.not-played');

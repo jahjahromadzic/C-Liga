@@ -273,21 +273,54 @@ class MatchesTest extends TestCase
         $this->assertSame([1, 2], [$this->match->home_score, $this->match->away_score]);
     }
 
-    public function test_only_the_admin_fixes_a_match_when_the_next_round_is_drawn(): void
+    public function test_details_can_be_fixed_when_the_next_round_is_drawn_but_not_the_winner(): void
     {
-        $this->goal(0);
-        $this->send('finish', ['seen' => 1]);
-        $url = route('delegate.matches.show', [$this->tournament, $this->match]);
-        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('selected.canReopen', true));
+        $wrong = $this->player('Pogrešan');
+        $right = $this->player('Pravi');
+        $this->goal(0, player: $wrong);
+        $this->goal(1, player: $right);
+        $this->send('finish', ['seen' => 2]);
 
         // The match of this test is the final, so make it an ordinary first round.
         $this->match->update(['stage' => MatchStage::Knockout]);
         $this->matchNo = $this->match->match_no;
         $this->win('Tržac', 'Gata', 2, MatchStage::Final);
-        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('selected.canReopen', false));
 
         $this->send('reopen');
+        $this->assertSame(MatchStatus::InProgress, $this->match->status);
+        $this->get(route('delegate.matches.show', [$this->tournament, $this->match]))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('selected.correction', 'Ispravljaš završenu utakmicu. Pobjednik ostaje Tržac.')
+                ->where('matches.0.correcting', true)
+                ->has('selected.entries', 2));
+
+        // The goal of the wrong player, although it is not the last one.
+        $this->send('remove', ['kind' => 'goal', 'id' => Goal::where('player_id', $wrong->id)->firstOrFail()->id]);
+        $this->goal(2, 'Gata');
+        $this->goal(3, 'Gata');
+        // Guests see the old result meanwhile.
+        $this->get(route('tournaments.show', $this->tournament))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('matches.0.status', 'finished')->where('matches.0.score', [2, 0]));
+
+        $this->send('finish', ['seen' => 4]); // 1:2, but Tržac has played the next round
+        $this->assertSame(MatchStatus::InProgress, $this->match->status);
+
+        $this->send('undo', ['seen' => 4]);
+        $this->goal(3, player: $right);
+        $this->send('finish', ['seen' => 4]);
         $this->assertSame(MatchStatus::Finished, $this->match->status);
+        $this->assertSame([2, 1], [$this->match->home_score, $this->match->away_score]);
+    }
+
+    public function test_a_red_card_can_be_taken_out_with_its_fine(): void
+    {
+        $player = $this->player('Alić');
+        $this->card(0, $player, 'red');
+        $this->goal(1);
+        $this->assertSame(1, Charge::count());
+
+        $this->send('remove', ['kind' => 'card', 'id' => Card::firstOrFail()->id]);
+        $this->assertSame([0, 0, 1], [Card::count(), Charge::count(), Goal::count()]);
     }
 
     public function test_only_players_from_the_list_can_score(): void

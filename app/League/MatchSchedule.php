@@ -33,7 +33,7 @@ final class MatchSchedule
             match: $match,
             number: $index + 1,
             status: match (true) {
-                $match->status === MatchStatus::Finished => MatchPublicStatus::Finished,
+                $match->status === MatchStatus::Finished, $match->isBeingCorrected() => MatchPublicStatus::Finished,
                 $match->status === MatchStatus::InProgress => MatchPublicStatus::OnPitch,
                 $match->status === MatchStatus::Cancelled => MatchPublicStatus::Cancelled,
                 $match->id === $nextId => MatchPublicStatus::Next,

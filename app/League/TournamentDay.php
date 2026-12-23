@@ -101,6 +101,12 @@ final readonly class TournamentDay
             return $this->matchStep($onPitch, 'match', 'Na terenu', 'Nastavi upis');
         }
 
+        $corrected = $rows->first(fn (ScheduleRow $row): bool => $row->match->isBeingCorrected());
+
+        if ($corrected !== null) {
+            return $this->matchStep($corrected, 'match', 'Ispravka', 'Nastavi ispravku');
+        }
+
         $next = $rows->firstWhere('status', MatchPublicStatus::Next);
 
         if ($next !== null) {

@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { ConfirmButton } from '@/components/delegate/controls';
+import { EntryList } from '@/components/delegate/entry-list';
 import { FinishMatch } from '@/components/delegate/finish-match';
 import { MatchFouls } from '@/components/delegate/match-fouls';
 import { NotPlayed } from '@/components/delegate/not-played';
@@ -15,6 +16,7 @@ import {
     fouls as saveFouls,
     goal,
     notPlayed,
+    remove,
     reopen,
     undo,
 } from '@/routes/delegate/matches';
@@ -98,7 +100,7 @@ export function MatchPanel({
                     home={match.home}
                     away={match.away}
                     score={score}
-                    penalties={match.penalties}
+                    penalties={match.correcting ? null : match.penalties}
                     compact={editable}
                 />
             </div>
@@ -157,6 +159,12 @@ export function MatchPanel({
                         ))}
                     </div>
                 </div>
+            )}
+
+            {editable && sheet.correction && (
+                <p className="mt-3 shrink-0 rounded-xl bg-league-mist px-4 py-2.5 font-semibold">
+                    {sheet.correction}
+                </p>
             )}
 
             {editable && (
@@ -279,9 +287,18 @@ export function MatchPanel({
                 {editable && (
                     <>
                         {sheet.last && (
-                            <p className="mb-2 truncate text-sm text-dim">
-                                Zadnje upisano: {sheet.last}
-                            </p>
+                            <div className="mb-2 flex items-center justify-between gap-3 text-sm">
+                                <p className="truncate text-dim">
+                                    Zadnje upisano: {sheet.last}
+                                </p>
+                                <EntryList
+                                    entries={sheet.entries}
+                                    busy={busy}
+                                    onRemove={({ kind, id }) =>
+                                        save(remove(params), { kind, id })
+                                    }
+                                />
+                            </div>
                         )}
                         <div className="grid grid-cols-[8.5rem_1fr] gap-3 lg:grid-cols-[12rem_1fr]">
                             <button
@@ -322,13 +339,7 @@ export function MatchPanel({
                         }
                     />
                 )}
-                {canEnterData && !sheet.open && !sheet.canReopen && (
-                    <p className="text-dim">
-                        Sljedeći krug je već izvučen. Rezultat može ispraviti
-                        samo admin.
-                    </p>
-                )}
-                {canEnterData && !sheet.open && sheet.canReopen && (
+                {canEnterData && !sheet.open && (
                     <button
                         type="button"
                         disabled={busy}

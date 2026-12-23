@@ -6,6 +6,7 @@ use App\Enums\MatchStatus;
 use App\Enums\TournamentStatus;
 use App\League\GroupDraw;
 use App\League\KnockoutDraw;
+use App\League\MatchException;
 use App\League\MatchResult;
 use App\Models\GameMatch;
 use App\Models\Goal;
@@ -170,6 +171,33 @@ class ReentryAndGroupsTest extends TestCase
                 ->where('draw.isFinal', true)
                 ->where('groups.0.decided', true)
                 ->where('groups.0.rows.0.name', 'A3'));
+    }
+
+    public function test_a_group_result_is_corrected_after_the_knockout_draw_only_if_the_same_teams_go_through(): void
+    {
+        $this->tiedGroup();
+        $group = $this->tournament->groups()->firstOrFail();
+        $this->post(route('delegate.draw.tie', [$this->tournament, $group]), ['order' => [$this->id('A3'), $this->id('A1'), $this->id('A2')]]);
+        (new KnockoutDraw($this->tournament->refresh()))->drawRandom();
+
+        $correct = function (string $winner, string $loser, int $goals): void {
+            $ids = [$this->id($winner), $this->id($loser)];
+            $match = GameMatch::query()->whereNotNull('group_id')->whereIn('home_entry_id', $ids)->whereIn('away_entry_id', $ids)->firstOrFail();
+            $home = $match->home_entry_id === $ids[0];
+            (new MatchResult)->reopen($match);
+            (new MatchResult)->finish($match, $home ? $goals : 0, $home ? 0 : $goals);
+        };
+
+        // Still equal: the order that was decided stays.
+        $correct('A1', 'A2', 1);
+        $this->assertSame(1, $this->entries['A3']->refresh()->group_position);
+
+        // Goals decide now: A3 is still first, and A1 falls behind A2.
+        $correct('A3', 'A1', 2);
+        $this->assertSame([1, 2, 3], array_map(fn (string $name): ?int => $this->entries[$name]->refresh()->group_position, ['A3', 'A2', 'A1']));
+
+        // A1 would go through instead of A3, who already plays the final.
+        $this->assertThrows(fn () => $correct('A1', 'A2', 5), MatchException::class);
     }
 
     public function test_correcting_a_group_result_takes_the_decision_back(): void

@@ -33,6 +33,7 @@ export default function MatchesIndex({
     const chosen = matches.find((match) => match.id === selected?.id);
     const onPitch = matches.find((match) => match.status === 'on_pitch');
     const finished = matches.filter((match) => match.status === 'finished');
+    const correcting = matches.find((match) => match.correcting);
     const title = chosen
         ? `${chosen.number}. utakmica, ${chosen.label}`
         : 'Utakmice';
@@ -112,29 +113,51 @@ export default function MatchesIndex({
                     </section>
                 )}
 
-                {!chosen && finished.length === matches.length && (
+                {!chosen && correcting && (
                     <div className="shrink-0 rounded-2xl bg-white px-4 py-4">
                         <p className="text-lg font-semibold">
-                            {matches.length === 0
-                                ? 'Utakmice će biti ovdje kad se izvuče žrijeb.'
-                                : 'Sve izvučene utakmice su završene.'}
+                            Ispravka nije završena: {correcting.home} –{' '}
+                            {correcting.away}
                         </p>
-                        {canEnterData && (
-                            <Link
-                                href={
-                                    finalDrawn
-                                        ? submission(tournament.id)
-                                        : draw(tournament.id)
-                                }
-                                className="mt-3 flex h-12 items-center justify-center rounded-full bg-league px-5 font-bold text-coal outline-none focus-visible:ring-2 focus-visible:ring-coal"
-                            >
-                                {finalDrawn
-                                    ? 'Upiši podatke i pošalji karton'
-                                    : 'Idi na žrijeb'}
-                            </Link>
-                        )}
+                        <Link
+                            href={show({
+                                tournament: tournament.id,
+                                match: correcting.id,
+                            })}
+                            className="mt-3 flex h-12 items-center justify-center rounded-full bg-league px-5 font-bold text-coal outline-none focus-visible:ring-2 focus-visible:ring-coal"
+                        >
+                            {canEnterData
+                                ? 'Nastavi ispravku'
+                                : 'Otvori utakmicu'}
+                        </Link>
                     </div>
                 )}
+
+                {!chosen &&
+                    !correcting &&
+                    finished.length === matches.length && (
+                        <div className="shrink-0 rounded-2xl bg-white px-4 py-4">
+                            <p className="text-lg font-semibold">
+                                {matches.length === 0
+                                    ? 'Utakmice će biti ovdje kad se izvuče žrijeb.'
+                                    : 'Sve izvučene utakmice su završene.'}
+                            </p>
+                            {canEnterData && (
+                                <Link
+                                    href={
+                                        finalDrawn
+                                            ? submission(tournament.id)
+                                            : draw(tournament.id)
+                                    }
+                                    className="mt-3 flex h-12 items-center justify-center rounded-full bg-league px-5 font-bold text-coal outline-none focus-visible:ring-2 focus-visible:ring-coal"
+                                >
+                                    {finalDrawn
+                                        ? 'Upiši podatke i pošalji karton'
+                                        : 'Idi na žrijeb'}
+                                </Link>
+                            )}
+                        </div>
+                    )}
 
                 {!chosen && (
                     <div className={cn(cardClass, 'pt-1.5')}>

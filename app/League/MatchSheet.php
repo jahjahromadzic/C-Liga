@@ -15,7 +15,7 @@ use App\Models\User;
  * Goals and cards of one match, entered one by one (zapisnik) — docs/LEAGUE_RULES.md, section 11.
  *
  * - The score is the number of goals entered, so the result and the scorers always agree.
- * - Every entry gets the next number in the match; undo() removes the highest one.
+ * - Every entry gets the next number in the match; undo() removes the highest one, remove() any.
  * - $seen is the last number the delegate's screen showed. When it does not match, the entry was
  *   already saved (weak signal, pressed twice) or somebody else entered something: nothing is
  *   added and the screen shows the current state.
@@ -47,6 +47,7 @@ final class MatchSheet
         $tournament = $match->tournament()->firstOrFail();
         $other = $tournament->matches()
             ->where('status', MatchStatus::InProgress)
+            ->whereNull('winner_entry_id') // not one that is only being corrected
             ->whereKeyNot($match->id)
             ->first();
 
@@ -125,11 +126,25 @@ final class MatchSheet
                 throw new MatchException('Nema šta da se poništi.');
             }
 
-            $last->delete();
+            $this->delete($match, $last);
+        });
+    }
 
-            if ($last instanceof Card) {
-                (new Discipline($match))->updateFine($last->player_id, $last->team_id, $this->user);
+    /** Takes out one goal or card, e.g. a goal written to the wrong player. */
+    public function remove(string $kind, int $id): void
+    {
+        $this->locked($this->match, function (GameMatch $match) use ($kind, $id): void {
+            $this->ensureOpen($match);
+
+            $entry = $kind === 'card'
+                ? $match->cards()->whereKey($id)->first()
+                : $match->goals()->whereKey($id)->first();
+
+            if ($entry === null) {
+                throw new MatchException('Ovaj upis je već uklonjen.');
             }
+
+            $this->delete($match, $entry);
         });
     }
 
@@ -178,6 +193,27 @@ final class MatchSheet
         }
 
         return $goal->entry_no > $card->entry_no ? $goal : $card;
+    }
+
+    /** @return list<Goal|Card> everything entered, latest first */
+    public static function entries(GameMatch $match): array
+    {
+        $entries = [
+            ...$match->goals()->with(['player', 'team'])->get()->all(),
+            ...$match->cards()->with(['player', 'team'])->get()->all(),
+        ];
+        usort($entries, fn (Goal|Card $a, Goal|Card $b): int => $b->entry_no <=> $a->entry_no);
+
+        return $entries;
+    }
+
+    private function delete(GameMatch $match, Goal|Card $entry): void
+    {
+        $entry->delete();
+
+        if ($entry instanceof Card) {
+            (new Discipline($match))->updateFine($entry->player_id, $entry->team_id, $this->user);
+        }
     }
 
     /** Checks the entry and puts a match that has not started on the pitch. */

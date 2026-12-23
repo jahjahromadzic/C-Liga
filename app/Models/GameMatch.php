@@ -44,6 +44,15 @@ class GameMatch extends Model
         ];
     }
 
+    /**
+     * Finished, then opened again to fix a detail after the tournament went on with its result.
+     * It keeps the winner meanwhile, and guests still see the old result.
+     */
+    public function isBeingCorrected(): bool
+    {
+        return $this->status === MatchStatus::InProgress && $this->winner_entry_id !== null;
+    }
+
     /** @return BelongsTo<Tournament, $this> */
     public function tournament(): BelongsTo
     {

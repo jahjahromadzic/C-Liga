@@ -163,6 +163,8 @@ export type MatchRow = {
     fouls: [number | null, number | null];
     winner: 'home' | 'away' | null;
     forfeit: boolean;
+    /** Finished, but opened again to fix goals or cards. Its score is the one being entered. */
+    correcting: boolean;
 };
 
 export type SheetPlayer = {
@@ -192,8 +194,8 @@ export type SheetSide = {
 export type MatchSheet = {
     id: number;
     open: boolean;
-    /** false: the next round is drawn from this result, only the admin can correct it. */
-    canReopen: boolean;
+    /** A finished match is being corrected: what has to stay as it is. */
+    correction: string | null;
     /** Why the match cannot start yet. */
     problem: string | null;
     /** Unpaid fines to settle before somebody here may play. */
@@ -213,6 +215,16 @@ export type MatchSheet = {
     /** Number of the last entry on this screen; the server refuses an entry that arrives twice. */
     seen: number;
     last: string | null;
+    /** Everything entered, latest first. */
+    entries: SheetEntry[];
+};
+
+export type SheetEntry = {
+    kind: 'goal' | 'card';
+    id: number;
+    /** "Gol, Alić" */
+    text: string;
+    team: string;
 };
 
 /** A player (detail: his team) or a team that can get an award. */

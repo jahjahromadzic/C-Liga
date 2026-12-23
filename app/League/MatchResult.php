@@ -25,7 +25,8 @@ use App\Models\User;
  * - forfeit(): par-forfe 3:0 for the team that was ready (čl. 20.6); not for scorers. When that
  *   team already leads by more, its result stays and counts as played (čl. 7.11).
  * - noShow(): the same, plus the penalties when the team never came to the tournament.
- * - reopen(): fix a result, as long as nothing was drawn from it yet.
+ * - reopen(): fix a result. When the tournament already went on with it, goals, scorers and cards
+ *   can still be fixed, but the winner (in a group: the teams that went through) must stay.
  */
 final class MatchResult
 {
@@ -73,14 +74,13 @@ final class MatchResult
 
             $homeWins = $draw ? $homePenalties > $awayPenalties : $homeGoals > $awayGoals;
 
-            $match->update([
+            $this->record($match, [
                 'home_score' => $homeGoals,
                 'away_score' => $awayGoals,
                 'home_penalties' => $draw ? $homePenalties : null,
                 'away_penalties' => $draw ? $awayPenalties : null,
                 'result_type' => MatchResultType::Played,
                 'winner_entry_id' => $homeWins ? $match->home_entry_id : $match->away_entry_id,
-                'status' => MatchStatus::Finished,
             ]);
         });
     }
@@ -110,14 +110,13 @@ final class MatchResult
             $lead = $winnerEntryId === $match->home_entry_id ? $home - $away : $away - $home;
 
             if ($lead > self::FORFEIT_GOALS) {
-                $match->update([
+                $this->record($match, [
                     'home_score' => $home,
                     'away_score' => $away,
                     'home_penalties' => null,
                     'away_penalties' => null,
                     'result_type' => MatchResultType::Played,
                     'winner_entry_id' => $winnerEntryId,
-                    'status' => MatchStatus::Finished,
                 ]);
 
                 return;
@@ -189,15 +188,33 @@ final class MatchResult
             && ! $this->wasPresent($match, $entry);
     }
 
-    /** The next round is already drawn from this result, so only the admin can correct it. */
-    public function isUsedLater(GameMatch $match): bool
+    /** The tournament went on with this result: the next round is drawn, or the loser entered again. */
+    private function isUsedLater(GameMatch $match): bool
     {
-        $knockout = $match->tournament()->firstOrFail()->matches()
+        $tournament = $match->tournament()->firstOrFail();
+        $knockout = $tournament->matches()
             ->whereIn('stage', [MatchStage::Knockout, MatchStage::ThirdPlace, MatchStage::Final]);
 
-        return $match->stage === MatchStage::Group
-            ? $knockout->exists()
-            : $knockout->where('round', '>', $match->round)->exists();
+        if ($match->stage === MatchStage::Group) {
+            return $knockout->exists();
+        }
+
+        return $knockout->where('round', '>', $match->round)->exists()
+            || $tournament->registrations()->whereIn('reentry_of_id', [$match->home_entry_id, $match->away_entry_id])->exists();
+    }
+
+    /** What has to stay as it is, in words for the delegate; null when this is not a correction. */
+    public function correctionRule(GameMatch $match): ?string
+    {
+        if (! $match->isBeingCorrected()) {
+            return null;
+        }
+
+        return 'Ispravljaš završenu utakmicu.'.match (true) {
+            ! $this->isUsedLater($match) => '',
+            $match->group_id !== null => ' Iz grupe moraju proći iste ekipe.',
+            default => ' Pobjednik ostaje '.($match->winner_entry_id === $match->home_entry_id ? $match->homeEntry : $match->awayEntry)?->displayName().'.',
+        };
     }
 
     public function reopen(GameMatch $match): void
@@ -207,15 +224,17 @@ final class MatchResult
                 throw new MatchException('Ispraviti se može samo završena utakmica.');
             }
 
-            if ($this->isUsedLater($match)) {
-                throw new MatchException('Sljedeći krug je već izvučen iz ovog rezultata. Ispravku može napraviti samo admin.');
-            }
-
             $this->cancelNoShow($match);
 
-            // A decision about tied teams was made from the old result.
+            // GameMatch::isBeingCorrected(): the winner stays.
+            if ($this->isUsedLater($match)) {
+                $match->update(['status' => MatchStatus::InProgress]);
+
+                return;
+            }
+
             if ($match->group_id !== null) {
-                TournamentTeam::query()->where('group_id', $match->group_id)->update(['group_position' => null]);
+                $this->forgetGroupOrder($match);
             }
 
             $match->update([
@@ -230,15 +249,53 @@ final class MatchResult
     {
         $homeWins = $winnerEntryId === $match->home_entry_id;
 
-        $match->update([
+        $this->record($match, [
             'home_score' => $homeWins ? self::FORFEIT_GOALS : 0,
             'away_score' => $homeWins ? 0 : self::FORFEIT_GOALS,
             'home_penalties' => null,
             'away_penalties' => null,
             'result_type' => MatchResultType::Forfeit,
             'winner_entry_id' => $winnerEntryId,
-            'status' => MatchStatus::Finished,
         ]);
+    }
+
+    /**
+     * Saves the result, unless it would change something the tournament already went on with.
+     *
+     * @param  array<string, mixed>  $result
+     */
+    private function record(GameMatch $match, array $result): void
+    {
+        $before = $match->winner_entry_id;
+        $match->update([...$result, 'status' => MatchStatus::Finished]);
+
+        if ($before === null) {
+            return; // not a correction, nothing depends on it yet
+        }
+
+        $usedLater = $this->isUsedLater($match);
+
+        if ($match->group_id !== null) {
+            if ($usedLater) {
+                (new GroupStage($match->tournament()->firstOrFail()))->correct();
+            } else {
+                $this->forgetGroupOrder($match);
+            }
+
+            return;
+        }
+
+        if ($usedLater && $match->winner_entry_id !== $before) {
+            $winner = TournamentTeam::query()->with('team')->whereKey($before)->firstOrFail();
+
+            throw new MatchException("Pobjednik mora ostati {$winner->displayName()}, jer je turnir nastavljen s tim rezultatom.");
+        }
+    }
+
+    /** A decision about tied teams was made from the old result. */
+    private function forgetGroupOrder(GameMatch $match): void
+    {
+        TournamentTeam::query()->where('group_id', $match->group_id)->update(['group_position' => null]);
     }
 
     /**
@@ -271,7 +328,7 @@ final class MatchResult
         }
 
         if ($charge->status !== ChargeStatus::Unpaid) {
-            throw new MatchException('Kazna za nedolazak je već plaćena. Ispravku može napraviti samo admin.');
+            throw new MatchException('Kazna za nedolazak je već plaćena. Prvo u dijelu Uplate označi da nije plaćena.');
         }
 
         TournamentTeam::query()

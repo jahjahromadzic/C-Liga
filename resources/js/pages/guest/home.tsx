@@ -19,6 +19,7 @@ import { count, ORDER_REGISTERED, playsIn, teamNews } from '@/lib/guest';
 import { cn } from '@/lib/utils';
 import { login } from '@/routes';
 import { scorers as scorersPage, table as tablePage } from '@/routes/league';
+import { show as showPlayer } from '@/routes/players';
 import { index, show } from '@/routes/tournaments';
 import type {
     Scorer,
@@ -381,25 +382,30 @@ function Results({ results }: { results: SearchResults | null }) {
                             {players.map((player) => (
                                 <li
                                     key={player.id}
-                                    className="flex min-h-14 items-center gap-3 border-t border-rule px-4 py-1.5"
+                                    className="border-t border-rule"
                                 >
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block leading-5 font-bold">
-                                            {player.name}
+                                    <Link
+                                        href={showPlayer(player.id)}
+                                        className="flex min-h-14 items-center gap-3 px-4 py-1.5 -outline-offset-2 outline-coal hover:bg-fog focus-visible:outline-2"
+                                    >
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block leading-5 font-bold">
+                                                {player.name}
+                                            </span>
+                                            <span className="block text-sm text-dim">
+                                                {player.team &&
+                                                    `Zadnje igrao za ${player.team}`}
+                                            </span>
                                         </span>
-                                        <span className="block text-sm text-dim">
-                                            {player.team &&
-                                                `Zadnje igrao za ${player.team}`}
+                                        <span className="text-sm font-semibold">
+                                            {count(
+                                                player.goals,
+                                                'gol',
+                                                'gola',
+                                                'golova',
+                                            )}
                                         </span>
-                                    </span>
-                                    <span className="text-sm font-semibold">
-                                        {count(
-                                            player.goals,
-                                            'gol',
-                                            'gola',
-                                            'golova',
-                                        )}
-                                    </span>
+                                    </Link>
                                 </li>
                             ))}
                         </ul>

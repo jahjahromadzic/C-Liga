@@ -18,6 +18,8 @@ type Props = {
     limits: { max: number; fee: number };
     teamMatches: string[];
     playerMatches: PlayerMatch[];
+    /** Players with the name of the new player that was just typed. */
+    sameName: PlayerMatch[];
 };
 
 /** Phone: the list, or the players of the chosen team. Laptop: both side by side. */
@@ -30,6 +32,7 @@ export default function TeamsIndex({
     limits,
     teamMatches,
     playerMatches,
+    sameName,
 }: Props) {
     const teamsEditable = canEnterData && !drawn;
 
@@ -82,6 +85,7 @@ export default function TeamsIndex({
                             roster={selected}
                             limits={limits}
                             matches={playerMatches}
+                            sameName={sameName}
                             canEdit={canEnterData}
                             canRemoveTeam={teamsEditable}
                         />

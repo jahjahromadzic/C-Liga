@@ -135,6 +135,32 @@ class TeamsAndPlayersTest extends TestCase
         $this->assertSame([$this->entries['A']->id], TournamentPlayer::pluck('tournament_team_id')->all());
     }
 
+    public function test_the_delegate_decides_whether_a_player_with_the_same_name_is_the_same_person(): void
+    {
+        $this->entry('A');
+        $known = Player::create(['first_name' => 'Amar', 'last_name' => 'Begić']);
+        TournamentPlayer::create(['tournament_team_id' => $this->entries['A']->id, 'player_id' => $known->id]);
+
+        $this->newTournament('2027-07-01');
+        $this->entry('B');
+        $page = route('delegate.teams.show', $this->params('B'));
+        $new = ['first_name' => 'begic', 'last_name' => 'AMAR'];
+
+        // Nothing is saved yet: he sees who already has this name and for whom he played.
+        $this->from($page)->post(route('delegate.players.store', $this->params('B')), $new)
+            ->assertRedirect($page)
+            ->assertSessionHasErrors('same_name');
+        $this->assertSame(1, Player::count());
+        $this->get($page)->assertInertia(fn (AssertableInertia $inertia) => $inertia
+            ->where('sameName', [['id' => $known->id, 'name' => 'Begić Amar', 'teams' => ['A'], 'takenBy' => null]]));
+        $this->get($page)->assertInertia(fn (AssertableInertia $inertia) => $inertia->has('sameName', 0));
+
+        // Another person with the same name.
+        $this->post(route('delegate.players.store', $this->params('B')), ['first_name' => 'Amar', 'last_name' => 'Begić', 'another_person' => true])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(2, Player::count());
+    }
+
     public function test_shirt_numbers_are_unique_in_a_team(): void
     {
         $this->entry('A');

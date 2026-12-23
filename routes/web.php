@@ -11,6 +11,7 @@ use App\Http\Controllers\Delegate\TeamController;
 use App\Http\Controllers\Delegate\TournamentController;
 use App\Http\Controllers\Guest\HomeController;
 use App\Http\Controllers\Guest\LeagueController;
+use App\Http\Controllers\Guest\PlayerController as GuestPlayerController;
 use App\Http\Controllers\Guest\TournamentController as GuestTournamentController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +22,7 @@ Route::get('turniri/{tournament}', [GuestTournamentController::class, 'show'])->
 Route::get('tabela', [LeagueController::class, 'table'])->name('league.table');
 Route::get('strijelci', [LeagueController::class, 'scorers'])->name('league.scorers');
 Route::get('ekipe', [LeagueController::class, 'teams'])->name('league.teams');
+Route::get('igraci/{player}', [GuestPlayerController::class, 'show'])->name('players.show');
 
 // Old address of the admin login; everyone signs in at /login.
 Route::redirect('admin/login', '/login');

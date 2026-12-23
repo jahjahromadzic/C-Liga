@@ -44,8 +44,10 @@ export type Roster = {
 export type PlayerMatch = {
     id: number;
     name: string;
-    lastTeam: string | null;
-    taken: boolean;
+    /** Teams he played for, the last one first: two players may have the same name. */
+    teams: string[];
+    /** His team at this tournament: he cannot be added to another one. */
+    takenBy: string | null;
 };
 
 export type DrawTeam = { id: number; name: string; hadBye: boolean };

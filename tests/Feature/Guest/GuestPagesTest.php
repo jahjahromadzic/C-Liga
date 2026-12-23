@@ -157,7 +157,7 @@ class GuestPagesTest extends TestCase
             ->where('rows.0.finals', true));
         $this->get(route('league.scorers'))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('rows.0.name', 'Amar Šarić')
-            ->missing('rows.0.team'));
+            ->where('rows.0.team', null));
         $this->get(route('league.teams'))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('rows.1.name', 'Tržac')
             ->where('rows.1.rank', 1));
@@ -201,6 +201,54 @@ class GuestPagesTest extends TestCase
             ->where('season', 2028)
             ->where('league.season', 2027)
             ->has('league.table', 2));
+    }
+
+    public function test_the_profile_of_a_player_has_his_goals_by_team(): void
+    {
+        $this->tournament();
+        $this->entry('Tržac');
+        $this->entry('Gata');
+        $player = $this->scorer('Tržac', $this->win('Tržac', 'Gata', 1, MatchStage::Final), goals: 2);
+        $this->approve();
+
+        // The next tournament for another team; his goal in a match that is still played is hidden.
+        $this->tournament(status: TournamentStatus::InProgress);
+        foreach (['Tržac', 'Gata', 'Pivnice', 'Rujnica'] as $name) {
+            $this->entry($name);
+        }
+        $this->scorer('Gata', $this->win('Gata', 'Tržac', 1));
+        $match = $this->win('Pivnice', 'Gata', 2);
+        $match->update(['status' => MatchStatus::InProgress, 'winner_entry_id' => null]);
+        $this->scorer('Gata', $match);
+
+        $this->get(route('players.show', $player))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('guest/players/show', false)
+            ->where('player.name', 'Amar Šarić')
+            ->where('rank', 1)
+            ->where('totals', ['goals' => 3, 'tournaments' => 2])
+            ->where('teams.0', ['name' => 'Tržac', 'goals' => 2, 'tournaments' => 1])
+            ->where('teams.1.goals', 1)
+            ->has('tournaments', 2));
+    }
+
+    public function test_scorers_with_the_same_name_are_told_apart_by_the_team(): void
+    {
+        $this->tournament();
+        $this->entry('Tržac');
+        $this->entry('Gata');
+        $match = $this->win('Tržac', 'Gata', 1, MatchStage::Final);
+        foreach (['Tržac' => 2, 'Gata' => 1] as $team => $goals) {
+            $player = Player::create(['first_name' => 'Amar', 'last_name' => 'Begić']);
+            TournamentPlayer::create(['tournament_team_id' => $this->entries[$team]->id, 'player_id' => $player->id]);
+            foreach (range(1, $goals) as $goal) {
+                Goal::create(['match_id' => $match->id, 'player_id' => $player->id, 'team_id' => $this->entries[$team]->team_id, 'entry_no' => (int) $match->goals()->max('entry_no') + 1]);
+            }
+        }
+        $this->approve();
+
+        $this->get(route('league.scorers'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('rows.0.team', 'Tržac')
+            ->where('rows.1.team', 'Gata'));
     }
 
     public function test_an_unknown_season_does_not_exist(): void

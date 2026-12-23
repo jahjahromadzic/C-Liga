@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { useMyTeams } from '@/hooks/use-my-team';
 import type { MyTeam } from '@/hooks/use-my-team';
 import { cn } from '@/lib/utils';
+import { show as showPlayer } from '@/routes/players';
 import { show } from '@/routes/tournaments';
 import type { Scorer, TournamentSummary } from '@/types/guest';
 
@@ -283,26 +284,28 @@ export function ScorerRows({ scorers }: { scorers: Scorer[] }) {
     return (
         <ol>
             {scorers.map((scorer) => (
-                <li
-                    key={scorer.id}
-                    className="flex min-h-12 items-center gap-3 border-t border-rule px-4 py-1.5"
-                >
-                    <span className="w-7 text-[0.9375rem] font-semibold text-dim tabular-nums">
-                        {scorer.rank}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                        <span className="block leading-5 font-bold">
-                            {scorer.name}
+                <li key={scorer.id} className="border-t border-rule">
+                    <Link
+                        href={showPlayer(scorer.id)}
+                        className="flex min-h-12 items-center gap-3 px-4 py-1.5 -outline-offset-2 outline-coal hover:bg-fog focus-visible:outline-2"
+                    >
+                        <span className="w-7 text-[0.9375rem] font-semibold text-dim tabular-nums">
+                            {scorer.rank}
                         </span>
-                        {scorer.team && (
-                            <span className="block text-sm leading-5 text-dim">
-                                {scorer.team}
+                        <span className="min-w-0 flex-1">
+                            <span className="block leading-5 font-bold">
+                                {scorer.name}
                             </span>
-                        )}
-                    </span>
-                    <span className="text-lg font-extrabold tabular-nums">
-                        {scorer.goals}
-                    </span>
+                            {scorer.team && (
+                                <span className="block text-sm leading-5 text-dim">
+                                    {scorer.team}
+                                </span>
+                            )}
+                        </span>
+                        <span className="text-lg font-extrabold tabular-nums">
+                            {scorer.goals}
+                        </span>
+                    </Link>
                 </li>
             ))}
         </ol>

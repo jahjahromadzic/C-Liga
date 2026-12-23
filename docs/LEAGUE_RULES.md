@@ -319,6 +319,9 @@ Code: `app/League/TeamRegistration.php`, `Roster.php`.
 - Players: at most 13, from the 11th on a fee of 50 KM each is recorded automatically (season
   rules). When a player is removed, the fee moves with the list; a paid fee stays on record.
 - One team per player per tournament. A player with a goal or a card cannot be removed.
+- Two people may have the same name (`app/League/KnownPlayers.php`). When the delegate types a new
+  player whose name somebody already has, he sees the teams that player played for and a link to
+  his profile, and says whether it is him or another person. No birth dates or ID numbers.
 - "Preuzmi spisak s prošlog turnira" copies the team's list from its latest other tournament.
 - New teams and players count straight away; the admin does not confirm them (he was not there and
   cannot know).

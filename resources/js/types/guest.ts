@@ -50,8 +50,8 @@ export type Scorer = {
     id: number;
     rank: number;
     name: string;
-    /** Only at one tournament: in a season a player may score for several teams. */
-    team?: string;
+    /** At one tournament; in a season only for players with the same name. */
+    team?: string | null;
     goals: number;
 };
 

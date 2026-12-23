@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import { ScrollArea } from '@/components/delegate/screen';
 import { copy, destroy, store, update } from '@/routes/delegate/players';
 import { destroy as removeTeam } from '@/routes/delegate/teams';
+import { show as showPlayer } from '@/routes/players';
 import type { PlayerMatch, Roster, RosterPlayer } from '@/types/delegate';
 
 type Props = {
@@ -12,6 +13,7 @@ type Props = {
     roster: Roster;
     limits: { max: number; fee: number };
     matches: PlayerMatch[];
+    sameName: PlayerMatch[];
     canEdit: boolean;
     canRemoveTeam: boolean;
 };
@@ -21,6 +23,7 @@ export function RosterPanel({
     roster,
     limits,
     matches,
+    sameName,
     canEdit,
     canRemoveTeam,
 }: Props) {
@@ -47,7 +50,12 @@ export function RosterPanel({
             )}
 
             {canEdit && !full && (
-                <AddPlayer key={roster.id} team={team} matches={matches} />
+                <AddPlayer
+                    key={roster.id}
+                    team={team}
+                    matches={matches}
+                    sameName={sameName}
+                />
             )}
 
             {canEdit && full && (
@@ -162,9 +170,11 @@ function PlayerRow({
 function AddPlayer({
     team,
     matches,
+    sameName,
 }: {
     team: TeamParams;
     matches: PlayerMatch[];
+    sameName: PlayerMatch[];
 }) {
     const [query, setQuery] = useState('');
     const [isNew, setIsNew] = useState(false);
@@ -217,22 +227,11 @@ function AddPlayer({
             {query.trim().length > 1 && !isNew && (
                 <div className="mt-2 max-h-[45svh] scroll-slim overflow-y-auto rounded-lg border border-line">
                     {matches.map((player) => (
-                        <button
+                        <KnownPlayer
                             key={player.id}
-                            type="button"
-                            disabled={player.taken}
-                            onClick={() => add(player.id)}
-                            className="flex min-h-13 w-full cursor-pointer items-center justify-between gap-4 border-b border-line px-3.5 text-left outline-none hover:bg-league-mist focus-visible:bg-league-mist disabled:cursor-default disabled:bg-white disabled:text-ink-soft"
-                        >
-                            <span className="text-lg font-semibold">
-                                {player.name}
-                            </span>
-                            <span className="text-sm text-ink-soft">
-                                {player.taken
-                                    ? `Već igra: ${player.lastTeam ?? ''}`
-                                    : player.lastTeam}
-                            </span>
-                        </button>
+                            player={player}
+                            onPick={() => add(player.id)}
+                        />
                     ))}
                     <button
                         type="button"
@@ -249,6 +248,8 @@ function AddPlayer({
                     team={team}
                     lastName={words[0] ?? ''}
                     firstName={words.slice(1).join(' ')}
+                    sameName={sameName}
+                    onPick={add}
                     onDone={done}
                     onCancel={() => setIsNew(false)}
                 />
@@ -257,16 +258,66 @@ function AddPlayer({
     );
 }
 
+/** A player from the league's register, with the teams he played for and a link to his profile. */
+function KnownPlayer({
+    player,
+    onPick,
+}: {
+    player: PlayerMatch;
+    onPick: () => void;
+}) {
+    return (
+        <div className="flex items-stretch border-b border-line">
+            <button
+                type="button"
+                disabled={player.takenBy !== null}
+                onClick={onPick}
+                className="min-h-14 min-w-0 flex-1 cursor-pointer px-3.5 py-1.5 text-left outline-none hover:bg-league-mist focus-visible:bg-league-mist disabled:cursor-default disabled:bg-white disabled:text-ink-soft"
+            >
+                <span className="block text-lg leading-6 font-semibold">
+                    {player.name}
+                </span>
+                <span className="block text-sm leading-5 text-ink-soft">
+                    {player.takenBy !== null
+                        ? `Već je na spisku ekipe ${player.takenBy}`
+                        : player.teams.length > 0
+                          ? `Igrao za: ${teamList(player.teams)}`
+                          : 'Još nije igrao ni za jednu ekipu'}
+                </span>
+            </button>
+            <a
+                href={showPlayer.url(player.id)}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`Profil: ${player.name}`}
+                className="flex shrink-0 items-center px-3.5 font-semibold text-navy underline -outline-offset-2 outline-navy focus-visible:outline-2"
+            >
+                Profil
+            </a>
+        </div>
+    );
+}
+
+const teamList = (teams: string[]): string =>
+    teams.length > 3
+        ? `${teams.slice(0, 3).join(', ')} i još ${teams.length - 3}`
+        : teams.join(', ');
+
 function NewPlayer({
     team,
     lastName,
     firstName,
+    sameName,
+    onPick,
     onDone,
     onCancel,
 }: {
     team: TeamParams;
     lastName: string;
     firstName: string;
+    sameName: PlayerMatch[];
+    /** It is a player who is already in the register. */
+    onPick: (playerId: number) => void;
     onDone: () => void;
     onCancel: () => void;
 }) {
@@ -279,6 +330,56 @@ function NewPlayer({
             onSuccess: onDone,
         });
     };
+
+    // The name was not saved: somebody already has it, so the delegate says who this is.
+    const { same_name: nameExists } = form.errors as { same_name?: string };
+
+    if (nameExists && sameName.length > 0) {
+        return (
+            <div className="mt-3 rounded-lg border-2 border-navy">
+                <div className="px-3.5 pt-3 pb-2">
+                    <p className="text-lg font-bold">
+                        {form.data.last_name} {form.data.first_name} već
+                        postoji. Je li to on?
+                    </p>
+                    <p className="text-ink-soft">
+                        Pogledaj za koga je igrao, ili otvori profil.
+                    </p>
+                </div>
+                <div className="max-h-[35svh] scroll-slim overflow-y-auto border-t border-line">
+                    {sameName.map((player) => (
+                        <KnownPlayer
+                            key={player.id}
+                            player={player}
+                            onPick={() => onPick(player.id)}
+                        />
+                    ))}
+                </div>
+                <div className="flex flex-wrap gap-2 p-3">
+                    <button
+                        type="button"
+                        onClick={() =>
+                            router.post(
+                                store(team),
+                                { ...form.data, another_person: true },
+                                { preserveScroll: true, onSuccess: onDone },
+                            )
+                        }
+                        className="h-12 flex-1 cursor-pointer rounded-lg bg-navy px-4 font-semibold whitespace-nowrap text-white outline-none focus-visible:ring-2 focus-visible:ring-league"
+                    >
+                        Ne, ovo je drugi igrač
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onCancel}
+                        className="h-12 cursor-pointer rounded-lg px-4 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                    >
+                        Odustani
+                    </button>
+                </div>
+            </div>
+        );
+    }
 
     const fields = [
         { name: 'last_name', label: 'Prezime' },

@@ -23,7 +23,7 @@ use Illuminate\Support\Str;
  * @phpstan-import-type Summary from TournamentPage
  *
  * @phpstan-type TableRow array{teamId: int, rank: int, name: string, tournaments: int, points: int, finals: bool}
- * @phpstan-type ScorerRow array{id: int, rank: int, name: string, goals: int}
+ * @phpstan-type ScorerRow array{id: int, rank: int, name: string, team: string|null, goals: int}
  * @phpstan-type TeamRow array{id: int, name: string, place: string|null, rank: int|null, points: int}
  * @phpstan-type TournamentRow array{id: int, name: string, location: string, dates: string, status: string, teams: int, winner: string|null}
  */
@@ -104,14 +104,25 @@ final class SeasonPage
         });
     }
 
-    /** @return list<ScorerRow> without a team: a player may score for several teams in one season */
+    /**
+     * Without a team, because a player may score for several in one season. Only players with the
+     * same name get the last one, to tell them apart.
+     *
+     * @return list<ScorerRow>
+     */
     public function scorers(): array
     {
         return Cache::remember($this->cacheKey('scorers'), now()->addMinutes(self::CACHE_MINUTES), function (): array {
-            return array_values((new TopScorers($this->season))->rows()->map(fn (TopScorerRow $row): array => [
+            $scorers = (new TopScorers($this->season))->rows();
+            $names = $scorers->countBy(fn (TopScorerRow $row): string => $row->player->full_name);
+            $shared = $scorers->filter(fn (TopScorerRow $row): bool => $names->get($row->player->full_name) > 1);
+            $teams = $this->teamsOfPlayers($shared->map(fn (TopScorerRow $row): int => $row->player->id)->all());
+
+            return array_values($scorers->map(fn (TopScorerRow $row): array => [
                 'id' => $row->player->id,
                 'rank' => $row->rank,
                 'name' => $row->player->full_name,
+                'team' => $teams[$row->player->id] ?? null,
                 'goals' => $row->goals,
             ])->all());
         });

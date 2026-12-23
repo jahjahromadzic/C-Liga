@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Delegate;
 
 use App\Enums\RegistrationStatus;
 use App\Http\Controllers\Controller;
+use App\League\KnownPlayers;
 use App\League\Roster;
 use App\League\TeamRegistration;
 use App\Models\Player;
@@ -14,6 +15,7 @@ use App\Models\TournamentPlayer;
 use App\Models\TournamentTeam;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -24,6 +26,8 @@ use Inertia\Response;
 /**
  * Teams of one tournament and (show) the players of the chosen team.
  * One page for both: side by side on a laptop, one after the other on a phone.
+ *
+ * @phpstan-type KnownPlayer array{id: int, name: string, teams: list<string>, takenBy: string|null}
  */
 class TeamController extends Controller
 {
@@ -74,6 +78,8 @@ class TeamController extends Controller
             'limits' => $this->limits($season),
             'teamMatches' => fn (): array => $selected === null ? $this->findTeams($tournament, $search) : [],
             'playerMatches' => fn (): array => $selected === null ? [] : $this->findPlayers($tournament, $search),
+            // After a new player was typed whose name somebody already has.
+            'sameName' => $this->players($tournament, Player::query()->whereKey((array) $request->session()->get('same_name', []))->orderBy('id')->get()),
         ]);
     }
 
@@ -142,14 +148,14 @@ class TeamController extends Controller
         return array_values($names->all());
     }
 
-    /** @return list<array{id: int, name: string, lastTeam: string|null, taken: bool}> */
+    /** @return list<KnownPlayer> */
     private function findPlayers(Tournament $tournament, string $search): array
     {
         if (Str::length($search) < 2) {
             return [];
         }
 
-        $query = Player::query()->with('rosterEntries.registration.team');
+        $query = Player::query();
 
         // Every typed word must start the first or the last name, in any order.
         foreach (explode(' ', $search) as $word) {
@@ -157,19 +163,21 @@ class TeamController extends Controller
             $query->where(fn ($q) => $q->whereLike('last_name', $like)->orWhereLike('first_name', $like));
         }
 
-        $players = $query->orderBy('last_name')->orderBy('first_name')->limit(self::MAX_MATCHES)->get()
-            ->map(function (Player $player) use ($tournament): array {
-                $last = $player->rosterEntries->sortByDesc('id')->first();
+        return $this->players($tournament, $query->orderBy('last_name')->orderBy('first_name')->limit(self::MAX_MATCHES)->get());
+    }
 
-                return [
-                    'id' => $player->id,
-                    'name' => $this->listName($player),
-                    'lastTeam' => $last?->registration?->team?->name,
-                    'taken' => $player->rosterEntries->contains('tournament_id', $tournament->id),
-                ];
-            });
+    /**
+     * @param  Collection<int, Player>  $players
+     * @return list<KnownPlayer>
+     */
+    private function players(Tournament $tournament, Collection $players): array
+    {
+        $known = [];
+        foreach ($players->load('rosterEntries.registration.team') as $player) {
+            $known[] = KnownPlayers::describe($player, $tournament);
+        }
 
-        return array_values($players->all());
+        return $known;
     }
 
     /** "Begić Amar": last name first, as on the league's lists. */

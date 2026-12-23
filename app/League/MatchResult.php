@@ -21,7 +21,9 @@ use App\Models\User;
  * - start(): the match is on the pitch (guests see "Na terenu", no score).
  * - finish(): final score. A draw always goes to 6 m penalties (čl. 4.13), so the penalties
  *   are required and decide the winner; in a group they only matter for the order.
- * - forfeit(): par-forfe 3:0 for the team that was ready (čl. 20.6); not for scorers.
+ * - setFouls(): team fouls, only for the statistics; never required.
+ * - forfeit(): par-forfe 3:0 for the team that was ready (čl. 20.6); not for scorers. When that
+ *   team already leads by more, its result stays and counts as played (čl. 7.11).
  * - noShow(): the same, plus the penalties when the team never came to the tournament.
  * - reopen(): fix a result, as long as nothing was drawn from it yet.
  */
@@ -83,6 +85,18 @@ final class MatchResult
         });
     }
 
+    /** Team fouls of the whole match (čl. 18), for the Karton turnira. May be entered or fixed later. */
+    public function setFouls(GameMatch $match, ?int $home, ?int $away): void
+    {
+        $this->locked($match, function (GameMatch $match) use ($home, $away): void {
+            if ($match->status !== MatchStatus::Finished || $match->isBye() || $match->isForfeit()) {
+                throw new MatchException('Prekršaji se upisuju samo za odigranu utakmicu.');
+            }
+
+            $match->update(['home_fouls' => $home, 'away_fouls' => $away]);
+        });
+    }
+
     public function forfeit(GameMatch $match, int $winnerEntryId): void
     {
         $this->locked($match, function (GameMatch $match) use ($winnerEntryId): void {
@@ -90,6 +104,23 @@ final class MatchResult
 
             if (! in_array($winnerEntryId, [$match->home_entry_id, $match->away_entry_id], true)) {
                 throw new MatchException('Pobjednik mora biti jedna od ekipa iz ove utakmice.');
+            }
+
+            [$home, $away] = MatchSheet::score($match);
+            $lead = $winnerEntryId === $match->home_entry_id ? $home - $away : $away - $home;
+
+            if ($lead > self::FORFEIT_GOALS) {
+                $match->update([
+                    'home_score' => $home,
+                    'away_score' => $away,
+                    'home_penalties' => null,
+                    'away_penalties' => null,
+                    'result_type' => MatchResultType::Played,
+                    'winner_entry_id' => $winnerEntryId,
+                    'status' => MatchStatus::Finished,
+                ]);
+
+                return;
             }
 
             $this->recordForfeit($match, $winnerEntryId);

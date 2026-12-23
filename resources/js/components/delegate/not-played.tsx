@@ -12,12 +12,17 @@ export type NotPlayedReason = 'no_show' | 'forfeit';
 
 type Props = {
     sheet: MatchSheet;
+    /** Entered so far. */
+    score: [number, number];
     disabled: boolean;
     onConfirm: (reason: NotPlayedReason, entryId: number) => void;
 };
 
-/** The match is not played (or not finished): 3:0 for the other team. */
-export function NotPlayed({ sheet, disabled, onConfirm }: Props) {
+/**
+ * The match is not played (or not finished): 3:0 for the other team, unless it already leads by
+ * more than three goals (čl. 7.11).
+ */
+export function NotPlayed({ sheet, score, disabled, onConfirm }: Props) {
     const [open, setOpen] = useState(false);
     // Once a goal or a card is entered, both teams are clearly there.
     const started = sheet.seen > 0;
@@ -34,7 +39,12 @@ export function NotPlayed({ sheet, disabled, onConfirm }: Props) {
             return '';
         }
 
-        const result = `${winner.name} dobija 3:0.`;
+        const [home, away] = score;
+        const lead = winner === sheet.home ? home - away : away - home;
+        const result =
+            lead > 3
+                ? `Ostaje rezultat ${home}:${away}, pobjednik je ${winner.name}.`
+                : `${winner.name} dobija 3:0.`;
 
         if (reason === 'forfeit') {
             return `${result} ${team.name} nema dodatne kazne.`;
@@ -53,17 +63,15 @@ export function NotPlayed({ sheet, disabled, onConfirm }: Props) {
                 onClick={() => setOpen(true)}
                 className="min-h-12 w-full cursor-pointer rounded-full px-4 font-semibold text-dim underline outline-none hover:bg-league-mist focus-visible:ring-2 focus-visible:ring-coal disabled:cursor-default disabled:opacity-50"
             >
-                {started ? 'Ekipa predaje utakmicu' : 'Utakmica se ne igra'}
+                {started ? 'Prekini utakmicu' : 'Utakmica se ne igra'}
             </button>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="bg-white font-guest text-coal">
                     <DialogTitle className="pr-6 text-xl font-bold">
-                        {started
-                            ? 'Ekipa predaje utakmicu'
-                            : 'Utakmica se ne igra'}
+                        {started ? 'Prekid utakmice' : 'Utakmica se ne igra'}
                     </DialogTitle>
                     <DialogDescription className="sr-only">
-                        Izaberi razlog i ekipu. Druga ekipa dobija 3:0.
+                        Izaberi ekipu zbog koje se utakmica ne igra do kraja.
                     </DialogDescription>
                     {!started && (
                         <Choice
@@ -80,7 +88,11 @@ export function NotPlayed({ sheet, disabled, onConfirm }: Props) {
                         />
                     )}
                     <Choice
-                        label="Koja ekipa?"
+                        label={
+                            started
+                                ? 'Koja ekipa predaje ili više nema dovoljno igrača?'
+                                : 'Koja ekipa?'
+                        }
                         options={[sheet.home, sheet.away].map((side) => ({
                             value: side.entryId,
                             label: side.name,

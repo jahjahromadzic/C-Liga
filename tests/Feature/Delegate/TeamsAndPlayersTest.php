@@ -13,6 +13,7 @@ use App\Models\TournamentPlayer;
 use App\Models\TournamentTeam;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Tests\Feature\League\BuildsTournaments;
 use Tests\TestCase;
@@ -77,6 +78,91 @@ class TeamsAndPlayersTest extends TestCase
 
         $this->assertSame(1, Team::count());
         $this->assertSame(1, TournamentTeam::count());
+    }
+
+    /** @param  array<string, mixed>  $answer */
+    private function addTeam(string $name, array $answer = []): TestResponse
+    {
+        return $this->post(route('delegate.teams.store', $this->tournament), ['name' => $name, ...$answer]);
+    }
+
+    public function test_a_sponsor_in_the_name_is_only_for_this_tournament(): void
+    {
+        $this->addTeam('Boss Star & Autoservis ASKO');
+
+        $entry = TournamentTeam::firstOrFail();
+        $this->assertSame('Boss Star', $entry->team?->name);
+        $this->assertSame('Boss Star & Autoservis ASKO', $entry->displayName());
+
+        // Another tournament, another sponsor: he is asked, and it stays one team.
+        $this->newTournament('2027-07-01');
+        $this->addTeam('Boss Star & Autoservis Jašić')->assertSessionHasErrors('similar');
+        $this->assertSame(1, TournamentTeam::count());
+
+        $this->addTeam('Boss Star & Autoservis Jašić', ['team_id' => $entry->team_id]);
+        $this->assertSame(1, Team::count());
+        $this->assertSame('Boss Star & Autoservis Jašić', TournamentTeam::query()->latest('id')->firstOrFail()->displayName());
+    }
+
+    public function test_a_typing_error_is_not_a_new_team_or_a_new_name(): void
+    {
+        $team = Team::create(['name' => 'Kebab Kakadu']);
+
+        $this->addTeam('Kekaba Kakadu')->assertSessionHasErrors('similar');
+        $this->addTeam('Kekaba Kakadu', ['team_id' => $team->id]);
+
+        $this->assertSame('Kebab Kakadu', TournamentTeam::firstOrFail()->displayName());
+    }
+
+    public function test_a_similar_name_may_be_another_team(): void
+    {
+        Team::create(['name' => 'Kudići']);
+
+        $this->addTeam('Kudići HURA')->assertSessionHasErrors('similar');
+        $this->addTeam('Kudići HURA', ['another_team' => true]);
+
+        $this->assertSame(2, Team::count());
+        $this->assertSame('Kudići HURA', TournamentTeam::firstOrFail()->team?->name);
+    }
+
+    public function test_a_sponsor_can_be_added_after_the_draw_but_not_changed_and_is_offered_next_time(): void
+    {
+        $this->entry('Boss Star');
+        $this->entry('Gata');
+        (new KnockoutDraw($this->tournament))->drawRandom();
+        $entry = $this->entries['Boss Star'];
+
+        $this->patch(route('delegate.teams.update', $this->params('Boss Star')), ['sponsor' => '& Autoservis  ASKO']);
+        $this->patch(route('delegate.teams.update', $this->params('Boss Star')), ['sponsor' => 'Autoservis Jašić']);
+        $this->patch(route('delegate.teams.update', $this->params('Boss Star')), ['sponsor' => null]);
+        $this->assertSame('Boss Star & Autoservis ASKO', $entry->refresh()->displayName());
+        $this->assertSame('Boss Star', $entry->team?->name);
+
+        $this->newTournament('2027-07-01');
+        $this->entry('Boss Star');
+        $this->get(route('delegate.teams.show', $this->params('Boss Star')))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('selected.name', 'Boss Star')
+                ->where('selected.sponsor', null)
+                ->where('selected.lastSponsor', 'Autoservis ASKO'));
+    }
+
+    public function test_at_the_finale_a_team_uses_only_a_name_from_the_season(): void
+    {
+        $this->entry('Boss Star');
+        $this->entries['Boss Star']->update(['sponsor' => 'Autoservis ASKO']);
+
+        $this->tournament(TournamentType::Finals, status: TournamentStatus::Planned);
+        $this->tournament->update(['delegate_id' => $this->delegate->id]);
+        $this->entry('Boss Star');
+        $sponsor = function (string $name): ?string {
+            $this->patch(route('delegate.teams.update', $this->params('Boss Star')), ['sponsor' => $name]);
+
+            return $this->entries['Boss Star']->refresh()->sponsor;
+        };
+
+        $this->assertNull($sponsor('Novi Sponzor'));
+        $this->assertSame('Autoservis ASKO', $sponsor('Autoservis ASKO'));
     }
 
     public function test_teams_are_fixed_after_the_draw_but_players_are_not(): void

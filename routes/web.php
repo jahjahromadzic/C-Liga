@@ -65,6 +65,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('/', [SubmissionController::class, 'show'])->name('submission.show');
             Route::post('nagrada', [SubmissionController::class, 'award'])->name('submission.award');
             Route::post('c-duga', [SubmissionController::class, 'charity'])->name('submission.charity');
+            Route::post('podatak', [SubmissionController::class, 'detail'])->name('submission.detail');
+            Route::get('karton', [SubmissionController::class, 'card'])->name('submission.card');
             Route::post('/', [SubmissionController::class, 'submit'])->name('submission.submit');
         });
 
@@ -77,6 +79,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('{match}/karton', [MatchController::class, 'card'])->name('matches.card');
             Route::post('{match}/ponisti', [MatchController::class, 'undo'])->name('matches.undo');
             Route::post('{match}/zavrsi', [MatchController::class, 'finish'])->name('matches.finish');
+            Route::post('{match}/prekrsaji', [MatchController::class, 'fouls'])->name('matches.fouls');
             Route::post('{match}/ne-igra-se', [MatchController::class, 'notPlayed'])->name('matches.not-played');
             Route::post('{match}/pomjeri', [MatchController::class, 'move'])->name('matches.move');
             Route::post('{match}/kazna-placena', [MatchController::class, 'payFine'])->name('matches.fine');
@@ -88,6 +91,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('/', [TeamController::class, 'index'])->name('teams.index');
             Route::post('/', [TeamController::class, 'store'])->name('teams.store');
             Route::get('{registration}', [TeamController::class, 'show'])->name('teams.show');
+            Route::patch('{registration}', [TeamController::class, 'update'])->name('teams.update');
             Route::delete('{registration}', [TeamController::class, 'destroy'])->name('teams.destroy');
 
             Route::post('{registration}/igraci', [PlayerController::class, 'store'])->name('players.store');

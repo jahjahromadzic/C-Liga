@@ -75,7 +75,7 @@ class ChargeController extends Controller
 
         return array_values($fees->entries()->map(fn (TournamentTeam $entry): array => [
             'id' => $entry->id,
-            'team' => (string) $entry->team?->name,
+            'team' => $entry->nameHere(),
             'reentry' => $entry->is_reentry,
             'amount' => $fees->amount($entry),
             'paid' => $entry->entry_fee_paid_at !== null,

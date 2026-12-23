@@ -6,22 +6,26 @@ use App\Enums\ChargeStatus;
 use App\Enums\ChargeType;
 use App\Enums\TournamentStatus;
 use App\Http\Controllers\Controller;
-use App\League\TournamentResult;
+use App\League\TournamentCard;
+use App\League\TournamentCardPdf;
 use App\League\TournamentSubmission;
 use App\Models\Charge;
 use App\Models\Player;
 use App\Models\Tournament;
 use App\Models\TournamentPlayer;
 use App\Models\TournamentTeam;
+use App\Notifications\TournamentSubmitted;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Last step of the tournament day: final order, best individuals, C-Duga, handing over.
+ * Last step of the tournament day: final order, best individuals, officials, C-Duga and
+ * sending the Karton turnira (PDF) to the admin.
  * Rules: docs/LEAGUE_RULES.md, section 15.
  *
  * @phpstan-type Option array{id: int, name: string, detail: string}
@@ -33,6 +37,7 @@ class SubmissionController extends Controller
         Gate::authorize('openDelegatePanel', $tournament);
 
         $submission = new TournamentSubmission($tournament);
+        $card = new TournamentCard($tournament);
         $problem = $submission->problem();
         $players = $problem === null ? $this->players($tournament) : [];
         $leaders = $submission->leadingScorers();
@@ -43,8 +48,8 @@ class SubmissionController extends Controller
                 && $tournament->status === TournamentStatus::InProgress
                 && Gate::allows('enterData', $tournament),
             'problem' => $problem,
-            'podium' => $problem === null ? $this->podium($tournament) : [],
-            'thirdPlaceOpen' => $problem === null ? $this->thirdPlaceOpen($tournament) : [],
+            'podium' => $problem === null ? $card->podium() : [],
+            'thirdPlaceOpen' => $problem === null ? $card->thirdPlaceOpen() : [],
             'players' => $players,
             'teams' => $problem === null ? $this->teams($tournament) : [],
             'scorers' => [
@@ -58,7 +63,10 @@ class SubmissionController extends Controller
                 'fair_play' => $tournament->fair_play_team_id,
             ],
             'charity' => $tournament->charity_amount === null ? null : (float) $tournament->charity_amount,
+            'details' => $tournament->only(TournamentSubmission::details()),
             'missing' => $submission->missing(),
+            'emptyOptional' => $submission->emptyOptional(),
+            'withoutFouls' => $submission->withoutFouls(),
             'unpaidRedCards' => Charge::query()
                 ->where('tournament_id', $tournament->id)
                 ->where('type', ChargeType::RedCard)
@@ -91,44 +99,41 @@ class SubmissionController extends Controller
         return back();
     }
 
+    public function detail(Request $request, Tournament $tournament): RedirectResponse
+    {
+        Gate::authorize('enterData', $tournament);
+
+        $data = $request->validate([
+            'name' => ['required', Rule::in(TournamentSubmission::details())],
+            'value' => ['nullable', 'string', 'max:255'],
+        ]);
+        (new TournamentSubmission($tournament))->setDetail($data['name'], $data['value'] ?? null);
+
+        return back();
+    }
+
     public function submit(Tournament $tournament): RedirectResponse
     {
         Gate::authorize('enterData', $tournament);
 
         (new TournamentSubmission($tournament))->submit();
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Turnir je predan adminu.']);
+        TournamentSubmitted::notifyAdmins($tournament);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Karton turnira je poslan adminu.']);
 
         return back();
     }
 
-    /** @return list<string> first, second and (when it is known) third team */
-    private function podium(Tournament $tournament): array
+    /** Karton turnira (PDF): for the delegate of the tournament, before and after sending, and for admins. */
+    public function card(Tournament $tournament): HttpResponse
     {
-        $known = $this->thirdPlaceOpen($tournament) === [] ? 3 : 2;
-        $names = [];
+        Gate::authorize('openDelegatePanel', $tournament);
+        abort_if((new TournamentSubmission($tournament))->problem() !== null, 404);
 
-        foreach ((new TournamentResult($tournament))->calculate() as $result) {
-            if ($result->placement <= $known) {
-                $names[] = $result->entry->displayName();
-            }
-        }
-
-        return $names;
-    }
-
-    /** @return list<string> teams among which the admin chooses the third one (čl. 14.6) */
-    private function thirdPlaceOpen(Tournament $tournament): array
-    {
-        $candidates = (new TournamentResult($tournament))->thirdPlaceCandidates();
-
-        if (count($candidates) < 2) {
-            return [];
-        }
-
-        $names = $tournament->registrations()->with('team')->whereKey($candidates)->get()
-            ->map(fn (TournamentTeam $entry): string => $entry->displayName());
-
-        return array_values($names->all());
+        return response(TournamentCardPdf::render($tournament), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.TournamentCardPdf::fileName($tournament).'"',
+            'Cache-Control' => 'no-store, private',
+        ]);
     }
 
     /** @return list<Option> every player at the tournament, once */
@@ -144,7 +149,7 @@ class SubmissionController extends Controller
                 $options[$player->id] = [
                     'id' => $player->id,
                     'name' => trim("{$player->last_name} {$player->first_name}"),
-                    'detail' => (string) $row->registration?->team?->name,
+                    'detail' => (string) $row->registration?->nameHere(),
                 ];
             }
         }
@@ -158,7 +163,7 @@ class SubmissionController extends Controller
     private function teams(Tournament $tournament): array
     {
         $options = $tournament->registrations()->with('team')->where('is_reentry', false)->get()
-            ->map(fn (TournamentTeam $entry): array => ['id' => $entry->team_id, 'name' => (string) $entry->team?->name, 'detail' => ''])
+            ->map(fn (TournamentTeam $entry): array => ['id' => $entry->team_id, 'name' => $entry->nameHere(), 'detail' => ''])
             ->sortBy('name');
 
         return array_values($options->all());

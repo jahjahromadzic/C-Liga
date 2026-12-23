@@ -21,6 +21,7 @@ use Illuminate\Support\Collection;
  *   Two yellows in one match are a red card and do not count towards the three (default, Q20).
  * - Red card: 30 KM. Until somebody pays, neither the player nor the team may play (čl. 5.3, 10.16).
  *   Once it is paid the player may play the next match (default, Q19).
+ * - A team that did not come to an earlier tournament does not play until it pays (čl. 20.6).
  */
 final readonly class Discipline
 {
@@ -41,7 +42,7 @@ final readonly class Discipline
         return array_fill_keys($paused, self::YELLOWS) + array_fill_keys($owing, self::FINE);
     }
 
-    /** @return list<TournamentTeam> teams of this match that owe a red card fine from another match */
+    /** @return list<TournamentTeam> teams of this match that may not play until a fine is paid */
     public function teamsOwing(): array
     {
         $entries = array_filter([$this->match->homeEntry, $this->match->awayEntry]);
@@ -172,12 +173,20 @@ final readonly class Discipline
         return $paused;
     }
 
-    /** @return Builder<Charge> */
+    /**
+     * Fines that keep somebody from playing: red cards, and not coming to another tournament.
+     *
+     * @return Builder<Charge>
+     */
     private function unpaid(): Builder
     {
         return Charge::query()
-            ->where('type', ChargeType::RedCard)
-            ->where('status', ChargeStatus::Unpaid);
+            ->where('status', ChargeStatus::Unpaid)
+            ->where(fn ($query) => $query
+                ->where('type', ChargeType::RedCard)
+                ->orWhere(fn ($query) => $query
+                    ->where('type', ChargeType::NoShow)
+                    ->where('tournament_id', '!=', $this->match->tournament_id)));
     }
 
     /** @return Builder<Charge> */

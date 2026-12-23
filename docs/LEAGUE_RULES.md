@@ -157,8 +157,8 @@ Nomination for individual awards requires 33 % participation (čl. 19.6).
 - A draw goes straight to 6 m penalties (3 + 1 by 1) (čl. 4.13).
 - Order: points → head-to-head → goal difference → goals scored → better placing in this
   tournament in earlier years → better C-Liga placing in earlier seasons → lots (admin decides).
-- A forfeit result that concerns only one team: all that team's results are removed and a mini
-  table is made (čl. 6.13).
+- A team that lost a match of the group by an awarded result (did not come, gave it up): none of its
+  matches count and it is last (čl. 6.13). The table shows it as "Utakmice poništene". Q21.
 - Equal points after penalties: the team that won the penalties is ahead (čl. 10.13).
 
 ---
@@ -296,8 +296,10 @@ Code: `app/League/MatchResult.php`, `MatchSheet.php`, `MatchSchedule.php`.
   winner. In a group it only matters for the order (section 4).
 - Forfeit (par-forfe): 3:0 for the team that was ready; those goals never count for scorers.
 - "Utakmica se ne igra" on the match screen: a team did not come (section 12) or it gives the
-  match up. Giving up is possible during the match too; goals already entered stay on record but
-  the result is 3:0 and nobody's goals from it count for scorers.
+  match up. Giving up is possible during the match too (also when a team has too few players left);
+  goals already entered stay on record but the result is 3:0 and nobody's goals from it count for
+  scorers. If the other team already leads by more than three goals, that result stays, as a
+  played match with its scorers (čl. 7.11).
 - A finished result can be reopened and fixed until something was drawn from it (the next
   knockout round, or the knockout after the groups). After that only the admin can fix it.
 - One pitch, one order. Statuses: Završeno, Na terenu, Slijedi (first match not started),
@@ -323,13 +325,26 @@ Code: `app/League/TeamRegistration.php`, `Roster.php`.
   player whose name somebody already has, he sees the teams that player played for and a link to
   his profile, and says whether it is him or another person. No birth dates or ID numbers.
 - "Preuzmi spisak s prošlog turnira" copies the team's list from its latest other tournament.
+- Name of a team (čl. 3.4, 5.4; `app/League/TeamName.php`). A team has one name in the league; the
+  points go there. At a tournament it may add a sponsor: "Boss Star & Autoservis ASKO". The
+  sponsor is a separate field of the registration (`sponsor`), only for that tournament; the last one
+  is offered the next time. After the draw it can be
+  added or extended, not changed (čl. 5.4); at the Finale only a name used in the season (čl. 7.4). A
+  completely new name is a new team without points (čl. 1.4): the software makes no exception. A name typed
+  with "&" is split by itself: the part before it is the team. In 2026 Boss Star played under three
+  names and the league added all its points together.
+- When a typed name looks like a known team (same first part, one name inside the other, a typing
+  error), the delegate says whether it is that team or another one.
 - New teams and players count straight away; the admin does not confirm them (he was not there and
   cannot know).
-- Not implemented yet (comes with charges and suspensions): blocking a team or a player because
-  of an unpaid charge or a suspension.
+- A team that did not come to another tournament cannot start a match until it pays the 50 KM
+  (čl. 20.6), the same as with an unpaid red card. The delegate confirms the payment on the match.
+- Not implemented yet: blocking a team or a player because of a suspension or the membership fee.
 
 ## 13. System of the tournament — Decision (project owner)
 
+- Length of a match: 2 x 10 to 2 x 15 minutes (čl. 6.15), chosen by the organizer and entered by the
+  admin with the tournament.
 - The delegate, not the admin, decides whether the tournament is a knockout or groups and then a
   knockout, because it depends on how many teams come. He chooses it with the first draw; after
   that it changes only by repeating that draw. For groups he also chooses how many groups and how many go through.
@@ -359,8 +374,10 @@ Code: `app/League/TournamentSubmission.php`.
   goals: the player whose team had fewer matches (čl. 11.13 a). Still equal: the delegate chooses
   one of them by čl. 11.13 b and c. Two players sharing the award (11.13 d) is not supported yet.
 - C-Duga: the money collected at the tournament.
-- Everything may stay empty (in 2026 most tournaments had no fair play team); before submitting,
-  the delegate sees what is missing and how many red cards are unpaid.
+- Before sending, everything that every Karton of 2026 had must be entered: the three best players
+  (if there is anybody to choose from), referees, leader, person at the scoreboard, president of the
+  organizing committee and C-Duga (0 when there was none). Fair play, medical staff, extras and team
+  fouls may stay empty; the delegate is told, also about unpaid red cards.
 - After submitting the delegate can only look at the tournament. The admin checks and approves it.
 - Third place without a match for it: the admin chooses when approving (Q5).
 
@@ -379,6 +396,21 @@ Code: `app/League/TournamentCharges.php`.
   team that paid cannot be removed until the payment is taken back. The Finale has no entry fee.
 - Never shown to guests.
 
+## 17. Karton turnira (PDF) — Decision (project owner)
+
+Code: `app/League/TournamentCard.php` (numbers), `TournamentCardPdf.php`, `resources/views/pdf`.
+
+- The league makes this one-page document by hand after every tournament (čl. 12.5 obliges the
+  delegate to hand in a report). Here it is worked out from the results. Own design, not a copy.
+- The delegate sends it to the admins instead of only "handing over"; they see it under the bell in
+  the admin panel, open the PDF and approve the tournament.
+- It is made every time it is opened, not kept as a file, so there is only one version. At the
+  bottom it says whether it is a draft, waiting for the league, or approved.
+- Who may open it: admins and the delegate of the tournament. Never guests.
+- Team fouls (čl. 18, čl. 8.17): two numbers per match, entered when the match ends or later, until
+  the tournament is sent. Never required and not counted live; that is done at the scoreboard.
+- Left out: 10 m shots, number of trophies, years in the league (nobody enters them yet).
+
 ## Open questions for the league
 
 | #   | Question                                                          | Default until answered                |
@@ -392,3 +424,4 @@ Code: `app/League/TournamentCharges.php`.
 | Q7  | Name change: separate name history, or the audit log is enough?   | name per tournament + audit log       |
 | Q19 | Red card: does the player miss the next match automatically?      | no, he may play once the fine is paid |
 | Q20 | Two yellows in one match: do they count towards the three?        | no                                    |
+| Q21 | Group: does one awarded result cancel all matches of that team?   | yes (by čl. 6.13)                     |

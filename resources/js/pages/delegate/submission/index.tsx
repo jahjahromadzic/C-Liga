@@ -2,20 +2,27 @@ import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { AwardPicker } from '@/components/delegate/award-picker';
-import { ConfirmButton } from '@/components/delegate/controls';
 import { DelegateHeader } from '@/components/delegate/delegate-header';
+import { DetailField } from '@/components/delegate/detail-field';
 import {
     BottomBar,
     Screen,
     ScreenMain,
     ScrollArea,
 } from '@/components/delegate/screen';
+import { SendCard } from '@/components/delegate/send-card';
 import { TournamentNav } from '@/components/delegate/tournament-nav';
 import { useSave } from '@/hooks/use-save';
 import { index as matches } from '@/routes/delegate/matches';
-import { award, charity, submit } from '@/routes/delegate/submission';
+import {
+    award,
+    card,
+    charity,
+    detail,
+    submit,
+} from '@/routes/delegate/submission';
 import { show as showTournament } from '@/routes/delegate/tournaments';
-import type { AwardName, AwardOption } from '@/types/delegate';
+import type { AwardName, AwardOption, DetailName } from '@/types/delegate';
 
 type Props = {
     tournament: { id: number; name: string };
@@ -30,9 +37,47 @@ type Props = {
     scorers: { goals: number; players: AwardOption[] };
     awards: Record<AwardName, number | null>;
     charity: number | null;
+    details: Record<DetailName, string | null>;
+    /** Has to be entered before sending. */
     missing: string[];
+    /** Empty, but may stay so. */
+    emptyOptional: string[];
+    withoutFouls: { count: number; matchId: number | null };
     unpaidRedCards: number;
 };
+
+const OFFICIALS: { name: DetailName; label: string; placeholder: string }[] = [
+    {
+        name: 'referees',
+        label: 'Suci',
+        placeholder: 'Imena, odvojena zarezom',
+    },
+    {
+        name: 'leader',
+        label: 'Voditelj turnira',
+        placeholder: 'Ime i prezime',
+    },
+    {
+        name: 'timekeeper',
+        label: 'Osoba na semaforu',
+        placeholder: 'Ime i prezime',
+    },
+    {
+        name: 'organizer_president',
+        label: 'Predsjednik organizacionog odbora',
+        placeholder: 'Ime i prezime',
+    },
+    {
+        name: 'medical_staff',
+        label: 'Sanitet (ako je bio)',
+        placeholder: 'Ime i prezime',
+    },
+    {
+        name: 'extras',
+        label: 'Dodatni sadržaj (ako je bio)',
+        placeholder: 'Npr. vatromet, tombola',
+    },
+];
 
 export default function SubmissionIndex(props: Props) {
     const { tournament, canEnterData, problem } = props;
@@ -64,9 +109,19 @@ export default function SubmissionIndex(props: Props) {
                 ) : (
                     <>
                         {!canEnterData && (
-                            <p className="mb-3 shrink-0 rounded-xl bg-league-mist px-4 py-3 text-lg font-semibold">
-                                Turnir je predan adminu.
-                            </p>
+                            <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl bg-league-mist px-4 py-3">
+                                <p className="text-lg font-semibold">
+                                    Karton je poslan adminu.
+                                </p>
+                                <a
+                                    href={card.url(tournament.id)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="flex h-11 items-center rounded-full bg-league px-5 font-bold outline-none focus-visible:ring-2 focus-visible:ring-coal"
+                                >
+                                    Otvori PDF
+                                </a>
+                            </div>
                         )}
                         <Form {...props} />
                     </>
@@ -86,21 +141,16 @@ function Form({
     scorers,
     awards,
     charity: charityAmount,
+    details,
     missing,
+    emptyOptional,
+    withoutFouls,
     unpaidRedCards,
 }: Props) {
     const { busy, failed, save } = useSave();
 
     const choose = (name: AwardName) => (id: number | null) =>
         save(award(tournament.id), { award: name, id });
-
-    const warnings = [
-        missing.length > 0 ? `Nije upisano: ${missing.join(', ')}.` : '',
-        unpaidRedCards > 0
-            ? `Neplaćenih crvenih kartona: ${unpaidRedCards}.`
-            : '',
-        'Poslije predaje više ne možeš ništa mijenjati.',
-    ];
 
     return (
         <>
@@ -164,6 +214,28 @@ function Form({
                     />
                 </section>
 
+                <section className="grid gap-5 lg:grid-cols-2">
+                    <h2 className="text-xl font-bold lg:col-span-2">
+                        Službena lica
+                    </h2>
+                    {OFFICIALS.map((field) => (
+                        <DetailField
+                            key={`${field.name}-${details[field.name]}`}
+                            id={field.name}
+                            label={field.label}
+                            placeholder={field.placeholder}
+                            value={details[field.name]}
+                            disabled={!canEnterData}
+                            onSave={(value) =>
+                                save(detail(tournament.id), {
+                                    name: field.name,
+                                    value,
+                                })
+                            }
+                        />
+                    ))}
+                </section>
+
                 <Charity
                     key={charityAmount}
                     amount={charityAmount}
@@ -185,15 +257,25 @@ function Form({
                         </p>
                     )}
 
-                    <ConfirmButton
-                        busy={busy}
-                        question="Predati turnir adminu?"
-                        detail={warnings.filter(Boolean).join(' ')}
-                        confirmLabel="Predaj"
-                        onConfirm={() => save(submit(tournament.id))}
-                    >
-                        Predaj turnir adminu
-                    </ConfirmButton>
+                    <div className="flex flex-col gap-1 lg:flex-row-reverse lg:items-center lg:gap-5">
+                        <SendCard
+                            tournamentId={tournament.id}
+                            busy={busy}
+                            missing={missing}
+                            emptyOptional={emptyOptional}
+                            withoutFouls={withoutFouls}
+                            unpaidRedCards={unpaidRedCards}
+                            onSend={() => save(submit(tournament.id))}
+                        />
+                        <a
+                            href={card.url(tournament.id)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="flex h-11 shrink-0 items-center justify-center rounded-full px-4 font-semibold underline outline-none focus-visible:ring-2 focus-visible:ring-coal"
+                        >
+                            Pogledaj kako izgleda
+                        </a>
+                    </div>
                 </BottomBar>
             )}
         </>
@@ -334,7 +416,7 @@ function Charity({
                     }
                 }}
                 inputMode="decimal"
-                placeholder="Upiši iznos"
+                placeholder="Ako nije bilo, upiši 0"
                 autoComplete="off"
                 className="mt-2 h-12 w-full rounded-xl border border-dim/60 px-3.5 text-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-coal disabled:border-rule"
             />

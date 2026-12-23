@@ -14,13 +14,13 @@ use App\Models\TournamentTeam;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The end of the tournament day: the best individuals, the charity money (C-Duga) and handing
- * the tournament over to the admin — docs/LEAGUE_RULES.md, section 15.
+ * The end of the tournament day: the best individuals, the officials, the charity money (C-Duga)
+ * and sending the Karton turnira to the admin — docs/LEAGUE_RULES.md, section 15.
  *
  * - Possible once every match is finished, the final included.
  * - The top scorer is worked out from the goals. Only when players are still equal after
  *   čl. 11.13 a) (fewer matches) the delegate chooses one of them.
- * - Awards may stay empty; the delegate is told which ones before he submits.
+ * - What every Karton of 2026 had must be entered before sending; the rest may stay empty.
  */
 final class TournamentSubmission
 {
@@ -32,12 +32,31 @@ final class TournamentSubmission
         'fair_play' => ['fair_play_team_id', 'fair play ekipa'],
     ];
 
+    /** Column in tournaments → its name for the delegate. */
+    private const array DETAILS = [
+        'organizer_president' => 'predsjednik organizacionog odbora',
+        'leader' => 'voditelj turnira',
+        'referees' => 'suci',
+        'timekeeper' => 'osoba na semaforu',
+        'medical_staff' => 'sanitet',
+        'extras' => 'dodatni sadržaj',
+    ];
+
+    /** Most tournaments of 2026 did not have these. */
+    private const array OPTIONAL = ['fair_play', 'medical_staff', 'extras'];
+
     public function __construct(private readonly Tournament $tournament) {}
 
     /** @return list<string> */
     public static function awards(): array
     {
         return array_keys(self::AWARDS);
+    }
+
+    /** @return list<string> */
+    public static function details(): array
+    {
+        return array_keys(self::DETAILS);
     }
 
     /** Why the tournament cannot be submitted yet; null when everything was played. */
@@ -142,36 +161,92 @@ final class TournamentSubmission
         $this->change(fn (Tournament $tournament) => $tournament->update(['charity_amount' => $amount]));
     }
 
-    /** @return list<string> what is still empty, in words for the delegate */
+    /** Officials and the like, as the delegate writes them; empty clears it. */
+    public function setDetail(string $detail, ?string $value): void
+    {
+        $this->change(fn (Tournament $tournament) => $tournament->update([$detail => $value]));
+    }
+
+    /** @return list<string> what has to be entered before sending, in words for the delegate */
     public function missing(): array
     {
-        $missing = [];
+        return $this->stillEmpty(optional: false);
+    }
 
-        foreach (self::AWARDS as $award => [$column, $label]) {
-            $value = $award === 'top_scorer' ? $this->topScorerId() : $this->tournament->getAttribute($column);
+    /** @return list<string> what is empty, but may stay so */
+    public function emptyOptional(): array
+    {
+        return $this->stillEmpty(optional: true);
+    }
 
-            if ($value === null) {
-                $missing[] = $label;
-            }
-        }
+    /** @return array{count: int, matchId: int|null} played matches without team fouls, and the first of them */
+    public function withoutFouls(): array
+    {
+        $matches = $this->tournament->matches()
+            ->where('status', MatchStatus::Finished)
+            ->where('result_type', MatchResultType::Played)
+            ->whereNotNull('away_entry_id')
+            ->where(fn ($query) => $query->whereNull('home_fouls')->orWhereNull('away_fouls'))
+            ->orderBy('match_no')
+            ->pluck('id');
 
-        if ($this->tournament->charity_amount === null) {
-            $missing[] = 'C-Duga';
-        }
-
-        return $missing;
+        return ['count' => $matches->count(), 'matchId' => $matches->first()];
     }
 
     /** Hands the tournament over to the admin. After this the delegate can only look at it. */
     public function submit(): void
     {
         $this->change(function (Tournament $tournament): void {
+            $submission = new self($tournament);
+            $missing = $submission->missing();
+
+            if ($missing !== []) {
+                throw new SubmissionException('Prije slanja upiši: '.implode(', ', $missing).'.');
+            }
+
             $tournament->forceFill([
-                'top_scorer_id' => $this->topScorerId(),
+                'top_scorer_id' => $submission->topScorerId(),
                 'status' => TournamentStatus::Submitted,
                 'submitted_at' => now(),
             ])->save();
         });
+    }
+
+    /** @return list<string> */
+    private function stillEmpty(bool $optional): array
+    {
+        $tournament = $this->tournament;
+        $empty = [];
+
+        foreach (self::AWARDS as $award => [$column, $label]) {
+            $value = $award === 'top_scorer' ? $this->topScorerId() : $tournament->getAttribute($column);
+
+            if ($value === null && in_array($award, self::OPTIONAL, true) === $optional && $this->canBeGiven($award)) {
+                $empty[] = $label;
+            }
+        }
+
+        foreach (self::DETAILS as $column => $label) {
+            if ($tournament->getAttribute($column) === null && in_array($column, self::OPTIONAL, true) === $optional) {
+                $empty[] = $label;
+            }
+        }
+
+        if (! $optional && $tournament->charity_amount === null) {
+            $empty[] = 'C-Duga';
+        }
+
+        return $empty;
+    }
+
+    /** Nobody to choose from: no known scorer, or no players entered. */
+    private function canBeGiven(string $award): bool
+    {
+        return match ($award) {
+            'top_scorer' => $this->leadingScorers()['playerIds'] !== [],
+            'fair_play' => true,
+            default => $this->tournament->rosterEntries()->exists(),
+        };
     }
 
     /** Finished matches (not byes) of every team at this tournament that had the player on its list. */

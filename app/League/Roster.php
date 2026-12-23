@@ -138,7 +138,7 @@ final class Roster
         $row = $this->currentRow($player);
 
         if ($row !== null) {
-            $team = $row->registration?->team?->name;
+            $team = $row->registration?->nameHere();
 
             throw new RegistrationException("{$player->full_name} je već na spisku ekipe {$team}.");
         }

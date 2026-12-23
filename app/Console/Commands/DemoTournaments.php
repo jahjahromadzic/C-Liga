@@ -11,6 +11,7 @@ use App\Enums\TournamentType;
 use App\Enums\UserRole;
 use App\League\GroupDraw;
 use App\League\KnockoutDraw;
+use App\League\MatchResult;
 use App\League\MatchSheet;
 use App\League\Roster;
 use App\League\TeamRegistration;
@@ -165,6 +166,11 @@ class DemoTournaments extends Command
         $submission->choose('best_goalkeeper', $players->last());
         $submission->choose('fair_play', $tournament->registrations()->inRandomOrder()->value('team_id'));
         $submission->setCharity(100);
+
+        foreach (['organizer_president', 'leader', 'referees', 'timekeeper'] as $detail) {
+            $submission->setDetail($detail, 'Demo Osoba');
+        }
+
         $submission->submit();
 
         (new TournamentApproval)->approve($tournament->refresh(), $delegate);
@@ -181,6 +187,7 @@ class DemoTournaments extends Command
             $draw = $home === $away;
 
             (new MatchSheet($match, $delegate))->finish($draw ? 3 : null, $draw ? 2 : null, $goals);
+            (new MatchResult)->setFouls($match, random_int(0, 5), random_int(0, 5));
         }
     }
 

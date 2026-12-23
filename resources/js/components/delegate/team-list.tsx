@@ -4,7 +4,7 @@ import type { FormEvent } from 'react';
 import { ScrollArea } from '@/components/delegate/screen';
 import { cn } from '@/lib/utils';
 import { show, store } from '@/routes/delegate/teams';
-import type { TeamRow } from '@/types/delegate';
+import type { SimilarTeam, TeamRow } from '@/types/delegate';
 
 type Props = {
     tournamentId: number;
@@ -15,6 +15,8 @@ type Props = {
     /** Players can be changed until the tournament is submitted. */
     playersEditable: boolean;
     matches: string[];
+    /** Asked about, after a name was sent. */
+    similar: SimilarTeam[];
 };
 
 export function TeamList({
@@ -24,6 +26,7 @@ export function TeamList({
     editable,
     playersEditable,
     matches,
+    similar,
 }: Props) {
     return (
         <section className="flex flex-1 flex-col tall:min-h-0">
@@ -33,7 +36,11 @@ export function TeamList({
             </div>
 
             {editable && (
-                <AddTeam tournamentId={tournamentId} matches={matches} />
+                <AddTeam
+                    tournamentId={tournamentId}
+                    matches={matches}
+                    similar={similar}
+                />
             )}
 
             {teams.length === 0 && (
@@ -82,13 +89,19 @@ export function TeamList({
 function AddTeam({
     tournamentId,
     matches,
+    similar,
 }: {
     tournamentId: number;
     matches: string[];
+    similar: SimilarTeam[];
 }) {
     const [name, setName] = useState('');
+    // The question about a similar team belongs to the name that was sent.
+    const [asked, setAsked] = useState('');
     const { errors, transform, post, processing } = useForm({ name: '' });
     const timer = useRef<number | undefined>(undefined);
+    const typed = name.trim();
+    const question = typed !== '' && typed === asked && similar.length > 0;
 
     const search = (value: string) => {
         setName(value);
@@ -102,9 +115,14 @@ function AddTeam({
         }, 250);
     };
 
-    const add = (value: string) => {
+    /** answer: which of the similar teams it is, or that it is another one. */
+    const add = (
+        value: string,
+        answer: { team_id?: number; another_team?: boolean } = {},
+    ) => {
         window.clearTimeout(timer.current);
-        transform(() => ({ name: value }));
+        setAsked(value.trim());
+        transform(() => ({ name: value, ...answer }));
         post(store(tournamentId).url, { onSuccess: () => setName('') });
     };
 
@@ -129,7 +147,7 @@ function AddTeam({
                 />
                 <button
                     type="submit"
-                    disabled={processing || name.trim() === ''}
+                    disabled={processing || typed === ''}
                     className="h-12 cursor-pointer rounded-full bg-league px-5 font-semibold text-coal outline-none focus-visible:ring-2 focus-visible:ring-coal disabled:opacity-50"
                 >
                     Dodaj
@@ -140,7 +158,44 @@ function AddTeam({
                     {errors.name}
                 </p>
             )}
-            {name.trim().length > 1 && matches.length > 0 && (
+            {question && (
+                <div
+                    role="alert"
+                    className="mt-3 rounded-xl border-2 border-coal p-4"
+                >
+                    <p className="text-lg font-bold">
+                        Je li ovo ekipa koja već postoji?
+                    </p>
+                    <p className="mt-1 text-dim">
+                        Ako je samo dodala sponzora, izaberi je, pa joj se
+                        bodovi sabiraju.
+                    </p>
+                    <div className="mt-3 flex flex-col gap-2">
+                        {similar.map((team) => (
+                            <button
+                                key={team.id}
+                                type="button"
+                                disabled={processing || team.here}
+                                onClick={() => add(name, { team_id: team.id })}
+                                className="min-h-12 cursor-pointer rounded-xl bg-league px-4 py-2 text-left leading-5 font-bold outline-none focus-visible:ring-2 focus-visible:ring-coal disabled:cursor-default disabled:bg-league-mist"
+                            >
+                                {team.here
+                                    ? `${team.name} je već na spisku`
+                                    : `Da, ovo je ${team.name}`}
+                            </button>
+                        ))}
+                        <button
+                            type="button"
+                            disabled={processing}
+                            onClick={() => add(name, { another_team: true })}
+                            className="min-h-12 cursor-pointer rounded-xl border border-coal px-4 py-2 text-left leading-5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-coal"
+                        >
+                            Ne, {typed} je druga ekipa
+                        </button>
+                    </div>
+                </div>
+            )}
+            {!question && typed.length > 1 && matches.length > 0 && (
                 <div className="mt-3">
                     <p className="text-sm text-dim">
                         Ekipe koje su već igrale u ligi:

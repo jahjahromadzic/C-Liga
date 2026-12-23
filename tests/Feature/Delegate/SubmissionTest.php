@@ -4,6 +4,8 @@ namespace Tests\Feature\Delegate;
 
 use App\Enums\MatchStage;
 use App\Enums\TournamentStatus;
+use App\Enums\UserRole;
+use App\League\TournamentCard;
 use App\Models\GameMatch;
 use App\Models\Goal;
 use App\Models\Player;
@@ -67,6 +69,17 @@ class SubmissionTest extends TestCase
         $this->tournament->refresh();
     }
 
+    /** Everything that has to be entered before sending, apart from the awards. */
+    private function enterDetails(): void
+    {
+        foreach (['organizer_president', 'leader', 'referees', 'timekeeper'] as $name) {
+            $this->post(route('delegate.submission.detail', $this->tournament), ['name' => $name, 'value' => 'Neko Nekić'])->assertRedirect();
+        }
+
+        $this->post(route('delegate.submission.charity', $this->tournament), ['amount' => 701.2]);
+        $this->tournament->refresh();
+    }
+
     public function test_nothing_can_be_entered_before_the_final_is_finished(): void
     {
         $player = $this->player('Alić', 'A');
@@ -91,14 +104,17 @@ class SubmissionTest extends TestCase
         $this->award('best_player', $scorer->id);
         $this->award('best_goalkeeper', $goalkeeper->id);
         $this->award('fair_play', $this->entries['C']->team_id);
-        $this->post(route('delegate.submission.charity', $this->tournament), ['amount' => 701.2]);
+        $this->enterDetails();
 
         $this->get(route('delegate.submission.show', $this->tournament))
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('delegate/submission/index')
                 ->where('podium', ['A', 'C', 'B'])
                 ->where('awards.top_scorer', $scorer->id)
-                ->where('missing', []));
+                ->where('details.referees', 'Neko Nekić')
+                ->where('missing', [])
+                ->where('emptyOptional', ['sanitet', 'dodatni sadržaj'])
+                ->where('withoutFouls.count', 2));
 
         $this->post(route('delegate.submission.submit', $this->tournament));
 
@@ -151,13 +167,67 @@ class SubmissionTest extends TestCase
         $this->assertNull($this->tournament->best_player_id);
     }
 
-    public function test_awards_may_stay_empty(): void
+    public function test_it_is_not_sent_until_everything_required_is_entered(): void
     {
         $this->play();
+        $player = $this->player('Alić', 'A');
+
+        $this->enterDetails();
+        $this->post(route('delegate.submission.submit', $this->tournament));
+        $this->assertSame(TournamentStatus::InProgress, $this->tournament->refresh()->status);
+        $this->get(route('delegate.submission.show', $this->tournament))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('missing', ['najbolji igrač', 'najbolji vratar']));
+
+        // Fair play, medical staff, extras and fouls may stay empty.
+        $this->award('best_player', $player->id);
+        $this->award('best_goalkeeper', $player->id);
+        $this->post(route('delegate.submission.submit', $this->tournament));
+        $this->assertSame(TournamentStatus::Submitted, $this->tournament->refresh()->status);
+    }
+
+    public function test_admins_are_told_and_open_the_card(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $this->play();
+        $this->enterDetails();
 
         $this->post(route('delegate.submission.submit', $this->tournament));
 
-        $this->assertSame(TournamentStatus::Submitted, $this->tournament->refresh()->status);
+        $this->assertCount(1, $admin->notifications);
+        $this->actingAs($admin)
+            ->get(route('delegate.submission.card', $this->tournament))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_the_card_is_a_pdf_and_opens_once_everything_is_played(): void
+    {
+        $this->win('A', 'B', 1);
+        $this->bye('C', 1);
+        $this->get(route('delegate.submission.card', $this->tournament))->assertNotFound();
+
+        $this->win('A', 'C', 2, MatchStage::Final);
+        $response = $this->get(route('delegate.submission.card', $this->tournament))->assertOk();
+        $this->assertStringStartsWith('%PDF', (string) $response->getContent());
+    }
+
+    public function test_the_card_is_worked_out_from_the_results(): void
+    {
+        $match = $this->play();
+        $this->goals($match, $this->player('Alić', 'A'), 'A', 2);
+        $this->post(route('delegate.matches.fouls', [$this->tournament, $match]), ['home_fouls' => 4, 'away_fouls' => 5])->assertRedirect();
+
+        $card = (new TournamentCard($this->tournament->refresh()))->data();
+        $rows = array_column($card['matches'], 'value', 'label');
+
+        $this->assertTrue($card['draft']);
+        $this->assertSame(['A', 'C', 'B'], $card['podium']);
+        $this->assertSame('A – C 2:1', $card['final']);
+        $this->assertSame(['3', '1', '2', '6'], array_column($card['figures'], 'value'));
+        $this->assertSame(['label' => 'Najbolji strijelac', 'value' => 'Test Alić', 'detail' => 'A, golova: 2'], $card['awards'][0]);
+        $this->assertSame('9 (upisano 1 od 2 utakmica)', $rows['Prekršaja']);
+        $this->assertSame('3,0', $rows['Golova po utakmici']);
+        $this->assertSame('40', $rows['Ukupno minuta']);
     }
 
     public function test_another_delegate_is_refused(): void
@@ -166,6 +236,7 @@ class SubmissionTest extends TestCase
         $this->actingAs(User::factory()->create());
 
         $this->get(route('delegate.submission.show', $this->tournament))->assertForbidden();
+        $this->get(route('delegate.submission.card', $this->tournament))->assertForbidden();
         $this->post(route('delegate.submission.submit', $this->tournament))->assertForbidden();
     }
 }

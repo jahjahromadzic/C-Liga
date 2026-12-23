@@ -84,6 +84,7 @@ final class ReentryRegistration
             return TournamentTeam::create([
                 'tournament_id' => $this->tournament->id,
                 'team_id' => $entry->team_id,
+                'sponsor' => $entry->sponsor,
                 'is_reentry' => true,
                 'reentry_of_id' => $entry->id,
                 'status' => RegistrationStatus::Registered,

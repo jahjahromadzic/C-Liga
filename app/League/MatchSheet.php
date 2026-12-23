@@ -21,8 +21,8 @@ use App\Models\User;
  *   added and the screen shows the current state.
  * - Second yellow in the same match = red (section 6). It is worked out, not stored as a red card.
  * - A player who was sent off gets no more goals or cards.
- * - A match starts only when no other match is on the pitch, both teams have paid their red
- *   cards (čl. 10.16) and have enough players who may play (čl. 7.11).
+ * - A match starts only when no other match is on the pitch, both teams have paid their
+ *   fines (čl. 10.16, 20.6) and have enough players who may play (čl. 7.11).
  */
 final class MatchSheet
 {
@@ -58,7 +58,7 @@ final class MatchSheet
         $owing = array_map(fn (TournamentTeam $entry): string => $entry->displayName(), $discipline->teamsOwing());
 
         if ($owing !== []) {
-            return 'Neplaćen crveni karton: '.implode(', ', $owing).'. Ekipa može igrati tek kad se kazna plati.';
+            return 'Neplaćena kazna: '.implode(', ', $owing).'. Ekipa može igrati tek kad se kazna plati.';
         }
 
         $minimum = (int) $tournament->season()->firstOrFail()->rule('min_players_to_start');
@@ -133,7 +133,7 @@ final class MatchSheet
         });
     }
 
-    /** The red card fine was paid at the tournament (čl. 5.3). */
+    /** A fine that keeps somebody from playing was paid at the tournament (čl. 5.3, 20.6). */
     public function payFine(int $chargeId): void
     {
         $this->locked($this->match, function (GameMatch $match) use ($chargeId): void {

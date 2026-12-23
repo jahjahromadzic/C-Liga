@@ -25,7 +25,7 @@ use Illuminate\Support\Str;
  * @phpstan-import-type Summary from TournamentPage
  * @phpstan-import-type PublicMatch from TournamentPage
  *
- * @phpstan-type PlayedTournament array{tournament: Summary, season: int, placement: int|null, points: int|null}
+ * @phpstan-type PlayedTournament array{tournament: Summary, season: int, as: string|null, placement: int|null, points: int|null}
  */
 final class TeamPage
 {
@@ -89,6 +89,10 @@ final class TeamPage
             $rows[] = [
                 'tournament' => (new TournamentPage($tournament))->summary(),
                 'season' => (int) $tournament->season?->year,
+                // Played with a sponsor in its name.
+                'as' => ($sponsor = $entries->firstWhere('is_reentry', false)?->sponsor) === null
+                    ? null
+                    : (new TeamName($this->team->name))->with($sponsor),
                 'placement' => $approved && $placements !== [] ? min($placements) : null,
                 'points' => $approved ? (int) $entries->firstWhere('is_reentry', false)?->points : null,
             ];

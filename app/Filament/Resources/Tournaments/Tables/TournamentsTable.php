@@ -5,7 +5,9 @@ namespace App\Filament\Resources\Tournaments\Tables;
 use App\Enums\TournamentStatus;
 use App\Enums\TournamentType;
 use App\Models\Tournament;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -62,6 +64,12 @@ class TournamentsTable
                     ->options(TournamentType::class),
             ])
             ->recordActions([
+                Action::make('card')
+                    ->label('Karton')
+                    ->icon(Heroicon::OutlinedDocumentText)
+                    ->color('gray')
+                    ->visible(fn (Tournament $record): bool => $record->isHandedOver())
+                    ->url(fn (Tournament $record): string => route('delegate.submission.card', $record), shouldOpenInNewTab: true),
                 EditAction::make(),
             ]);
     }

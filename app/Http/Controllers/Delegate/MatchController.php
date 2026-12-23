@@ -33,13 +33,18 @@ use Inertia\Response;
  * Matches of the tournament day and (show) the scoreboard of one match.
  * Rules: docs/LEAGUE_RULES.md, sections 8 and 11.
  *
- * @phpstan-type MatchRow array{id: int, number: int, label: string, home: string, away: string, status: string, score: array{int, int}|null, penalties: array{int, int}|null, winner: string|null, forfeit: bool}
+ * @phpstan-type MatchRow array{id: int, number: int, label: string, home: string, away: string, status: string, score: array{int, int}|null, penalties: array{int, int}|null, fouls: array{int|null, int|null}, winner: string|null, forfeit: bool}
  * @phpstan-type SheetPlayer array{id: int, number: int|null, name: string, goals: int, yellow: bool, red: bool, out: string|null}
  * @phpstan-type Side array{entryId: int, rosterId: int, name: string, players: list<SheetPlayer>, ownGoals: int, unknownGoals: int, absencePenalty: bool}
- * @phpstan-type Fine array{id: int, player: string, team: string, amount: float}
+ * @phpstan-type Fine array{id: int, type: string, player: string|null, team: string, amount: float}
  */
 class MatchController extends Controller
 {
+    private const array FOULS = [
+        'home_fouls' => ['nullable', 'integer', 'between:0,99'],
+        'away_fouls' => ['nullable', 'integer', 'between:0,99'],
+    ];
+
     public function index(Tournament $tournament): Response
     {
         return $this->page($tournament);
@@ -118,6 +123,7 @@ class MatchController extends Controller
         $data = $request->validate([
             'home_penalties' => ['nullable', 'integer', 'between:0,99'],
             'away_penalties' => ['nullable', 'integer', 'between:0,99'],
+            ...self::FOULS,
             'seen' => ['required', 'integer'],
         ]);
 
@@ -126,8 +132,19 @@ class MatchController extends Controller
             isset($data['away_penalties']) ? (int) $data['away_penalties'] : null,
             (int) $data['seen'],
         );
+        $this->saveFouls($match, $data);
 
         return $this->afterMatch($tournament);
+    }
+
+    /** Team fouls of a finished match: added later, or fixed. */
+    public function fouls(Request $request, Tournament $tournament, GameMatch $match): RedirectResponse
+    {
+        Gate::authorize('enterData', $tournament);
+
+        $this->saveFouls($match, $request->validate(self::FOULS));
+
+        return back();
     }
 
     /** The match is not played: a team did not come, or it gives the match up. */
@@ -169,7 +186,7 @@ class MatchController extends Controller
         return back();
     }
 
-    /** The delegate confirms that a red card fine was paid. */
+    /** The delegate confirms that a fine was paid. */
     public function payFine(Request $request, Tournament $tournament, GameMatch $match, #[CurrentUser] User $user): RedirectResponse
     {
         Gate::authorize('enterData', $tournament);
@@ -188,6 +205,16 @@ class MatchController extends Controller
         (new MatchResult)->reopen($match);
 
         return back();
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function saveFouls(GameMatch $match, array $data): void
+    {
+        (new MatchResult)->setFouls(
+            $match,
+            isset($data['home_fouls']) ? (int) $data['home_fouls'] : null,
+            isset($data['away_fouls']) ? (int) $data['away_fouls'] : null,
+        );
     }
 
     /** After the last match (the final) come the awards and handing over. */
@@ -251,6 +278,7 @@ class MatchController extends Controller
             'penalties' => $row->status === MatchPublicStatus::Finished && $match->wentToPenalties()
                 ? [(int) $match->home_penalties, (int) $match->away_penalties]
                 : null,
+            'fouls' => [$match->home_fouls, $match->away_fouls],
             'winner' => match ($match->winner_entry_id) {
                 null => null,
                 $match->home_entry_id => 'home',
@@ -287,7 +315,9 @@ class MatchController extends Controller
     {
         $fines = (new Discipline($match))->fines()->map(fn (Charge $charge): array => [
             'id' => $charge->id,
-            'player' => trim("{$charge->player?->last_name} {$charge->player?->first_name}"),
+            'type' => $charge->type->getLabel(),
+            // null: the team owes it, for not coming.
+            'player' => $charge->player === null ? null : trim("{$charge->player->last_name} {$charge->player->first_name}"),
             'team' => (string) $charge->team?->name,
             'amount' => (float) $charge->amount,
         ]);

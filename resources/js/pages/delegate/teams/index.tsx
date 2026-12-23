@@ -7,7 +7,12 @@ import { TournamentNav } from '@/components/delegate/tournament-nav';
 import { cn } from '@/lib/utils';
 import { index } from '@/routes/delegate/teams';
 import { show as showTournament } from '@/routes/delegate/tournaments';
-import type { PlayerMatch, Roster, TeamRow } from '@/types/delegate';
+import type {
+    PlayerMatch,
+    Roster,
+    SimilarTeam,
+    TeamRow,
+} from '@/types/delegate';
 
 type Props = {
     tournament: { id: number; name: string };
@@ -20,6 +25,8 @@ type Props = {
     playerMatches: PlayerMatch[];
     /** Players with the name of the new player that was just typed. */
     sameName: PlayerMatch[];
+    /** Teams of the league whose name looks like the one that was just typed. */
+    similarTeams: SimilarTeam[];
 };
 
 /** Phone: the list, or the players of the chosen team. Laptop: both side by side. */
@@ -33,6 +40,7 @@ export default function TeamsIndex({
     teamMatches,
     playerMatches,
     sameName,
+    similarTeams,
 }: Props) {
     const teamsEditable = canEnterData && !drawn;
 
@@ -66,6 +74,7 @@ export default function TeamsIndex({
                         editable={teamsEditable}
                         playersEditable={canEnterData}
                         matches={teamMatches}
+                        similar={similarTeams}
                     />
                 </div>
                 <div className={cn(cardClass, !selected && 'hidden lg:flex')}>

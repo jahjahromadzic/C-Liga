@@ -11,7 +11,6 @@ use App\Enums\TournamentStatus;
 use App\Models\GameMatch;
 use App\Models\Goal;
 use App\Models\Player;
-use App\Models\Team;
 use App\Models\Tournament;
 use App\Models\TournamentTeam;
 use Illuminate\Support\Collection;
@@ -27,7 +26,7 @@ use Illuminate\Support\Str;
  * @phpstan-type Side array{teamId: int, name: string, goals: list<string>}
  * @phpstan-type PublicMatch array{id: int, stage: string, label: string, status: string, home: Side, away: Side, score: array{int, int}|null, penalties: array{int, int}|null, winner: string|null, forfeit: bool}
  * @phpstan-type Bye array{label: string, name: string}
- * @phpstan-type GroupTable array{name: string, advance: int, rows: list<array{teamId: int, name: string, played: int, won: int, drawn: int, lost: int, goals: string, points: int}>}
+ * @phpstan-type GroupTable array{name: string, advance: int, rows: list<array{teamId: int, name: string, played: int, won: int, drawn: int, lost: int, goals: string, points: int, annulled: bool}>}
  * @phpstan-type Scorer array{id: int, rank: int, name: string, team: string, goals: int}
  */
 final class TournamentPage
@@ -120,6 +119,7 @@ final class TournamentPage
                     'lost' => $row->lost,
                     'goals' => "{$row->goalsFor}:{$row->goalsAgainst}",
                     'points' => $row->points,
+                    'annulled' => $row->annulled,
                 ], $stage->table($group)),
             ];
         }
@@ -132,12 +132,14 @@ final class TournamentPage
     {
         $rows = [];
 
+        $teams = $this->teamNames();
+
         foreach ($this->publicGoals($this->tournament->matches()->pluck('id')->all()) as $goal) {
             if ($goal->player === null) {
                 continue;
             }
 
-            $rows[$goal->player->id] ??= ['id' => $goal->player->id, 'rank' => 0, 'name' => $goal->player->full_name, 'team' => (string) $goal->team?->name, 'goals' => 0];
+            $rows[$goal->player->id] ??= ['id' => $goal->player->id, 'rank' => 0, 'name' => $goal->player->full_name, 'team' => $teams[$goal->team_id] ?? '', 'goals' => 0];
             $rows[$goal->player->id]['goals']++;
         }
 
@@ -184,6 +186,7 @@ final class TournamentPage
             'Mjesto' => $tournament->location,
             'Datum' => $this->dates(),
             'Sistem' => $drawn ? $tournament->format->getLabel() : null,
+            'Trajanje utakmice' => Tournament::MATCH_MINUTES[$tournament->match_minutes] ?? "{$tournament->match_minutes} minuta",
             'Organizator' => $tournament->organizer_name,
             'Nagradni fond' => $this->money($tournament->prize_fund),
             'Prva nagrada' => $this->money($tournament->first_prize),
@@ -212,8 +215,19 @@ final class TournamentPage
             'Najbolji golman' => $name($tournament->best_goalkeeper_id),
             'Fer-plej ekipa' => $tournament->fair_play_team_id === null
                 ? null
-                : Team::query()->find($tournament->fair_play_team_id)?->name,
+                : $this->teamNames()[$tournament->fair_play_team_id] ?? null,
         ]);
+    }
+
+    /** @return array<int, string> team id → the name it uses at this tournament */
+    private function teamNames(): array
+    {
+        $names = [];
+        foreach ($this->tournament->registrations()->with('team')->get() as $entry) {
+            $names[$entry->team_id] = $entry->nameHere();
+        }
+
+        return $names;
     }
 
     /** "11. juni 2027.", "11. – 13. juni 2027." or "30. juli – 1. august 2027." */

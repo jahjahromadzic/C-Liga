@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { NumberPair, toFouls, toText } from '@/components/delegate/number-pair';
+import type { Fouls } from '@/components/delegate/number-pair';
 import {
     Dialog,
     DialogContent,
@@ -12,16 +14,17 @@ type Props = {
     match: MatchRow;
     score: [number, number];
     disabled: boolean;
-    onFinish: (penalties: [number, number] | null) => void;
+    onFinish: (penalties: [number, number] | null, fouls: Fouls) => void;
 };
 
 /** Asks once before the result becomes public; a draw also needs the penalties. */
 export function FinishMatch({ match, score, disabled, onFinish }: Props) {
     const [open, setOpen] = useState(false);
-    const [home, setHome] = useState('');
-    const [away, setAway] = useState('');
+    const [penalties, setPenalties] = useState<[string, string]>(['', '']);
+    const [fouls, setFouls] = useState(toText(match.fouls));
 
     const draw = score[0] === score[1];
+    const [home, away] = penalties;
     const penaltiesEntered = home !== '' && away !== '';
     const penaltiesEqual = penaltiesEntered && Number(home) === Number(away);
     const ready = !draw || (penaltiesEntered && !penaltiesEqual);
@@ -31,14 +34,12 @@ export function FinishMatch({ match, score, disabled, onFinish }: Props) {
 
         if (ready) {
             setOpen(false);
-            onFinish(draw ? [Number(home), Number(away)] : null);
+            onFinish(
+                draw ? [Number(home), Number(away)] : null,
+                toFouls(fouls),
+            );
         }
     };
-
-    const fields = [
-        { id: 'home-penalties', name: match.home, value: home, set: setHome },
-        { id: 'away-penalties', name: match.away, value: away, set: setAway },
-    ];
 
     return (
         <>
@@ -51,45 +52,34 @@ export function FinishMatch({ match, score, disabled, onFinish }: Props) {
                 Završi utakmicu
             </button>
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="bg-white font-guest text-coal">
+                <DialogContent
+                    className="bg-white font-guest text-coal"
+                    onOpenAutoFocus={(event) => {
+                        // Fouls are not required: do not open the keyboard for them.
+                        if (!draw) {
+                            event.preventDefault();
+                            (event.currentTarget as HTMLElement).focus();
+                        }
+                    }}
+                >
                     <DialogTitle className="pr-6 text-xl font-bold">
                         Završiti utakmicu?
                     </DialogTitle>
                     <DialogDescription className="text-lg font-semibold text-coal">
                         {match.home} {score[0]} : {score[1]} {match.away}
                     </DialogDescription>
-                    <form onSubmit={submit} className="flex flex-col gap-4">
+                    <form onSubmit={submit} className="flex flex-col gap-5">
                         {draw && (
                             <div>
-                                <p>Neriješeno. Upiši rezultat penala:</p>
-                                <div className="mt-3 grid grid-cols-2 gap-3">
-                                    {fields.map((field) => (
-                                        <div key={field.id} className="min-w-0">
-                                            <label
-                                                htmlFor={field.id}
-                                                className="block truncate font-semibold"
-                                            >
-                                                {field.name}
-                                            </label>
-                                            <input
-                                                id={field.id}
-                                                value={field.value}
-                                                onChange={(event) =>
-                                                    field.set(
-                                                        event.target.value.replace(
-                                                            /\D/g,
-                                                            '',
-                                                        ),
-                                                    )
-                                                }
-                                                inputMode="numeric"
-                                                maxLength={2}
-                                                autoComplete="off"
-                                                className="mt-1 h-14 w-full rounded-xl border border-dim/60 text-center text-2xl font-bold outline-none focus-visible:ring-2 focus-visible:ring-coal"
-                                            />
-                                        </div>
-                                    ))}
-                                </div>
+                                <p className="mb-2">
+                                    Neriješeno. Upiši rezultat penala:
+                                </p>
+                                <NumberPair
+                                    id="penalties"
+                                    match={match}
+                                    value={penalties}
+                                    onChange={setPenalties}
+                                />
                                 {penaltiesEqual && (
                                     <p className="mt-2 font-semibold text-red-700">
                                         Penali ne mogu biti neriješeni.
@@ -97,6 +87,18 @@ export function FinishMatch({ match, score, disabled, onFinish }: Props) {
                                 )}
                             </div>
                         )}
+                        <div>
+                            <p className="mb-2">
+                                Prekršaji u cijeloj utakmici (možeš upisati i
+                                kasnije):
+                            </p>
+                            <NumberPair
+                                id="fouls"
+                                match={match}
+                                value={fouls}
+                                onChange={setFouls}
+                            />
+                        </div>
                         <div className="flex gap-2">
                             <button
                                 type="submit"

@@ -25,7 +25,7 @@ class TeamForm
                             ->required()
                             ->maxLength(255)
                             ->placeholder('Boss Star')
-                            ->helperText('Osnovni naziv, bez dodatka sponzora za pojedinačni turnir. Bodovi lige idu na ovaj naziv.')
+                            ->helperText('Osnovni naziv, bez sponzora. Ovdje se ispravljaju samo greške u pisanju: ekipa s novim imenom je nova ekipa, bez starih bodova (čl. 1.4).')
                             ->dehydrateStateUsing(fn (string $state): string => Str::squish($state))
                             ->rule(fn (?Team $record): Closure => self::uniqueNameRule($record)),
                         TextInput::make('place')

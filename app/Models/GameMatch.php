@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'tournament_id', 'group_id', 'stage', 'round', 'match_no', 'scheduled_at',
     'home_entry_id', 'away_entry_id', 'home_score', 'away_score',
-    'home_penalties', 'away_penalties', 'result_type', 'winner_entry_id', 'status', 'notes',
+    'home_penalties', 'away_penalties', 'home_fouls', 'away_fouls', 'result_type', 'winner_entry_id', 'status', 'notes',
 ])]
 class GameMatch extends Model
 {
@@ -39,6 +39,8 @@ class GameMatch extends Model
             'away_score' => 'integer',
             'home_penalties' => 'integer',
             'away_penalties' => 'integer',
+            'home_fouls' => 'integer',
+            'away_fouls' => 'integer',
         ];
     }
 
@@ -109,5 +111,11 @@ class GameMatch extends Model
     public function wentToPenalties(): bool
     {
         return $this->home_penalties !== null && $this->away_penalties !== null;
+    }
+
+    /** Team fouls (čl. 18) were entered for both teams. */
+    public function hasFouls(): bool
+    {
+        return $this->home_fouls !== null && $this->away_fouls !== null;
     }
 }

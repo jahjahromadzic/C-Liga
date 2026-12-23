@@ -48,7 +48,7 @@ final class KnownPlayers
             'id' => $player->id,
             'name' => trim("{$player->last_name} {$player->first_name}"),
             'teams' => array_values($teams->all()),
-            'takenBy' => $here === null ? null : (string) $here->registration?->team?->name,
+            'takenBy' => $here === null ? null : (string) $here->registration?->nameHere(),
         ];
     }
 }

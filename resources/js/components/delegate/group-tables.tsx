@@ -75,6 +75,11 @@ export function GroupTables({ tournamentId, groups, canEnterData }: Props) {
                                     </td>
                                     <td className="py-2 pl-2 font-semibold">
                                         {row.name}
+                                        {row.annulled && (
+                                            <span className="block text-sm font-normal text-dim">
+                                                Utakmice poništene
+                                            </span>
+                                        )}
                                     </td>
                                     <Cell>{row.played}</Cell>
                                     <Cell wide>{row.won}</Cell>

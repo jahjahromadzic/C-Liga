@@ -3,9 +3,11 @@
 namespace Tests\Feature\Delegate;
 
 use App\Enums\ChargeStatus;
+use App\Enums\ChargeType;
 use App\Enums\MatchStatus;
 use App\Enums\TournamentStatus;
 use App\League\KnockoutDraw;
+use App\League\MatchSheet;
 use App\League\TopScorers;
 use App\Models\Card;
 use App\Models\Charge;
@@ -306,6 +308,56 @@ class MatchesTest extends TestCase
 
         $this->assertSame([3, 0], [$this->match->home_score, $this->match->away_score]);
         $this->assertSame(0, Charge::count());
+    }
+
+    public function test_a_better_result_stays_when_the_match_is_stopped(): void
+    {
+        foreach (range(0, 5) as $seen) {
+            $this->goal($seen);
+        }
+        $this->goal(6, 'Gata');
+        $this->notPlayed('forfeit', 'Gata');
+
+        $this->assertSame([6, 1], [$this->match->home_score, $this->match->away_score]);
+        $this->assertFalse($this->match->isForfeit());
+        $this->assertSame($this->entries['Tržac']->id, $this->match->winner_entry_id);
+    }
+
+    public function test_the_better_team_still_loses_three_nil_when_it_gives_up(): void
+    {
+        foreach (range(0, 4) as $seen) {
+            $this->goal($seen);
+        }
+        $this->notPlayed('forfeit', 'Tržac');
+
+        $this->assertSame([0, 3], [$this->match->home_score, $this->match->away_score]);
+        $this->assertTrue($this->match->isForfeit());
+    }
+
+    public function test_a_team_that_did_not_come_plays_the_next_tournament_only_when_it_pays(): void
+    {
+        $fine = Charge::create([
+            'season_id' => $this->tournament->season_id,
+            'team_id' => $this->entries['Gata']->team_id,
+            'type' => ChargeType::NoShow,
+            'amount' => 50,
+            'status' => ChargeStatus::Unpaid,
+        ]);
+
+        // Made at this very tournament it stops nobody.
+        $fine->update(['tournament_id' => $this->tournament->id]);
+        $this->assertNull(MatchSheet::startProblem($this->match));
+
+        $here = $this->tournament;
+        $this->tournament(status: TournamentStatus::Approved);
+        $fine->update(['tournament_id' => $this->tournament->id]);
+        $this->tournament = $here;
+
+        $this->assertStringContainsString('Gata', (string) MatchSheet::startProblem($this->match));
+
+        $this->send('fine', ['charge_id' => $fine->id]);
+        $this->assertNull(MatchSheet::startProblem($this->match));
+        $this->assertSame(ChargeStatus::Paid, $fine->refresh()->status);
     }
 
     public function test_a_team_that_won_without_playing_and_then_left_is_not_fined(): void

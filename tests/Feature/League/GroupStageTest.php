@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\League;
 
+use App\Enums\MatchResultType;
 use App\Enums\MatchStage;
 use App\Enums\MatchStatus;
 use App\Enums\RegistrationStatus;
@@ -294,6 +295,24 @@ class GroupStageTest extends TestCase
 
         $this->expectException(DrawException::class);
         (new KnockoutDraw($this->tournament))->drawRandom();
+    }
+
+    public function test_an_awarded_result_cancels_all_matches_of_the_team_that_lost_it(): void
+    {
+        $this->newTournament('A', 'B', 'C', 'X1', 'X2', 'X3');
+        $this->drawGroups(['A' => ['A', 'B', 'C'], 'B' => ['X1', 'X2', 'X3']], 1);
+        $this->play('C', 'B', 5, 0); // C beat B, then did not come to play A
+        $this->play('A', 'C', 3, 0);
+        $this->play('B', 'A', 1, 0);
+        GameMatch::query()
+            ->where('winner_entry_id', $this->id('A'))
+            ->update(['result_type' => MatchResultType::Forfeit]);
+
+        // Only B–A counts. With all matches everybody has 3 points and C would be first on goals.
+        $this->assertSame(['B', 'A', 'C'], $this->order('A'));
+        $last = (new GroupStandings($this->group('A')))->rows()->last();
+        $this->assertTrue($last?->annulled);
+        $this->assertSame([0, 0], [$last->played, $last->points]);
     }
 
     public function test_disqualified_team_and_its_matches_are_left_out(): void

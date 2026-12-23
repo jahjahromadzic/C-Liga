@@ -129,7 +129,7 @@ export default function MatchesIndex({
                                 className="mt-3 flex h-12 items-center justify-center rounded-full bg-league px-5 font-bold text-coal outline-none focus-visible:ring-2 focus-visible:ring-coal"
                             >
                                 {finalDrawn
-                                    ? 'Upiši najbolje i predaj turnir'
+                                    ? 'Upiši podatke i pošalji karton'
                                     : 'Idi na žrijeb'}
                             </Link>
                         )}

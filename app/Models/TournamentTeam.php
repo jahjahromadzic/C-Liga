@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\RegistrationStatus;
+use App\League\TeamName;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  * Extends Pivot so it can also be used as the pivot of Team ↔ Tournament.
  *
  * @property RegistrationStatus $status
+ * @property string|null $sponsor
  * @property bool $is_reentry
  * @property int|null $reentry_of_id
  * @property CarbonImmutable|null $entry_fee_paid_at
@@ -24,7 +26,7 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  * @property-read int $roster_entry_id
  */
 #[Fillable([
-    'tournament_id', 'team_id', 'group_id', 'group_position', 'is_reentry', 'reentry_of_id', 'seed', 'status',
+    'tournament_id', 'team_id', 'sponsor', 'group_id', 'group_position', 'is_reentry', 'reentry_of_id', 'seed', 'status',
     'placement', 'round_reached', 'points', 'registered_by', 'entry_fee_paid_at', 'entry_fee_received_by',
 ])]
 class TournamentTeam extends Pivot
@@ -65,10 +67,16 @@ class TournamentTeam extends Pivot
         return $this->belongsTo(TournamentGroup::class, 'group_id');
     }
 
-    /** Team name; a re-entry is marked with *, as in the league's tables. */
+    /** The name at this tournament, with the sponsor (čl. 5.4). The league table has the team's own name. */
+    public function nameHere(): string
+    {
+        return (new TeamName((string) $this->team?->name))->with($this->sponsor);
+    }
+
+    /** nameHere(); a re-entry is marked with *, as in the league's tables. */
     public function displayName(): string
     {
-        return $this->team?->name.($this->is_reentry ? ' *' : '');
+        return $this->nameHere().($this->is_reentry ? ' *' : '');
     }
 
     /**

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { ConfirmButton } from '@/components/delegate/controls';
 import { FinishMatch } from '@/components/delegate/finish-match';
+import { MatchFouls } from '@/components/delegate/match-fouls';
 import { NotPlayed } from '@/components/delegate/not-played';
 import { Scoreboard } from '@/components/delegate/scoreboard';
 import { useSave } from '@/hooks/use-save';
@@ -11,6 +12,7 @@ import {
     card,
     fine,
     finish,
+    fouls as saveFouls,
     goal,
     notPlayed,
     reopen,
@@ -51,6 +53,7 @@ export function MatchPanel({
         <NotPlayed
             key={sheet.seen}
             sheet={sheet}
+            score={score}
             disabled={busy}
             onConfirm={(reason, entryId) =>
                 save(notPlayed(params), { reason, entry_id: entryId })
@@ -114,13 +117,16 @@ export function MatchPanel({
                             className="rounded-xl border border-red-700 p-4"
                         >
                             <p className="mb-3 text-lg font-semibold">
-                                Crveni karton: {item.player} ({item.team}),{' '}
-                                {item.amount} KM nije plaćeno
+                                {item.type}:{' '}
+                                {item.player
+                                    ? `${item.player} (${item.team})`
+                                    : item.team}
+                                , {item.amount} KM nije plaćeno
                             </p>
                             <ConfirmButton
                                 disabled={busy}
                                 question={`Da li je plaćeno ${item.amount} KM?`}
-                                detail={`${item.player}, ${item.team}. Uplata se bilježi na tvoje ime.`}
+                                detail={`${item.player ? `${item.player}, ` : ''}${item.team}. Uplata se bilježi na tvoje ime.`}
                                 confirmLabel="Da, plaćeno je"
                                 onConfirm={() =>
                                     save(fine(params), { charge_id: item.id })
@@ -293,10 +299,12 @@ export function MatchPanel({
                                 match={match}
                                 score={score}
                                 disabled={busy}
-                                onFinish={(penalties) =>
+                                onFinish={(penalties, fouls) =>
                                     save(finish(params), {
                                         home_penalties: penalties?.[0] ?? null,
                                         away_penalties: penalties?.[1] ?? null,
+                                        home_fouls: fouls[0],
+                                        away_fouls: fouls[1],
                                         seen: sheet.seen,
                                     })
                                 }
@@ -305,6 +313,15 @@ export function MatchPanel({
                     </>
                 )}
                 {canEnterData && sheet.problem && notPlayedButton}
+                {canEnterData && !sheet.open && !match.forfeit && (
+                    <MatchFouls
+                        key={match.fouls.join('-')}
+                        match={match}
+                        onSave={([home_fouls, away_fouls]) =>
+                            save(saveFouls(params), { home_fouls, away_fouls })
+                        }
+                    />
+                )}
                 {canEnterData && !sheet.open && (
                     <button
                         type="button"

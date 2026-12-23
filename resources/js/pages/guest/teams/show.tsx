@@ -17,6 +17,8 @@ import type { TournamentSummary, TournamentWithMatches } from '@/types/guest';
 type PlayedTournament = {
     tournament: TournamentSummary;
     season: number;
+    /** The name with a sponsor it played under, when it was not just its own. */
+    as: string | null;
     /** Both only after the league approved the tournament. */
     placement: number | null;
     points: number | null;
@@ -195,7 +197,7 @@ function LastMatches({ tournament, matches }: TournamentWithMatches) {
     );
 }
 
-function Played({ tournament, placement, points }: PlayedTournament) {
+function Played({ tournament, as, placement, points }: PlayedTournament) {
     return (
         <li className="border-t border-rule">
             <Link
@@ -209,6 +211,11 @@ function Played({ tournament, placement, points }: PlayedTournament) {
                     <span className="block text-sm leading-5 text-dim">
                         {tournament.dates}
                     </span>
+                    {as && (
+                        <span className="block text-sm leading-5 text-dim">
+                            Kao {as}
+                        </span>
+                    )}
                 </span>
                 {placement !== null ? (
                     <span className="shrink-0 text-right">

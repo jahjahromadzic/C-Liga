@@ -35,7 +35,7 @@ use Inertia\Response;
  * Rules: docs/LEAGUE_RULES.md, sections 7, 9, 10 and 13.
  *
  * @phpstan-type Named array{id: int, name: string}
- * @phpstan-type GroupTable array{id: int, name: string, advance: int, rows: list<array{id: int, name: string, played: int, won: int, drawn: int, lost: int, goals: string, points: int}>, tie: list<Named>, decided: bool}
+ * @phpstan-type GroupTable array{id: int, name: string, advance: int, rows: list<array{id: int, name: string, played: int, won: int, drawn: int, lost: int, goals: string, points: int, annulled: bool}>, tie: list<Named>, decided: bool}
  */
 class DrawController extends Controller
 {
@@ -278,6 +278,7 @@ class DrawController extends Controller
                     'lost' => $row->lost,
                     'goals' => "{$row->goalsFor}:{$row->goalsAgainst}",
                     'points' => $row->points,
+                    'annulled' => $row->annulled,
                 ], $rows),
                 'tie' => $this->named($tie),
                 'decided' => $tie !== [] && $tie[0]->group_position !== null,

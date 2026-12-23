@@ -6,6 +6,7 @@ use App\Enums\RegistrationStatus;
 use App\Http\Controllers\Controller;
 use App\League\KnownPlayers;
 use App\League\Roster;
+use App\League\TeamName;
 use App\League\TeamRegistration;
 use App\Models\Player;
 use App\Models\Season;
@@ -47,10 +48,41 @@ class TeamController extends Controller
     {
         Gate::authorize('enterData', $tournament);
 
-        $data = $request->validate(['name' => ['required', 'string', 'max:255']], attributes: ['name' => 'naziv ekipe']);
-        $entry = (new TeamRegistration($tournament, $user))->register($data['name']);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            // His answer when the name looks like a team the league already has.
+            'team_id' => ['nullable', 'integer', 'exists:teams,id'],
+            'another_team' => ['boolean'],
+        ], attributes: ['name' => 'naziv ekipe']);
+
+        $name = new TeamName($data['name']);
+        $team = isset($data['team_id']) ? Team::query()->whereKey($data['team_id'])->firstOrFail() : null;
+        $another = (bool) ($data['another_team'] ?? false);
+
+        if ($team === null && ! $another && $name->known() === null) {
+            $similar = $name->similar();
+
+            if ($similar !== []) {
+                return back()
+                    ->withErrors(['similar' => 'Slična ekipa već postoji.'])
+                    ->with('similar_teams', array_map(fn (Team $team): int => $team->id, $similar));
+            }
+        }
+
+        $entry = (new TeamRegistration($tournament, $user))->register($name->full, $team, $another);
 
         return redirect()->route('delegate.teams.show', [$tournament, $entry]);
+    }
+
+    /** The sponsor in the name of the team, only at this tournament. */
+    public function update(Request $request, Tournament $tournament, TournamentTeam $registration, #[CurrentUser] User $user): RedirectResponse
+    {
+        Gate::authorize('enterData', $tournament);
+
+        $data = $request->validate(['sponsor' => ['nullable', 'string', 'max:150']], attributes: ['sponsor' => 'sponzor']);
+        (new TeamRegistration($tournament, $user))->setSponsor($registration, $data['sponsor'] ?? null);
+
+        return back();
     }
 
     public function destroy(Tournament $tournament, TournamentTeam $registration, #[CurrentUser] User $user): RedirectResponse
@@ -78,6 +110,8 @@ class TeamController extends Controller
             'limits' => $this->limits($season),
             'teamMatches' => fn (): array => $selected === null ? $this->findTeams($tournament, $search) : [],
             'playerMatches' => fn (): array => $selected === null ? [] : $this->findPlayers($tournament, $search),
+            // After a new team was typed whose name looks like one the league already has.
+            'similarTeams' => $this->similarTeams($tournament, (array) $request->session()->get('similar_teams', [])),
             // After a new player was typed whose name somebody already has.
             'sameName' => $this->players($tournament, Player::query()->whereKey((array) $request->session()->get('same_name', []))->orderBy('id')->get()),
         ]);
@@ -92,17 +126,17 @@ class TeamController extends Controller
             ->where('status', RegistrationStatus::Registered)
             ->where('is_reentry', false)
             ->get()
-            ->sortBy(fn (TournamentTeam $entry): string => Str::lower((string) $entry->team?->name))
+            ->sortBy(fn (TournamentTeam $entry): string => Str::lower($entry->nameHere()))
             ->map(fn (TournamentTeam $entry): array => [
                 'id' => $entry->id,
-                'name' => (string) $entry->team?->name,
+                'name' => $entry->nameHere(),
                 'playerCount' => (int) $entry->getAttribute('players_count'),
             ]);
 
         return array_values($entries->all());
     }
 
-    /** @return array{id: int, name: string, canCopy: bool, players: list<array{id: int, number: int|null, name: string, extra: bool}>} */
+    /** @return array{id: int, name: string, leagueName: string, sponsor: string|null, lastSponsor: string|null, canCopy: bool, players: list<array{id: int, number: int|null, name: string, extra: bool}>} */
     private function roster(TournamentTeam $entry, User $user): array
     {
         $players = $entry->players()->with('player')->orderBy('id')->get()
@@ -115,10 +149,25 @@ class TeamController extends Controller
 
         return [
             'id' => $entry->id,
-            'name' => (string) $entry->team?->name,
+            'name' => $entry->nameHere(),
+            'leagueName' => (string) $entry->team?->name,
+            'sponsor' => $entry->sponsor,
+            'lastSponsor' => $this->lastSponsor($entry),
             'canCopy' => $players->isEmpty() && (new Roster($entry, $user))->lastEntry() !== null,
             'players' => array_values($players->all()),
         ];
+    }
+
+    /** What the team had in its name the last time it had a sponsor. */
+    private function lastSponsor(TournamentTeam $entry): ?string
+    {
+        return TournamentTeam::query()
+            ->where('team_id', $entry->team_id)
+            ->where('tournament_id', '!=', $entry->tournament_id)
+            ->whereNotNull('sponsor')
+            ->latest('id')
+            ->first()
+            ?->sponsor;
     }
 
     /** @return array{max: int, fee: int} */
@@ -146,6 +195,23 @@ class TeamController extends Controller
             ->map(fn (Team $team): string => $team->name);
 
         return array_values($names->all());
+    }
+
+    /**
+     * @param  array<mixed>  $ids
+     * @return list<array{id: int, name: string, here: bool}>
+     */
+    private function similarTeams(Tournament $tournament, array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $here = $tournament->registrations()->pluck('team_id')->all();
+        $teams = Team::query()->whereKey($ids)->orderBy('name')->get()
+            ->map(fn (Team $team): array => ['id' => $team->id, 'name' => $team->name, 'here' => in_array($team->id, $here, true)]);
+
+        return array_values($teams->all());
     }
 
     /** @return list<KnownPlayer> */

@@ -108,7 +108,7 @@ final readonly class TournamentDay
         }
 
         if ((new TournamentSubmission($this->tournament))->problem() === null) {
-            return $this->make('submission', 'Sve utakmice su završene', 'Upiši najbolje i predaj turnir', 'Idi na predaju');
+            return $this->make('submission', 'Sve utakmice su završene', 'Upiši podatke i pošalji karton', 'Idi na predaju');
         }
 
         return $this->tournament->isFinals() ? $this->finalsStep() : $this->drawStep();

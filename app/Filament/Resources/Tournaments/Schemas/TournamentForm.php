@@ -91,6 +91,12 @@ class TournamentForm
                             ->native(false)
                             ->displayFormat('d.m.Y.')
                             ->afterOrEqual('starts_on'),
+                        Select::make('match_minutes')
+                            ->label('Trajanje utakmice')
+                            ->options(Tournament::MATCH_MINUTES)
+                            ->required()
+                            ->default(20)
+                            ->helperText('Određuje organizator (čl. 5.15).'),
                     ]),
 
                 Section::make('Organizator')
@@ -106,6 +112,7 @@ class TournamentForm
                             ->label('Telefon organizatora')
                             ->tel()
                             ->maxLength(30),
+                        self::text('organizer_president', 'Predsjednik organizacionog odbora'),
                     ]),
 
                 Section::make('Novac')
@@ -142,6 +149,20 @@ class TournamentForm
                                 ->orderBy('name')
                                 ->pluck('name', 'id')
                                 ->all()),
+                    ]),
+
+                Section::make('Službena lica i sadržaj')
+                    ->description('Upisuje ih delegat na kraju turnira, za karton turnira. Ovdje se mogu ispraviti.')
+                    ->columns(2)
+                    ->columnSpanFull()
+                    ->collapsible()
+                    ->visible(fn (?Tournament $record): bool => $record?->matches()->exists() ?? false)
+                    ->schema([
+                        self::text('referees', 'Suci'),
+                        self::text('leader', 'Voditelj turnira'),
+                        self::text('timekeeper', 'Osoba na semaforu'),
+                        self::text('medical_staff', 'Sanitet'),
+                        self::text('extras', 'Dodatni sadržaj')->columnSpanFull(),
                     ]),
 
                 Section::make('Delegat i status')
@@ -191,10 +212,15 @@ class TournamentForm
                 ->with(['player', 'registration.team'])
                 ->get()
                 ->mapWithKeys(fn (TournamentPlayer $row): array => [
-                    $row->player_id => "{$row->player?->last_name} {$row->player?->first_name} ({$row->registration?->team?->name})",
+                    $row->player_id => "{$row->player?->last_name} {$row->player?->first_name} ({$row->registration?->nameHere()})",
                 ])
                 ->sort()
                 ->all());
+    }
+
+    private static function text(string $name, string $label): TextInput
+    {
+        return TextInput::make($name)->label($label)->maxLength(255);
     }
 
     private static function money(string $name, string $label): TextInput

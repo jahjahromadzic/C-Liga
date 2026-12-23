@@ -2,9 +2,13 @@ import { router, useForm } from '@inertiajs/react';
 import { X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { DetailField } from '@/components/delegate/detail-field';
 import { ScrollArea } from '@/components/delegate/screen';
 import { copy, destroy, store, update } from '@/routes/delegate/players';
-import { destroy as removeTeam } from '@/routes/delegate/teams';
+import {
+    destroy as removeTeam,
+    update as updateTeam,
+} from '@/routes/delegate/teams';
 import { show as showPlayer } from '@/routes/players';
 import type { PlayerMatch, Roster, RosterPlayer } from '@/types/delegate';
 
@@ -38,6 +42,16 @@ export function RosterPanel({
                     Igrača: {roster.players.length}, najviše {limits.max}
                 </span>
             </div>
+
+            {canEdit ? (
+                <Sponsor team={team} roster={roster} drawn={!canRemoveTeam} />
+            ) : (
+                roster.name !== roster.leagueName && (
+                    <p className="mt-1 shrink-0 text-dim">
+                        U tabeli lige: {roster.leagueName}
+                    </p>
+                )
+            )}
 
             {canEdit && roster.canCopy && (
                 <button
@@ -96,6 +110,50 @@ export function RosterPanel({
 }
 
 type TeamParams = { tournament: number; registration: number };
+
+/** Added to the name of the team only at this tournament; the points go to the league name. */
+function Sponsor({
+    team,
+    roster,
+    drawn,
+}: {
+    team: TeamParams;
+    roster: Roster;
+    /** After the draw a sponsor can be added, not changed (čl. 5.4). */
+    drawn: boolean;
+}) {
+    const save = (sponsor: string | null) =>
+        router.patch(updateTeam(team), { sponsor }, { preserveScroll: true });
+
+    return (
+        <div className="mt-3 shrink-0">
+            <DetailField
+                key={`${roster.id}-${roster.sponsor}`}
+                id="sponsor"
+                label="Sponzor u imenu (ako ga ima)"
+                placeholder="Npr. Autoservis ASKO"
+                value={roster.sponsor}
+                disabled={drawn && roster.sponsor !== null}
+                onSave={save}
+            />
+            {roster.sponsor === null && roster.lastSponsor !== null && (
+                <button
+                    type="button"
+                    onClick={() => save(roster.lastSponsor)}
+                    className="mt-2 min-h-11 cursor-pointer rounded-xl border border-stone px-4 py-1.5 text-left leading-5 font-semibold outline-none hover:bg-league-mist focus-visible:ring-2 focus-visible:ring-coal"
+                >
+                    Kao prošli put: {roster.lastSponsor}
+                </button>
+            )}
+            {roster.sponsor !== null && (
+                <p className="mt-1.5 text-sm text-dim">
+                    Samo na ovom turniru. Bodovi idu ekipi {roster.leagueName}.
+                    {drawn && ' Poslije žrijeba se ne mijenja.'}
+                </p>
+            )}
+        </div>
+    );
+}
 
 function PlayerRow({
     team,

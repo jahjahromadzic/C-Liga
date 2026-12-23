@@ -69,10 +69,20 @@ export type RosterPlayer = {
 
 export type Roster = {
     id: number;
+    /** At this tournament, maybe with a sponsor. */
     name: string;
+    /** In the league table. */
+    leagueName: string;
+    /** Added to the name only here. */
+    sponsor: string | null;
+    /** From another tournament, to offer it again. */
+    lastSponsor: string | null;
     canCopy: boolean;
     players: RosterPlayer[];
 };
+
+/** A team of the league whose name looks like the one just typed. "here": already at this tournament. */
+export type SimilarTeam = { id: number; name: string; here: boolean };
 
 export type PlayerMatch = {
     id: number;
@@ -112,6 +122,8 @@ export type GroupTable = {
         lost: number;
         goals: string;
         points: number;
+        /** Its matches do not count: it lost one by an awarded result. */
+        annulled: boolean;
     }[];
     /** Equal on every rule at the line for going through: the delegate decides. */
     tie: NamedTeam[];
@@ -147,6 +159,8 @@ export type MatchRow = {
     status: 'finished' | 'on_pitch' | 'next' | 'upcoming' | 'cancelled';
     score: [number, number] | null;
     penalties: [number, number] | null;
+    /** Team fouls of the whole match; null when they were not entered. */
+    fouls: [number | null, number | null];
     winner: 'home' | 'away' | null;
     forfeit: boolean;
 };
@@ -180,8 +194,16 @@ export type MatchSheet = {
     open: boolean;
     /** Why the match cannot start yet. */
     problem: string | null;
-    /** Unpaid red card fines to settle at this match. */
-    fines: { id: number; player: string; team: string; amount: number }[];
+    /** Unpaid fines to settle before somebody here may play. */
+    fines: {
+        id: number;
+        /** "Crveni karton", "Nedolazak ekipe" */
+        type: string;
+        /** null: the team owes it. */
+        player: string | null;
+        team: string;
+        amount: number;
+    }[];
     /** Penalty for a team that never came. */
     absence: { points: number; fine: number };
     home: SheetSide;
@@ -193,6 +215,15 @@ export type MatchSheet = {
 
 /** A player (detail: his team) or a team that can get an award. */
 export type AwardOption = { id: number; name: string; detail: string };
+
+/** Officials and the like, for the Karton turnira. */
+export type DetailName =
+    | 'organizer_president'
+    | 'leader'
+    | 'referees'
+    | 'timekeeper'
+    | 'medical_staff'
+    | 'extras';
 
 export type AwardName =
     | 'top_scorer'

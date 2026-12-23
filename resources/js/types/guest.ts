@@ -43,6 +43,8 @@ export type GroupTable = {
         lost: number;
         goals: string;
         points: number;
+        /** Its matches do not count: it lost one by an awarded result. */
+        annulled: boolean;
     }[];
 };
 

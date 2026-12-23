@@ -15,7 +15,8 @@ use Illuminate\Support\Collection;
  * Win 3, draw 1, loss 0. A draw goes to 6 m penalties, which only decide the order.
  * Order: points → head-to-head points among the tied teams → penalties won against them
  * (čl. 10.13) → goal difference → goals scored. Still equal: marked as tied, the admin decides
- * (earlier years, lots). A disqualified team and all its matches are left out (čl. 6.13).
+ * (earlier years, lots). A disqualified team and all its matches are left out. A team that lost a
+ * match by an awarded result stays in the table, last, but none of its matches count (čl. 6.13).
  */
 final class GroupStandings
 {
@@ -42,6 +43,10 @@ final class GroupStandings
             ->whereIn('away_entry_id', $entries->keys())
             ->get();
 
+        $annulled = $this->annulled($matches);
+        $matches = $matches->reject(fn (GameMatch $match): bool => in_array($match->home_entry_id, $annulled, true)
+            || in_array($match->away_entry_id, $annulled, true));
+
         $ids = $entries->keys()->map(fn ($id): int => (int) $id)->all();
         $stats = $this->stats($ids, $matches);
 
@@ -60,6 +65,7 @@ final class GroupStandings
 
             foreach ($block as $id) {
                 $keys[$id] = [
+                    in_array($id, $annulled, true) ? 0 : 1,
                     $stats[$id]['points'],
                     $mini[$id]['points'],
                     $mini[$id]['penalties'],
@@ -71,7 +77,7 @@ final class GroupStandings
 
         usort($ids, fn (int $a, int $b): int => $keys[$b] <=> $keys[$a] ?: $a <=> $b);
 
-        return collect($ids)->values()->map(function (int $id, int $index) use ($ids, $keys, $stats, $entries): GroupStandingRow {
+        return collect($ids)->values()->map(function (int $id, int $index) use ($ids, $keys, $stats, $entries, $annulled): GroupStandingRow {
             $entry = $entries->get($id);
             assert($entry instanceof TournamentTeam);
 
@@ -90,8 +96,26 @@ final class GroupStandings
                 points: $stats[$id]['points'],
                 tiedWithNext: $next !== null && $keys[$next] === $keys[$id],
                 tiedWithPrevious: $previous !== null && $keys[$previous] === $keys[$id],
+                annulled: in_array($id, $annulled, true),
             );
         });
+    }
+
+    /**
+     * Teams that lost a match of this group by an awarded result: did not come or gave it up.
+     *
+     * @param  Collection<int, GameMatch>  $matches
+     * @return list<int>
+     */
+    private function annulled(Collection $matches): array
+    {
+        $losers = $matches
+            ->filter(fn (GameMatch $match): bool => $match->isForfeit())
+            ->map(fn (GameMatch $match): int => (int) ($match->winner_entry_id === $match->home_entry_id
+                ? $match->away_entry_id
+                : $match->home_entry_id));
+
+        return array_values($losers->unique()->all());
     }
 
     /**

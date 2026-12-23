@@ -146,6 +146,11 @@ function Group({ group }: { group: GroupTable }) {
                                 <TeamName
                                     team={{ id: row.teamId, name: row.name }}
                                 />
+                                {row.annulled && (
+                                    <span className="block text-sm font-normal text-dim">
+                                        Utakmice poništene
+                                    </span>
+                                )}
                             </th>
                             <td className="text-dim">{row.played}</td>
                             <td className="hidden text-dim sm:table-cell">

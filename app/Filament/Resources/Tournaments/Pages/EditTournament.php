@@ -25,6 +25,7 @@ class EditTournament extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            $this->cardAction(),
             $this->approveAction(),
             $this->reopenAction(),
             // Only an empty tournament can be deleted: registrations and matches would be lost.
@@ -32,6 +33,17 @@ class EditTournament extends EditRecord
                 ->visible(fn (Tournament $record): bool => ! $record->registrations()->exists()
                     && ! $record->matches()->exists()),
         ];
+    }
+
+    /** Karton turnira (PDF), as the delegate sent it, with everything corrected since. */
+    private function cardAction(): Action
+    {
+        return Action::make('card')
+            ->label('Karton (PDF)')
+            ->icon(Heroicon::OutlinedDocumentText)
+            ->color('gray')
+            ->visible(fn (Tournament $record): bool => $record->isHandedOver())
+            ->url(fn (Tournament $record): string => route('delegate.submission.card', $record), shouldOpenInNewTab: true);
     }
 
     private function approveAction(): Action
@@ -106,7 +118,7 @@ class EditTournament extends EditRecord
             ->whereKey($candidates)
             ->with('team')
             ->get()
-            ->mapWithKeys(fn (TournamentTeam $entry): array => [$entry->id => $entry->team->name])
+            ->mapWithKeys(fn (TournamentTeam $entry): array => [$entry->id => $entry->nameHere()])
             ->all();
 
         return [

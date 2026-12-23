@@ -22,6 +22,8 @@ final readonly class GroupStandingRow
         /** Equal on every rule with the team right below: the admin decides (earlier years, lots). */
         public bool $tiedWithNext,
         public bool $tiedWithPrevious,
+        /** Lost a match by an awarded result, so none of its matches count (čl. 6.13). */
+        public bool $annulled = false,
     ) {}
 
     public function tied(): bool

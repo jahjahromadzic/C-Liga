@@ -6,7 +6,6 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { count } from '@/lib/guest';
 import { show as showMatch } from '@/routes/delegate/matches';
 
 type Props = {
@@ -16,6 +15,7 @@ type Props = {
     missing: string[];
     /** Empty, but may stay so. */
     emptyOptional: string[];
+    /** Played matches without team fouls, and the first of them. */
     withoutFouls: { count: number; matchId: number | null };
     unpaidRedCards: number;
     onSend: () => void;
@@ -83,26 +83,16 @@ export function SendCard({
                         </ul>
                     )}
                     {complete && notes.map((note) => <p key={note}>{note}</p>)}
-                    {complete && withoutFouls.matchId !== null && (
-                        <p>
-                            Prekršaji nisu upisani za{' '}
-                            {count(
-                                withoutFouls.count,
-                                'utakmicu',
-                                'utakmice',
-                                'utakmica',
-                            )}
-                            .{' '}
-                            <Link
-                                href={showMatch({
-                                    tournament: tournamentId,
-                                    match: withoutFouls.matchId,
-                                })}
-                                className="font-semibold text-royal underline outline-royal focus-visible:outline-2"
-                            >
-                                Upiši ih
-                            </Link>
-                        </p>
+                    {withoutFouls.matchId !== null && (
+                        <Link
+                            href={showMatch({
+                                tournament: tournamentId,
+                                match: withoutFouls.matchId,
+                            })}
+                            className="flex h-11 items-center font-semibold text-royal underline outline-royal focus-visible:outline-2"
+                        >
+                            Upiši prekršaje
+                        </Link>
                     )}
 
                     <div className="mt-2 flex gap-2">

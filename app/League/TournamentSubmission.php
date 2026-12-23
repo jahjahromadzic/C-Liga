@@ -20,7 +20,8 @@ use Illuminate\Support\Facades\DB;
  * - Possible once every match is finished, the final included.
  * - The top scorer is worked out from the goals. Only when players are still equal after
  *   čl. 11.13 a) (fewer matches) the delegate chooses one of them.
- * - What every Karton of 2026 had must be entered before sending; the rest may stay empty.
+ * - What every Karton of 2026 had must be entered before sending, the team fouls of every played
+ *   match included (čl. 10.17); the rest may stay empty.
  */
 final class TournamentSubmission
 {
@@ -234,6 +235,12 @@ final class TournamentSubmission
 
         if (! $optional && $tournament->charity_amount === null) {
             $empty[] = 'C-Duga';
+        }
+
+        $withoutFouls = $optional ? 0 : $this->withoutFouls()['count'];
+
+        if ($withoutFouls > 0) {
+            $empty[] = "prekršaji (utakmica bez upisa: {$withoutFouls})";
         }
 
         return $empty;

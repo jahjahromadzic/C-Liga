@@ -376,8 +376,9 @@ Code: `app/League/TournamentSubmission.php`.
 - C-Duga: the money collected at the tournament.
 - Before sending, everything that every Karton of 2026 had must be entered: the three best players
   (if there is anybody to choose from), referees, leader, person at the scoreboard, president of the
-  organizing committee and C-Duga (0 when there was none). Fair play, medical staff, extras and team
-  fouls may stay empty; the delegate is told, also about unpaid red cards.
+  organizing committee, C-Duga (0 when there was none) and the team fouls of every played match
+  (dodatak 101, čl. 10.17). Fair play, medical staff and extras may stay empty; the delegate is told,
+  also about unpaid red cards.
 - After submitting the delegate can only look at the tournament. The admin checks and approves it.
 - Third place without a match for it: the admin chooses when approving (Q5).
 
@@ -408,7 +409,8 @@ Code: `app/League/TournamentCard.php` (numbers), `TournamentCardPdf.php`, `resou
   bottom it says whether it is a draft, waiting for the league, or approved.
 - Who may open it: admins and the delegate of the tournament. Never guests.
 - Team fouls (čl. 18, čl. 8.17): two numbers per match, entered when the match ends or later, until
-  the tournament is sent. Never required and not counted live; that is done at the scoreboard.
+  the tournament is sent. A match can end without them, but the tournament cannot be sent. Not
+  counted live; that is done at the scoreboard. A match with an awarded result has none.
 - Left out: 10 m shots, number of trophies, years in the league (nobody enters them yet).
 
 ## Open questions for the league

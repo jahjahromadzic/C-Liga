@@ -21,7 +21,7 @@ use App\Models\User;
  * - start(): the match is on the pitch (guests see "Na terenu", no score).
  * - finish(): final score. A draw always goes to 6 m penalties (čl. 4.13), so the penalties
  *   are required and decide the winner; in a group they only matter for the order.
- * - setFouls(): team fouls, only for the statistics; never required.
+ * - setFouls(): team fouls (čl. 18). A match can end without them, but the tournament is not sent.
  * - forfeit(): par-forfe 3:0 for the team that was ready (čl. 20.6); not for scorers. When that
  *   team already leads by more, its result stays and counts as played (čl. 7.11).
  * - noShow(): the same, plus the penalties when the team never came to the tournament.

@@ -55,7 +55,7 @@ export function FinishMatch({ match, score, disabled, onFinish }: Props) {
                 <DialogContent
                     className="bg-white font-guest text-coal"
                     onOpenAutoFocus={(event) => {
-                        // Fouls are not required: do not open the keyboard for them.
+                        // Fouls can wait: do not open the keyboard for them.
                         if (!draw) {
                             event.preventDefault();
                             (event.currentTarget as HTMLElement).focus();
@@ -89,8 +89,8 @@ export function FinishMatch({ match, score, disabled, onFinish }: Props) {
                         )}
                         <div>
                             <p className="mb-2">
-                                Prekršaji u cijeloj utakmici (možeš upisati i
-                                kasnije):
+                                Prekršaji u cijeloj utakmici (možeš ih upisati i
+                                kasnije, prije slanja turnira):
                             </p>
                             <NumberPair
                                 id="fouls"

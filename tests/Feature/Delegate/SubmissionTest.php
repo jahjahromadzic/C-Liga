@@ -76,6 +76,7 @@ class SubmissionTest extends TestCase
             $this->post(route('delegate.submission.detail', $this->tournament), ['name' => $name, 'value' => 'Neko Nekić'])->assertRedirect();
         }
 
+        GameMatch::query()->whereNotNull('away_entry_id')->update(['home_fouls' => 4, 'away_fouls' => 3]);
         $this->post(route('delegate.submission.charity', $this->tournament), ['amount' => 701.2]);
         $this->tournament->refresh();
     }
@@ -114,7 +115,7 @@ class SubmissionTest extends TestCase
                 ->where('details.referees', 'Neko Nekić')
                 ->where('missing', [])
                 ->where('emptyOptional', ['sanitet', 'dodatni sadržaj'])
-                ->where('withoutFouls.count', 2));
+                ->where('withoutFouls.count', 0));
 
         $this->post(route('delegate.submission.submit', $this->tournament));
 
@@ -178,9 +179,16 @@ class SubmissionTest extends TestCase
         $this->get(route('delegate.submission.show', $this->tournament))
             ->assertInertia(fn (AssertableInertia $page) => $page->where('missing', ['najbolji igrač', 'najbolji vratar']));
 
-        // Fair play, medical staff, extras and fouls may stay empty.
+        // Fouls of one match are missing.
         $this->award('best_player', $player->id);
         $this->award('best_goalkeeper', $player->id);
+        $match = GameMatch::query()->whereNotNull('away_entry_id')->firstOrFail();
+        $match->update(['away_fouls' => null]);
+        $this->post(route('delegate.submission.submit', $this->tournament));
+        $this->assertSame(TournamentStatus::InProgress, $this->tournament->refresh()->status);
+
+        // Fair play, medical staff and extras may stay empty.
+        $match->update(['away_fouls' => 0]);
         $this->post(route('delegate.submission.submit', $this->tournament));
         $this->assertSame(TournamentStatus::Submitted, $this->tournament->refresh()->status);
     }

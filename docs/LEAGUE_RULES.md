@@ -213,8 +213,11 @@ Nomination for individual awards requires 33 % participation (čl. 19.6).
 
 - There is no live score during a match. Matches often start late, so a running score would be unreliable.
 - The delegate may enter goals during the match or all at once at the end, but guests see nothing
-  until the delegate marks the match as finished. Then the result, scorers, bracket, group table
-  and league table update for everyone (pushed via Reverb, no page reload).
+  until the delegate marks the match as finished. Then the result, scorers, pairs and group table
+  update for everyone who has the page open, within 15 seconds and without a reload. The page
+  asks the server for news (polling); there is no Reverb, because a result every 20 minutes does
+  not need another server that has to run all the time. The league table and the season's scorers
+  change when the league approves the tournament.
 - The public schedule shows the order of matches; kick-off times are only approximate
   ("orijentaciono") and are never used for any calculation.
 - Each match shows a status derived from the order, not from the clock:

@@ -66,6 +66,27 @@ it to teams and sponsors.
 - Public pages (table, scorers, bracket, schedule) look best of all: that is what sponsors and
   players see. They follow ordinary modern web design.
 
+## Public pages (React, phone first)
+
+Code: `pages/guest/*`, frame `components/guest/page.tsx`, data `app/League/TournamentPage.php` and
+`SeasonPage.php`.
+
+- White cards on a light green-grey page, black header (`coal`), league green for what matters now.
+  Font Onest. Always light.
+- Title first, search under it, then tabs. Search also works without č, ć, š, ž and đ.
+- The league table is the main thing on the home page (an earlier season until the new one has a
+  table). Laptop: the tournament being played in one line above it, scorers and next tournaments
+  on the right. Phone: table or scorers in one panel, the match on the pitch just above the menu.
+- Phone: menu at the bottom (Početna, Turniri, Strijelci, Ekipe). Laptop: menu at the top.
+- A guest marks up to three teams with a star. They are remembered in his browser, without an
+  account. The home page and the tournament page show the one that plays first; the others open
+  under it.
+- Scorers of the season are listed without a team, as in the league's Bilten: a player may play for
+  another team at the next tournament. The scorers of one tournament have a team.
+- As in the delegate panel, only the list scrolls, never the whole page (`Panels`, `Panel` and
+  `Block` in `components/guest/cards.tsx`). Panels next to each other are equally high. On a phone
+  they are one under another and the area between the title and the menu scrolls.
+
 ## Delegate panel (React, phone and laptop)
 
 - Used on a phone or on a laptop at the table. Every screen works well on both: one column on

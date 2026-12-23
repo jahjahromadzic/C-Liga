@@ -16,7 +16,7 @@
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
-    /* Delegate panel and public pages (docs/UI_GUIDELINES.md, "Brand") */
+    /* Delegate panel (docs/UI_GUIDELINES.md, "Brand") */
     --font-panel: 'Barlow', ui-sans-serif, system-ui, sans-serif;
     --font-score: 'Barlow Condensed', 'Barlow', ui-sans-serif, sans-serif;
     --color-navy: #0f1e5c;
@@ -28,6 +28,16 @@
     --color-ink: #0b1437;
     --color-ink-soft: #505b80;
     --color-line: #dde2f0;
+
+    /* Public pages (docs/UI_GUIDELINES.md, "Public pages") */
+    --font-guest: 'Onest', ui-sans-serif, system-ui, sans-serif;
+    --color-coal: #101410;
+    --color-fog: #eff2ec;
+    --color-rule: #e8ece5;
+    --color-dim: #565d56;
+    --color-stone: #d3dacd;
+    --color-leaf: #2f5f0e;
+    --color-royal: #1b1bd6;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -158,10 +168,21 @@
     }
 }
 
-/* The delegate panel is always light, also when Windows or the phone uses the dark theme. */
+/* The delegate panel and the public pages are always light, also when the phone uses the dark theme. */
 html:has([data-panel='delegate']) {
     color-scheme: light !important;
     background-color: white;
+}
+
+/* Scrollbars in the colours of the public pages. */
+[data-panel='public'] {
+    --color-line: var(--color-stone);
+    --color-navy-soft: var(--color-dim);
+}
+
+html:has([data-panel='public']) {
+    color-scheme: light !important;
+    background-color: var(--color-fog);
 }
 
 /* Thin scrollbar in the league's colours instead of the system one. */

@@ -13,8 +13,8 @@ void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
-            case name === 'welcome':
-                return null;
+            case name.startsWith('guest/'):
+                return null; // GuestPage is the frame of every public page
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name.startsWith('delegate/'):

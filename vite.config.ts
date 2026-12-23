@@ -25,6 +25,10 @@ export default defineConfig({
                     subsets: ['latin', 'latin-ext'],
                     preload: false,
                 }),
+                bunny('Onest', {
+                    weights: [400, 600, 700, 800],
+                    subsets: ['latin', 'latin-ext'],
+                }),
             ],
         }),
         inertia(),

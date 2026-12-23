@@ -413,7 +413,11 @@ Code: `app/League/TournamentCharges.php`.
 
 Code: `app/League/TournamentCard.php` (numbers), `TournamentCardPdf.php`, `resources/views/pdf`.
 
-- The league makes this one-page document by hand after every tournament (čl. 12.5 obliges the
+- Page 1 is about the tournament, page 2 is the order of all teams with their points (ekipni
+  poredak), which the league makes as a document of its own. Re-entries are marked with * and have no
+  points; teams that did not come are at the bottom. Until the admin approves the tournament page 2
+  says that the order is not final, because he sometimes chooses the third team (čl. 14.6).
+- The league makes this document by hand after every tournament (čl. 12.5 obliges the
   delegate to hand in a report). Here it is worked out from the results. Own design, not a copy.
 - The delegate sends it to the admins instead of only "handing over"; they see it under the bell in
   the admin panel, open the PDF and approve the tournament.

@@ -34,7 +34,7 @@ final class TournamentResult
 
     public function __construct(private readonly Tournament $tournament)
     {
-        $this->entries = $tournament->registrations()->get()->keyBy('id');
+        $this->entries = $tournament->registrations()->with('team')->get()->keyBy('id');
         $this->matches = $tournament->matches()
             ->where('status', MatchStatus::Finished)
             ->get();

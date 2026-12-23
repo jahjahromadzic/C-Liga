@@ -19,11 +19,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Karton turnira: one page about the whole tournament — docs/LEAGUE_RULES.md, section 17.
+ * Karton turnira: one page about the whole tournament and one with the order of all teams (ekipni
+ * poredak) — docs/LEAGUE_RULES.md, section 17.
  * Everything is worked out from what was entered, so it always agrees with the results.
  *
  * @phpstan-type Row array{label: string, value: string|null}
- * @phpstan-type CardData array{title: string, season: int, name: string, location: string, dates: string, podium: list<string>, thirdPlaceOpen: list<string>, final: string|null, figures: list<array{label: string, value: string}>, awards: list<array{label: string, value: string|null, detail: string}>, matches: list<Row>, money: list<Row>, people: list<Row>, extras: string|null, status: string, draft: bool}
+ * @phpstan-type Standing array{place: int, name: string, points: string, earns: bool}
+ * @phpstan-type CardData array{title: string, season: int, name: string, location: string, dates: string, podium: list<string>, thirdPlaceOpen: list<string>, final: string|null, figures: list<array{label: string, value: string}>, awards: list<array{label: string, value: string|null, detail: string}>, matches: list<Row>, money: list<Row>, people: list<Row>, extras: string|null, standings: list<Standing>, standingsNotes: list<string>, status: string, draft: bool}
  */
 final class TournamentCard
 {
@@ -70,6 +72,8 @@ final class TournamentCard
                 ['label' => 'Sanitet', 'value' => $tournament->medical_staff],
             ],
             'extras' => $tournament->extras,
+            'standings' => $this->standings(),
+            'standingsNotes' => $this->standingsNotes(),
             'status' => $this->status(),
             'draft' => ! $tournament->isHandedOver(),
         ];
@@ -116,6 +120,67 @@ final class TournamentCard
         $entries = $this->tournament->registrations()->with('team')->whereKey($candidates)->get();
 
         return array_values($entries->map(fn (TournamentTeam $entry): string => $entry->displayName())->all());
+    }
+
+    /** @return list<Standing> every registration, also re-entries and teams that did not come, as in the league's own document */
+    private function standings(): array
+    {
+        $rows = [];
+
+        if ($this->tournament->isApproved()) {
+            foreach ($this->tournament->registrations()->with('team')->orderBy('placement')->get() as $entry) {
+                $rows[] = $this->standing($entry, (int) $entry->placement, (int) $entry->points);
+            }
+
+            return $rows;
+        }
+
+        foreach ((new TournamentResult($this->tournament))->calculate() as $result) {
+            $rows[] = $this->standing($result->entry, $result->placement, $result->points);
+        }
+
+        return $rows;
+    }
+
+    /** @return Standing */
+    private function standing(TournamentTeam $entry, int $place, int $points): array
+    {
+        $earns = $entry->status->tookPart() && ! $entry->is_reentry && ! $this->tournament->isFinals();
+
+        return [
+            'place' => $place,
+            'name' => $entry->displayName(),
+            'points' => match (true) {
+                $entry->status === RegistrationStatus::NoShow => 'nije došla',
+                $entry->status === RegistrationStatus::Withdrawn => 'odustala',
+                $entry->status === RegistrationStatus::Disqualified => 'diskvalifikovana',
+                $this->tournament->isFinals() => '',
+                default => $earns ? (string) $points : '-',
+            },
+            'earns' => $earns,
+        ];
+    }
+
+    /** @return list<string> */
+    private function standingsNotes(): array
+    {
+        $notes = [];
+
+        if (! $this->tournament->isApproved()) {
+            $third = $this->thirdPlaceOpen();
+            $notes[] = 'Poredak još nije konačan, jer liga nije odobrila turnir.'
+                .($third === [] ? '' : ' Treće mjesto bira admin: '.implode(' ili ', $third).'.');
+        }
+
+        if ($this->tournament->registrations()->where('is_reentry', true)->exists()) {
+            $notes[] = '* Dodatna prijava, ne nosi bodove.';
+        }
+
+        if ($this->tournament->isFinals()) {
+            $notes[] = 'Finale ne nosi bodove za tabelu lige.';
+        }
+
+        return $notes;
     }
 
     private function finalResult(): ?string

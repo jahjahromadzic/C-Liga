@@ -16,6 +16,9 @@ final class TournamentCardPdf
 {
     private const string FONT = 'onest';
 
+    /** The card and the order of the teams. */
+    private const int PAGES = 2;
+
     public static function render(Tournament $tournament): string
     {
         $data = [
@@ -24,8 +27,8 @@ final class TournamentCardPdf
         ];
         $pdf = self::make([...$data, 'compact' => false]);
 
-        // Long names must not push the end of the card to a second page.
-        if ($pdf->getCanvas()->get_page_count() > 1) {
+        // Long names must not push the end of the card to a page of its own.
+        if ($pdf->getCanvas()->get_page_count() > self::PAGES) {
             $pdf = self::make([...$data, 'compact' => true]);
         }
 

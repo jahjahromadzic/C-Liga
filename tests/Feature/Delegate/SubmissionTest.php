@@ -7,6 +7,7 @@ use App\Enums\ChargeType;
 use App\Enums\MatchStage;
 use App\Enums\RegistrationStatus;
 use App\Enums\TournamentStatus;
+use App\Enums\TournamentType;
 use App\Enums\UserRole;
 use App\League\TournamentCard;
 use App\Models\Charge;
@@ -255,6 +256,71 @@ class SubmissionTest extends TestCase
         $this->assertSame(['3', '1', '2', '6'], array_column($card['figures'], 'value'));
         // Teams entered again, but the admin did not enter the price: not "nema".
         $this->assertNull(array_column($card['money'], 'value', 'label')['Dokup']);
+    }
+
+    public function test_the_card_has_the_order_of_all_teams(): void
+    {
+        $this->entry('D', status: RegistrationStatus::NoShow);
+        $this->entry('B', reentryOf: 'B');
+        $this->play();
+
+        $card = (new TournamentCard($this->tournament->refresh()))->data();
+
+        // A won two rounds, C one (it went through without a match).
+        $this->assertSame([
+            [1, 'A', '7'],
+            [2, 'C', '3'],
+            [3, 'B', '1'],
+            [4, 'B *', '-'],
+            [5, 'D', 'nije došla'],
+        ], $this->standings($card['standings']));
+        $this->assertSame([
+            'Poredak još nije konačan, jer liga nije odobrila turnir.',
+            '* Dodatna prijava, ne nosi bodove.',
+        ], $card['standingsNotes']);
+    }
+
+    public function test_the_order_is_final_once_the_admin_chose_the_third_team(): void
+    {
+        $this->entry('D');
+        $this->win('A', 'B', 1);
+        $this->win('C', 'D', 1);
+        $this->win('A', 'C', 2, MatchStage::Final);
+        $this->tournament->update(['status' => TournamentStatus::Submitted]);
+
+        $card = (new TournamentCard($this->tournament->refresh()))->data();
+        $this->assertSame(
+            ['Poredak još nije konačan, jer liga nije odobrila turnir. Treće mjesto bira admin: B ili D.'],
+            $card['standingsNotes'],
+        );
+
+        $this->approve('D');
+        $card = (new TournamentCard($this->tournament->refresh()))->data();
+        $this->assertSame([[1, 'A', '7'], [2, 'C', '3'], [3, 'D', '1'], [4, 'B', '1']], $this->standings($card['standings']));
+        $this->assertSame([], $card['standingsNotes']);
+    }
+
+    public function test_the_order_at_the_finale_has_no_points(): void
+    {
+        $this->tournament(TournamentType::Finals);
+        foreach (['A', 'B', 'C'] as $team) {
+            $this->entry($team);
+        }
+        $this->play();
+        $this->approve();
+
+        $card = (new TournamentCard($this->tournament->refresh()))->data();
+        $this->assertSame([[1, 'A', ''], [2, 'C', ''], [3, 'B', '']], $this->standings($card['standings']));
+        $this->assertSame(['Finale ne nosi bodove za tabelu lige.'], $card['standingsNotes']);
+    }
+
+    /**
+     * @param  list<array{place: int, name: string, points: string, earns: bool}>  $rows
+     * @return list<array{int, string, string}>
+     */
+    private function standings(array $rows): array
+    {
+        return array_map(fn (array $row): array => [$row['place'], $row['name'], $row['points']], $rows);
     }
 
     public function test_before_sending_the_delegate_sees_what_is_not_paid(): void

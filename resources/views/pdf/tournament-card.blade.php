@@ -1,9 +1,17 @@
-{{-- Karton turnira, one A4 page. Dompdf knows no flex or grid, so the columns are tables. --}}
+{{-- Karton turnira: one A4 page about the tournament, one with all teams. Dompdf knows no flex or grid, so the columns are tables. --}}
 @php
     /** @var array<string, mixed> $card TournamentCard::data() */
     /** @var bool $compact smaller, when long names would need a second page */
     // The longest row (biggest win, with two team names) is last and gets the whole width.
     [$left, $right] = array_chunk(array_slice($card['matches'], 0, -1), 6);
+    // More teams than this do not fit under each other on one page.
+    $teams = count($card['standings']);
+    $columns = $teams > 22 ? array_chunk($card['standings'], (int) ceil($teams / 2)) : [$card['standings']];
+    $dense = $compact || $teams > 40;
+    // The third place is not marked while the admin still has to choose it.
+    $marked = $card['thirdPlaceOpen'] ? 2 : 3;
+    // The Finale gives no points.
+    $withPoints = in_array(true, array_column($card['standings'], 'earns'), true);
 @endphp
 <!doctype html>
 <html lang="bs">
@@ -11,7 +19,8 @@
         <meta charset="utf-8">
         <title>Karton turnira: {{ $card['name'] }}</title>
         <style>
-            @page { margin: 0; }
+            {{-- The space at the bottom is for .foot. --}}
+            @page { margin: 0 0 44pt; }
             * { box-sizing: border-box; }
             body { margin: 0; font-family: onest, 'DejaVu Sans', sans-serif; font-size: 9.5pt; line-height: 1.05; color: #101410; }
             table { width: 100%; border-collapse: collapse; }
@@ -48,9 +57,23 @@
             .rows .none { font-weight: normal; color: #565d56; }
             .team { font-weight: normal; color: #565d56; }
 
-            .foot { position: absolute; left: 36pt; right: 36pt; bottom: 20pt; border-top: 0.75pt solid #d3dacd; padding-top: 7pt; font-size: 8.5pt; color: #565d56; }
+            .next { page-break-before: always; }
+            .standings { font-size: 10.5pt; }
+            .standings .top { background: #e6f5d6; }
+            .standings .top td { font-weight: bold; }
+            .standings td { padding: 5.2pt 0 5.4pt; }
+            .standings .place { width: 26pt; text-align: center; color: #565d56; }
+            .standings .names td { border-top: 0; padding-top: 0; font-weight: normal; color: #565d56; }
+            .standings .value { white-space: nowrap; padding-right: 9pt; }
+            .notes { margin-top: 12pt; color: #565d56; line-height: 1.35; }
+
+            .foot { position: fixed; left: 36pt; right: 36pt; bottom: -24pt; border-top: 0.75pt solid #d3dacd; padding-top: 7pt; font-size: 8.5pt; color: #565d56; }
             .draft { color: #101410; font-weight: bold; }
 
+            @if ($dense)
+                .standings { font-size: 9.5pt; }
+                .standings td { padding: 3pt 0 3.2pt; }
+            @endif
             @if ($compact)
                 body { font-size: 8.5pt; }
                 .head { padding: 14pt 36pt 12pt; }
@@ -67,6 +90,16 @@
         </style>
     </head>
     <body>
+        {{-- Fixed, so it is on both pages. --}}
+        <div class="foot">
+            <table>
+                <tr>
+                    <td class="{{ $card['draft'] ? 'draft' : '' }}">{{ $card['status'] }}</td>
+                    <td style="text-align: right;">Malonogometna C-Liga</td>
+                </tr>
+            </table>
+        </div>
+
         <div class="head">
             <table>
                 <tr>
@@ -166,13 +199,35 @@
             </table>
         </div>
 
-        <div class="foot">
+        <div class="head next">
             <table>
                 <tr>
-                    <td class="{{ $card['draft'] ? 'draft' : '' }}">{{ $card['status'] }}</td>
-                    <td style="text-align: right;">Malonogometna C-Liga</td>
+                    <td>
+                        <h1>Ekipni poredak</h1>
+                        <p>{{ $card['name'] }}, {{ $card['dates'] }}</p>
+                    </td>
+                    <td class="number" style="width: 90pt;"><b>{{ $card['title'] }}</b>sezona {{ $card['season'] }}.</td>
                 </tr>
             </table>
+        </div>
+
+        <div class="page">
+            @if (count($columns) === 1)
+                @include('pdf.standings', ['rows' => $columns[0]])
+            @else
+                <table class="columns">
+                    <tr>
+                        <td class="half">@include('pdf.standings', ['rows' => $columns[0]])</td>
+                        <td class="gap"></td>
+                        <td class="half">@include('pdf.standings', ['rows' => $columns[1]])</td>
+                    </tr>
+                </table>
+            @endif
+            <div class="notes">
+                @foreach ($card['standingsNotes'] as $note)
+                    <p>{{ $note }}</p>
+                @endforeach
+            </div>
         </div>
     </body>
 </html>

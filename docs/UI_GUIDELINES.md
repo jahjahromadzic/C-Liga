@@ -17,14 +17,17 @@ Colours taken from the logo: green `#93D250`, blue `#0000FF`, black.
 The pure logo colours are too loud for large areas of a screen, so the UI uses calmer shades
 of the same two colours:
 
-| Role        | Colour    | Use                                                  |
-| ----------- | --------- | ---------------------------------------------------- |
-| Brand green | `#93D250` | accents, highlights, active step, logo background    |
-| Dark green  | `#3F7A16` | green buttons and links on white (readable contrast) |
-| Brand blue  | `#1D3FD6` | headings, primary buttons, links                     |
-| Navy        | `#0F1E5C` | dark header/footer of the public site                |
-| Text        | `#111827` | body text                                            |
-| Background  | `#F7F9F4` | page background with a slight green tint             |
+| Token         | Colour    | Use                                               |
+| ------------- | --------- | ------------------------------------------------- |
+| `league`      | `#93D250` | main buttons (black text), active step, big score |
+| `league-mist` | `#E6F5D6` | what matters now: the next step, a chosen row     |
+| `coal`        | `#101410` | headers, titles of lists, chosen option, text     |
+| `fog`         | `#EFF2EC` | page background, with white cards on it           |
+| `royal`       | `#1B1BD6` | links                                             |
+| `leaf`        | `#2F5F0E` | small green text (readable contrast)              |
+| `dim`         | `#565D56` | less important text                               |
+
+The admin panel (Filament) still has its own theme.
 
 Status colours stay separate from the brand: finished = green, next = amber, needs attention = red.
 
@@ -88,6 +91,14 @@ Code: `pages/guest/*`, frame `components/guest/page.tsx`, data `app/League/Tourn
   they are one under another and the area between the title and the menu scrolls.
 
 ## Delegate panel (React, phone and laptop)
+
+- Same look as the public pages: black header, white cards, font Onest. The main button is always
+  green and there is one per screen.
+- The first screen ("Moji turniri") shows the tournament being played and the one thing to do next
+  ("Počni utakmicu", "Idi na žrijeb", "Idi na predaju"). `app/League/TournamentDay.php` decides
+  what that is. When nothing is being played, it shows the first tournament that comes.
+- A signed-in delegate has his own main menu, on the public pages too: Moji turniri, Tabela,
+  Strijelci, Ekipe (`components/guest/menu.tsx`).
 
 - Used on a phone or on a laptop at the table. Every screen works well on both: one column on
   the phone, the same steps with more room on the laptop (e.g. matches list beside the result form).

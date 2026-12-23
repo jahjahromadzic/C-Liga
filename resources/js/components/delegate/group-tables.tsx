@@ -19,7 +19,7 @@ export function GroupTables({ tournamentId, groups, canEnterData }: Props) {
 
     return (
         <section className="flex flex-col gap-6">
-            <p className="text-ink-soft">
+            <p className="text-dim">
                 {groups[0].advance === 1
                     ? 'Iz grupe prolazi samo prva ekipa.'
                     : 'Iz grupe prolaze prva i druga ekipa.'}
@@ -41,7 +41,7 @@ export function GroupTables({ tournamentId, groups, canEnterData }: Props) {
                             Grupa {group.name}
                         </caption>
                         <thead>
-                            <tr className="border-b border-line text-sm text-ink-soft">
+                            <tr className="border-b border-rule text-sm text-dim">
                                 <th className="w-8 font-semibold">
                                     <span className="sr-only">Mjesto</span>
                                 </th>
@@ -60,7 +60,7 @@ export function GroupTables({ tournamentId, groups, canEnterData }: Props) {
                             {group.rows.map((row, i) => (
                                 <tr
                                     key={row.id}
-                                    className="border-b border-line"
+                                    className="border-b border-rule"
                                 >
                                     <td className="py-2">
                                         <span
@@ -149,12 +149,12 @@ function Tie({
 
     if (!open) {
         return (
-            <p className="rounded-lg bg-league-mist px-4 py-2 font-semibold">
+            <p className="rounded-xl bg-league-mist px-4 py-2 font-semibold">
                 Grupa {group.name}: poredak izjednačenih ekipa je određen.
                 <button
                     type="button"
                     onClick={() => setOpen(true)}
-                    className="ml-2 h-11 cursor-pointer font-semibold text-navy underline outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                    className="ml-2 h-11 cursor-pointer font-semibold text-royal underline outline-none focus-visible:ring-2 focus-visible:ring-coal"
                 >
                     Promijeni
                 </button>
@@ -180,11 +180,11 @@ function Tie({
     };
 
     return (
-        <div className="rounded-lg border-2 border-navy p-4">
+        <div className="rounded-xl border-2 border-coal p-4">
             <p className="text-lg font-bold">
                 Grupa {group.name}: ekipe su potpuno izjednačene
             </p>
-            <p className="mt-1 text-ink-soft">
+            <p className="mt-1 text-dim">
                 Gledaju se plasmani iz ranijih godina, a ako ni to ne odluči,
                 izvlači se. Pritisni ekipu koja je {order.length + 1}. od njih.
             </p>
@@ -204,7 +204,7 @@ function Tie({
                 <button
                     type="button"
                     onClick={() => setOrder(order.slice(0, -1))}
-                    className="mt-3 h-11 cursor-pointer font-semibold text-navy underline outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                    className="mt-3 h-11 cursor-pointer font-semibold text-royal underline outline-none focus-visible:ring-2 focus-visible:ring-coal"
                 >
                     Poništi zadnju
                 </button>

@@ -22,7 +22,7 @@ export function FinalsPairs({ tournamentId, finals, canEnterData }: Props) {
             <ScrollArea className="flex flex-col gap-4">
                 <div>
                     <h2 className="text-2xl font-bold">Finale lige</h2>
-                    <p className="text-ink-soft">
+                    <p className="text-dim">
                         Nema žrijeba. Ekipe i parovi se prave iz tabele lige: 1.
                         krug igraju četvrta i peta, te treća i šesta. Prva i
                         druga čekaju u polufinalu.
@@ -30,7 +30,7 @@ export function FinalsPairs({ tournamentId, finals, canEnterData }: Props) {
                 </div>
 
                 {finals.teams.length > 0 && (
-                    <ol className="divide-y divide-line">
+                    <ol className="divide-y divide-rule">
                         {finals.teams.map((team) => (
                             <li
                                 key={team.id}
@@ -62,7 +62,7 @@ export function FinalsPairs({ tournamentId, finals, canEnterData }: Props) {
                 )}
 
                 {canEnterData && finals.message && (
-                    <p className="rounded-lg bg-league-mist px-4 py-3 text-lg font-semibold">
+                    <p className="rounded-xl bg-league-mist px-4 py-3 text-lg font-semibold">
                         {finals.message}
                     </p>
                 )}
@@ -74,7 +74,7 @@ export function FinalsPairs({ tournamentId, finals, canEnterData }: Props) {
                             type="button"
                             disabled={busy}
                             onClick={() => save(teams(tournamentId))}
-                            className="h-13 w-full cursor-pointer rounded-lg bg-navy px-6 text-lg font-bold text-white outline-none focus-visible:ring-2 focus-visible:ring-league disabled:opacity-50"
+                            className="h-13 w-full cursor-pointer rounded-full bg-league px-6 text-lg font-bold text-coal outline-none focus-visible:ring-2 focus-visible:ring-coal disabled:opacity-50"
                         >
                             Uzmi ekipe iz tabele lige
                         </button>

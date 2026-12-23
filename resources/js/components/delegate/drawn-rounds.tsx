@@ -7,7 +7,7 @@ export function DrawnRounds({ rounds }: { rounds: DrawnRound[] }) {
             {rounds.map((round) => (
                 <section key={round.title}>
                     <h2 className="text-lg font-bold">{round.title}</h2>
-                    <ul className="mt-1 divide-y divide-line">
+                    <ul className="mt-1 divide-y divide-rule">
                         {round.matches.map((match) => (
                             <li
                                 key={match.home}
@@ -15,12 +15,12 @@ export function DrawnRounds({ rounds }: { rounds: DrawnRound[] }) {
                             >
                                 <span>{match.home}</span>
                                 {match.away === null ? (
-                                    <span className="col-span-2 text-right text-base font-normal text-ink-soft">
+                                    <span className="col-span-2 text-right text-base font-normal text-dim">
                                         prolazi bez igranja
                                     </span>
                                 ) : (
                                     <>
-                                        <span className="text-center text-ink-soft">
+                                        <span className="text-center text-dim">
                                             –
                                         </span>
                                         <span className="text-right">

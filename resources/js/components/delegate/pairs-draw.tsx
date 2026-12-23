@@ -77,10 +77,8 @@ export function PairsDraw({
                     />
                 )}
                 {mode === 'manual' && !pairsDone && (
-                    <p className="rounded-lg bg-navy-deep px-4 py-2.5 text-lg font-bold text-white">
-                        <span className="text-league-light">
-                            {current + 1}. par:
-                        </span>{' '}
+                    <p className="rounded-xl bg-coal px-4 py-2.5 text-lg font-bold text-white">
+                        <span className="text-league">{current + 1}. par:</span>{' '}
                         {byId.get(order[current * 2])?.name ?? '…'} –{' '}
                         {byId.get(order[current * 2 + 1])?.name ?? '…'}
                     </p>
@@ -94,7 +92,7 @@ export function PairsDraw({
                             {teams.map((team) => (
                                 <li
                                     key={team.id}
-                                    className="rounded-lg bg-league-mist px-3 py-2 font-semibold"
+                                    className="rounded-xl bg-league-mist px-3 py-2 font-semibold"
                                 >
                                     {team.name}
                                 </li>
@@ -144,7 +142,7 @@ export function PairsDraw({
                             </div>
                         )}
                         {bye && (
-                            <p className="rounded-lg bg-league-mist px-4 py-3 font-semibold">
+                            <p className="rounded-xl bg-league-mist px-4 py-3 font-semibold">
                                 {bye.hadBye
                                     ? `${bye.name} je već jednom prošla bez igranja, pa ne može opet. Poništi i unesi drugačije.`
                                     : `Bez igranja prolazi: ${bye.name}`}
@@ -153,7 +151,7 @@ export function PairsDraw({
                         {order.length > 1 && (
                             <div>
                                 <p className="font-semibold">Izvučeno</p>
-                                <ol className="divide-y divide-line">
+                                <ol className="divide-y divide-rule">
                                     {Array.from(
                                         {
                                             length: Math.floor(
@@ -165,7 +163,7 @@ export function PairsDraw({
                                                 key={i}
                                                 className="grid min-h-11 grid-cols-[2rem_1fr_1.5rem_1fr] items-center py-1 text-lg leading-6 font-bold"
                                             >
-                                                <span className="text-base font-semibold text-ink-soft">
+                                                <span className="text-base font-semibold text-dim">
                                                     {i + 1}
                                                 </span>
                                                 <span>
@@ -174,7 +172,7 @@ export function PairsDraw({
                                                             ?.name
                                                     }
                                                 </span>
-                                                <span className="text-ink-soft">
+                                                <span className="text-dim">
                                                     –
                                                 </span>
                                                 <span>
@@ -197,7 +195,7 @@ export function PairsDraw({
                                 type="button"
                                 disabled={order.length === 0}
                                 onClick={() => setOrder(order.slice(0, -1))}
-                                className="h-13 cursor-pointer rounded-lg border border-navy font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy disabled:cursor-default disabled:opacity-50"
+                                className="h-13 cursor-pointer rounded-full border border-coal font-semibold outline-none focus-visible:ring-2 focus-visible:ring-coal disabled:cursor-default disabled:opacity-50"
                             >
                                 Poništi zadnju
                             </button>

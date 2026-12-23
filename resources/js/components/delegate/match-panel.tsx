@@ -90,7 +90,7 @@ export function MatchPanel({
                 editable && 'flex min-h-0 flex-1 flex-col',
             )}
         >
-            <div className="-mx-5 -mt-6 shrink-0 bg-navy px-5 pb-4 lg:m-0 lg:bg-transparent lg:p-0">
+            <div className="-mx-4 shrink-0 bg-coal px-4 pb-4 lg:pt-4">
                 <Scoreboard
                     home={match.home}
                     away={match.away}
@@ -101,7 +101,7 @@ export function MatchPanel({
             </div>
 
             {match.forfeit && (
-                <p className="mt-4 rounded-lg bg-league-mist px-4 py-3 font-semibold">
+                <p className="mt-4 rounded-xl bg-league-mist px-4 py-3 font-semibold">
                     Utakmica nije odigrana do kraja, upisano je 3:0.
                 </p>
             )}
@@ -111,7 +111,7 @@ export function MatchPanel({
                     {sheet.fines.map((item) => (
                         <li
                             key={item.id}
-                            className="rounded-lg border border-red-700 p-4"
+                            className="rounded-xl border border-red-700 p-4"
                         >
                             <p className="mb-3 text-lg font-semibold">
                                 Crveni karton: {item.player} ({item.team}),{' '}
@@ -134,7 +134,7 @@ export function MatchPanel({
             )}
 
             {canEnterData && sheet.problem && (
-                <div className="mt-4 rounded-lg bg-league-mist px-4 py-4">
+                <div className="mt-4 rounded-xl bg-league-mist px-4 py-4">
                     <p className="text-lg font-semibold">{sheet.problem}</p>
                     <div className="mt-3 flex flex-wrap gap-2 empty:hidden">
                         {[sheet.home, sheet.away].map((side) => (
@@ -144,7 +144,7 @@ export function MatchPanel({
                                     tournament: tournamentId,
                                     registration: side.rosterId,
                                 })}
-                                className="flex min-h-11 items-center rounded-lg border border-navy bg-white px-4 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                                className="flex min-h-11 items-center rounded-3xl border border-coal bg-white px-4 py-1.5 leading-5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-coal"
                             >
                                 Igrači: {side.name} ({side.players.length})
                             </Link>
@@ -194,7 +194,7 @@ export function MatchPanel({
                         <div
                             key={side.entryId}
                             // The second team has a thin line on its left, between the two teams.
-                            className="relative grid min-w-0 grid-cols-1 content-start gap-2 before:absolute before:inset-y-0 before:-left-2.5 before:w-px before:bg-line first:before:hidden lg:before:-left-4 xl:grid-cols-2"
+                            className="relative grid min-w-0 grid-cols-1 content-start gap-2 before:absolute before:inset-y-0 before:-left-2.5 before:w-px before:bg-stone first:before:hidden lg:before:-left-4 xl:grid-cols-2"
                         >
                             {side.players.map((player) => (
                                 <EntryButton
@@ -216,7 +216,7 @@ export function MatchPanel({
                                         tournament: tournamentId,
                                         registration: side.rosterId,
                                     })}
-                                    className="flex min-h-12 items-center rounded-lg px-2 font-semibold text-navy underline outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                                    className="flex min-h-12 items-center rounded-xl px-2 font-semibold text-royal underline outline-none focus-visible:ring-2 focus-visible:ring-coal"
                                 >
                                     Upiši igrače ove ekipe
                                 </Link>
@@ -254,14 +254,14 @@ export function MatchPanel({
             <div
                 className={cn(
                     editable
-                        ? 'sticky bottom-0 -mx-5 shrink-0 border-t border-line bg-white px-5 py-3 lg:mx-0 lg:px-0'
+                        ? 'sticky bottom-0 -mx-4 shrink-0 border-t border-rule bg-white px-4 py-3'
                         : 'mt-4',
                 )}
             >
                 {failed && (
                     <p
                         role="alert"
-                        className="mb-3 rounded-lg bg-red-700 px-4 py-3 font-semibold text-white"
+                        className="mb-3 rounded-xl bg-red-700 px-4 py-3 font-semibold text-white"
                     >
                         Zadnji unos nije spremljen. Provjeri internet, pa
                         pokušaj ponovo.
@@ -270,7 +270,7 @@ export function MatchPanel({
                 {editable && (
                     <>
                         {sheet.last && (
-                            <p className="mb-2 truncate text-sm text-ink-soft">
+                            <p className="mb-2 truncate text-sm text-dim">
                                 Zadnje upisano: {sheet.last}
                             </p>
                         )}
@@ -281,7 +281,7 @@ export function MatchPanel({
                                 onClick={() =>
                                     save(undo(params), { seen: sheet.seen })
                                 }
-                                className="h-13 cursor-pointer rounded-lg border border-navy font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy disabled:cursor-default disabled:opacity-50"
+                                className="h-13 cursor-pointer rounded-full border border-coal font-semibold outline-none focus-visible:ring-2 focus-visible:ring-coal disabled:cursor-default disabled:opacity-50"
                             >
                                 Poništi zadnje
                             </button>
@@ -307,7 +307,7 @@ export function MatchPanel({
                         type="button"
                         disabled={busy}
                         onClick={() => save(reopen(params))}
-                        className="h-12 w-full cursor-pointer rounded-lg border border-navy px-5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy disabled:opacity-50"
+                        className="h-12 w-full cursor-pointer rounded-full border border-coal px-5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-coal disabled:opacity-50"
                     >
                         Ispravi rezultat
                     </button>
@@ -332,8 +332,10 @@ function ModeButton({
             aria-pressed={active}
             onClick={onClick}
             className={cn(
-                'flex h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border-2 font-bold outline-none focus-visible:ring-2 focus-visible:ring-navy',
-                active ? 'border-navy bg-navy-soft/40' : 'border-line bg-white',
+                'flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 font-bold outline-none focus-visible:ring-2 focus-visible:ring-coal',
+                active
+                    ? 'border-coal bg-coal text-white'
+                    : 'border-stone bg-white',
             )}
         >
             {children}
@@ -359,15 +361,15 @@ function EntryButton({
             disabled={disabled}
             onClick={onClick}
             className={cn(
-                'flex min-h-12 cursor-pointer items-center gap-1.5 rounded-lg border px-2 text-left font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy disabled:cursor-default disabled:opacity-60',
+                'flex min-h-12 cursor-pointer items-center gap-1.5 rounded-xl border px-2 text-left font-semibold outline-none focus-visible:ring-2 focus-visible:ring-coal disabled:cursor-default disabled:opacity-60',
                 count > 0
                     ? 'border-league bg-league-mist'
-                    : 'border-ink-soft/40 bg-white',
+                    : 'border-stone bg-white',
             )}
         >
             {children}
             {count > 0 && (
-                <span className="flex size-6.5 shrink-0 items-center justify-center rounded-full bg-navy font-bold text-white">
+                <span className="flex size-6.5 shrink-0 items-center justify-center rounded-full bg-coal font-bold text-white">
                     {count}
                 </span>
             )}
@@ -386,7 +388,7 @@ function OtherGoal({ label }: { label: string }) {
 function PlayerName({ player }: { player: SheetPlayer }) {
     return (
         <>
-            <span className="w-6 shrink-0 text-center text-[15px] text-ink-soft xl:w-5">
+            <span className="w-6 shrink-0 text-center text-[15px] text-dim xl:w-5">
                 {player.number}
             </span>
             <span className="min-w-0 flex-1 text-[17px] leading-5 break-words xl:text-base xl:leading-5">
@@ -447,7 +449,7 @@ function Summary({ side }: { side: SheetSide }) {
             {others.map((other) => (
                 <li
                     key={other.label}
-                    className="flex min-h-9 items-center gap-2 text-ink-soft"
+                    className="flex min-h-9 items-center gap-2 text-dim"
                 >
                     <span className="min-w-0 flex-1">{other.label}</span>
                     <span className="font-bold">{other.count}</span>

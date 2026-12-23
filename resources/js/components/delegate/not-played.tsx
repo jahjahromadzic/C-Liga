@@ -51,12 +51,12 @@ export function NotPlayed({ sheet, disabled, onConfirm }: Props) {
                 type="button"
                 disabled={disabled}
                 onClick={() => setOpen(true)}
-                className="min-h-12 w-full cursor-pointer rounded-lg px-4 font-semibold text-ink-soft underline outline-none hover:bg-league-mist focus-visible:ring-2 focus-visible:ring-navy disabled:cursor-default disabled:opacity-50"
+                className="min-h-12 w-full cursor-pointer rounded-full px-4 font-semibold text-dim underline outline-none hover:bg-league-mist focus-visible:ring-2 focus-visible:ring-coal disabled:cursor-default disabled:opacity-50"
             >
                 {started ? 'Ekipa predaje utakmicu' : 'Utakmica se ne igra'}
             </button>
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="bg-white font-panel text-ink">
+                <DialogContent className="bg-white font-guest text-coal">
                     <DialogTitle className="pr-6 text-xl font-bold">
                         {started
                             ? 'Ekipa predaje utakmicu'
@@ -89,7 +89,7 @@ export function NotPlayed({ sheet, disabled, onConfirm }: Props) {
                         onChange={setEntryId}
                     />
                     {consequence() && (
-                        <p className="rounded-lg bg-league-mist px-4 py-3 font-semibold">
+                        <p className="rounded-xl bg-league-mist px-4 py-3 font-semibold">
                             {consequence()}
                         </p>
                     )}
@@ -103,14 +103,14 @@ export function NotPlayed({ sheet, disabled, onConfirm }: Props) {
                                     onConfirm(reason, entryId);
                                 }
                             }}
-                            className="h-12 flex-1 cursor-pointer rounded-lg bg-navy px-5 font-bold text-white outline-none focus-visible:ring-2 focus-visible:ring-league disabled:cursor-default disabled:opacity-50"
+                            className="h-12 flex-1 cursor-pointer rounded-full bg-league px-5 font-bold text-coal outline-none focus-visible:ring-2 focus-visible:ring-coal disabled:cursor-default disabled:opacity-50"
                         >
                             Potvrdi
                         </button>
                         <button
                             type="button"
                             onClick={() => setOpen(false)}
-                            className="h-12 cursor-pointer rounded-lg px-5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                            className="h-12 cursor-pointer rounded-full px-5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-coal"
                         >
                             Odustani
                         </button>

@@ -1,5 +1,4 @@
 import { Link } from '@inertiajs/react';
-import { CalendarDays, GitFork, Send, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { show as draw } from '@/routes/delegate/draw';
 import { index as matches } from '@/routes/delegate/matches';
@@ -17,45 +16,40 @@ export function TournamentNav({ tournamentId, current }: Props) {
         {
             key: 'teams',
             label: 'Ekipe',
-            icon: Users,
             href: teams(tournamentId),
         },
         {
             key: 'draw',
             label: 'Žrijeb',
-            icon: GitFork,
             href: draw(tournamentId),
         },
         {
             key: 'matches',
             label: 'Utakmice',
-            icon: CalendarDays,
             href: matches(tournamentId),
         },
         {
             key: 'submission',
             label: 'Predaja',
-            icon: Send,
             href: submission(tournamentId),
         },
     ];
 
     return (
-        <nav aria-label="Dijelovi turnira" className="border-b border-line">
-            <div className="mx-auto flex w-full max-w-6xl gap-1 px-3 py-1.5 sm:px-5 sm:py-2">
+        <nav aria-label="Dijelovi turnira" className="shrink-0 bg-coal">
+            <div className="mx-auto grid w-full max-w-7xl grid-cols-4 px-2 lg:flex lg:gap-4 lg:px-6">
                 {steps.map((step) => (
                     <Link
                         key={step.key}
                         href={step.href}
                         aria-current={step.key === current ? 'page' : undefined}
                         className={cn(
-                            'flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy sm:h-11 sm:flex-none sm:flex-row sm:gap-2 sm:px-5 sm:text-base',
+                            'flex h-12 items-center justify-center border-b-4 px-1 text-[0.9375rem] font-semibold -outline-offset-2 outline-league focus-visible:outline-2 lg:px-3',
                             step.key === current
-                                ? 'bg-league-mist text-navy'
-                                : 'text-ink-soft hover:bg-league-mist',
+                                ? 'border-league text-white'
+                                : 'border-transparent text-white/75 hover:text-white',
                         )}
                     >
-                        <step.icon className="size-5" />
                         {step.label}
                     </Link>
                 ))}

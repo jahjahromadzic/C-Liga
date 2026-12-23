@@ -61,7 +61,7 @@ export function MatchList({
                         direction,
                     })
                 }
-                className="flex size-11 cursor-pointer items-center justify-center rounded-lg border border-navy outline-none focus-visible:ring-2 focus-visible:ring-navy disabled:cursor-default disabled:border-line disabled:text-ink-soft/40"
+                className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-coal outline-none focus-visible:ring-2 focus-visible:ring-coal disabled:cursor-default disabled:border-rule disabled:text-dim/40"
             >
                 <Icon className="size-5" />
             </button>
@@ -69,7 +69,7 @@ export function MatchList({
     };
 
     const list = (rows: MatchRow[]) => (
-        <ul className="mt-1 divide-y divide-line">
+        <ul className="mt-1 divide-y divide-rule">
             {rows.map((match) => (
                 <Row
                     key={match.id}
@@ -95,7 +95,7 @@ export function MatchList({
             type="button"
             aria-pressed={moving}
             onClick={() => setMoving(!moving)}
-            className="h-11 shrink-0 cursor-pointer rounded-lg px-2 font-semibold text-navy underline outline-none focus-visible:ring-2 focus-visible:ring-navy"
+            className="h-11 shrink-0 cursor-pointer rounded-full px-2 font-semibold underline outline-none focus-visible:ring-2 focus-visible:ring-coal"
         >
             {moving ? 'Gotovo' : 'Promijeni redoslijed'}
         </button>
@@ -103,22 +103,18 @@ export function MatchList({
 
     if (!tabs) {
         return (
-            <div className="flex flex-col gap-6">
+            <div className="flex min-h-full flex-col gap-4">
                 {toPlay.length > 0 && (
-                    <section>
-                        <div className="flex min-h-11 items-center justify-between gap-3">
-                            <h2 className="text-xl font-bold">Na redu</h2>
-                            {moveSwitch}
-                        </div>
+                    <Side
+                        title={`Na redu (${toPlay.length})`}
+                        aside={moveSwitch}
+                    >
                         {list(toPlay)}
-                    </section>
+                    </Side>
                 )}
-                {finished.length > 0 && (
-                    <section>
-                        <h2 className="text-xl font-bold">Završene</h2>
-                        {list(finished)}
-                    </section>
-                )}
+                <Side title={`Završene (${finished.length})`} grow>
+                    {list(finished)}
+                </Side>
             </div>
         );
     }
@@ -146,15 +142,44 @@ export function MatchList({
             <ScrollArea>
                 {view === 'toPlay' ? list(toPlay) : list(finished)}
                 {view === 'toPlay' && toPlay.length === 0 && (
-                    <p className="text-ink-soft">Nema utakmica na redu.</p>
+                    <p className="text-dim">Nema utakmica na redu.</p>
                 )}
                 {view === 'finished' && finished.length === 0 && (
-                    <p className="text-ink-soft">
+                    <p className="text-dim">
                         Još nijedna utakmica nije završena.
                     </p>
                 )}
             </ScrollArea>
         </>
+    );
+}
+
+/** One part of the list beside the scoreboard. */
+function Side({
+    title,
+    aside,
+    grow = false,
+    children,
+}: {
+    title: string;
+    aside?: ReactNode;
+    /** Fills the rest of the column. */
+    grow?: boolean;
+    children: ReactNode;
+}) {
+    return (
+        <section
+            className={cn(
+                'shrink-0 overflow-clip rounded-2xl bg-white',
+                grow && 'grow',
+            )}
+        >
+            <div className="sticky top-0 z-1 flex min-h-12 items-center justify-between gap-3 bg-coal pr-2 pl-4 text-white">
+                <h2 className="text-[1.0625rem] font-bold">{title}</h2>
+                {aside}
+            </div>
+            <div className="px-2">{children}</div>
+        </section>
     );
 }
 
@@ -180,13 +205,13 @@ function Row({
                     'min-w-0 flex-1 truncate text-lg leading-6',
                     match.winner === side || match.winner === null
                         ? 'font-bold'
-                        : 'font-medium text-ink-soft',
+                        : 'font-medium text-dim',
                 )}
             >
                 {match[side]}
             </span>
             {match.penalties && (
-                <span className="text-sm text-ink-soft">
+                <span className="text-sm text-dim">
                     ({match.penalties[index]})
                 </span>
             )}
@@ -202,31 +227,31 @@ function Row({
         <li
             className={cn(
                 'flex items-center gap-3',
-                selected && 'rounded-lg bg-league-mist',
+                selected && 'rounded-xl bg-league-mist',
             )}
         >
             <Link
                 href={show(params)}
                 aria-current={selected ? 'true' : undefined}
-                className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2.5 pr-3 pl-2 outline-none hover:bg-league-mist focus-visible:ring-2 focus-visible:ring-navy"
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-2.5 pr-3 pl-2 outline-none hover:bg-league-mist focus-visible:ring-2 focus-visible:ring-coal"
             >
-                <span className="w-6 shrink-0 text-center font-semibold text-ink-soft">
+                <span className="w-6 shrink-0 text-center font-semibold text-dim">
                     {match.number}
                 </span>
                 <span className="min-w-0 flex-1">
                     {line('home', 0)}
                     {line('away', 1)}
-                    <span className="mt-0.5 flex items-center gap-2 text-sm text-ink-soft">
+                    <span className="mt-0.5 flex items-center gap-2 text-sm text-dim">
                         {match.label}
                         {match.forfeit && ', bez igre'}
                         {match.penalties && ', penali u zagradi'}
                         {match.status === 'on_pitch' && (
-                            <span className="rounded-md bg-league px-2 font-bold text-ink">
+                            <span className="rounded-md bg-league px-2 font-bold text-coal">
                                 Na terenu
                             </span>
                         )}
                         {match.status === 'next' && (
-                            <span className="rounded-md bg-navy-soft/50 px-2 font-bold text-ink">
+                            <span className="rounded-md bg-stone px-2 font-bold text-coal">
                                 Slijedi
                             </span>
                         )}
@@ -238,7 +263,7 @@ function Row({
                 <Link
                     href={start(params)}
                     as="button"
-                    className="mr-2 h-11 shrink-0 cursor-pointer rounded-lg bg-navy px-5 font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-league"
+                    className="mr-2 h-11 shrink-0 cursor-pointer rounded-full bg-league px-5 font-semibold text-coal outline-none focus-visible:ring-2 focus-visible:ring-coal"
                 >
                     Počni
                 </Link>

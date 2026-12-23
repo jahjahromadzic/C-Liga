@@ -19,17 +19,14 @@ export function Scoreboard({ home, away, score, penalties, compact }: Props) {
     return (
         <div>
             <div
-                className={cn(
-                    'grid grid-cols-2',
-                    compact ? 'gap-5 lg:gap-8' : 'gap-3',
-                )}
+                className="grid grid-cols-2 gap-2.5 lg:gap-3"
                 aria-live="polite"
             >
                 {sides.map((side) => (
                     <div
                         key={side.key}
                         className={cn(
-                            'min-w-0 rounded-lg bg-navy-deep text-center text-white',
+                            'min-w-0 rounded-2xl bg-white/10 text-center text-white',
                             compact
                                 ? 'flex flex-col justify-between px-3 pt-2.5 pb-1 lg:flex-row lg:items-center lg:px-6 lg:py-1.5 lg:text-left'
                                 : 'px-2 py-3',
@@ -47,7 +44,7 @@ export function Scoreboard({ home, away, score, penalties, compact }: Props) {
                         </div>
                         <div
                             className={cn(
-                                'font-score font-bold text-league-light tabular-nums',
+                                'font-extrabold text-league tabular-nums',
                                 compact
                                     ? 'text-7xl leading-18'
                                     : 'text-[7rem] leading-28',
@@ -59,7 +56,7 @@ export function Scoreboard({ home, away, score, penalties, compact }: Props) {
                 ))}
             </div>
             {penalties && (
-                <p className="mt-2 text-center font-semibold text-white lg:text-ink">
+                <p className="mt-2 text-center font-semibold text-white">
                     Penali {penalties[0]} : {penalties[1]}
                 </p>
             )}

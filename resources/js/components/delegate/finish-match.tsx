@@ -46,16 +46,16 @@ export function FinishMatch({ match, score, disabled, onFinish }: Props) {
                 type="button"
                 disabled={disabled}
                 onClick={() => setOpen(true)}
-                className="h-13 cursor-pointer rounded-lg bg-navy px-3 text-lg font-bold text-white outline-none focus-visible:ring-2 focus-visible:ring-league disabled:cursor-default disabled:opacity-50"
+                className="h-13 cursor-pointer rounded-full bg-league px-3 text-lg font-bold text-coal outline-none focus-visible:ring-2 focus-visible:ring-coal disabled:cursor-default disabled:opacity-50"
             >
                 Završi utakmicu
             </button>
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="bg-white font-panel text-ink">
+                <DialogContent className="bg-white font-guest text-coal">
                     <DialogTitle className="pr-6 text-xl font-bold">
                         Završiti utakmicu?
                     </DialogTitle>
-                    <DialogDescription className="text-lg font-semibold text-ink">
+                    <DialogDescription className="text-lg font-semibold text-coal">
                         {match.home} {score[0]} : {score[1]} {match.away}
                     </DialogDescription>
                     <form onSubmit={submit} className="flex flex-col gap-4">
@@ -85,7 +85,7 @@ export function FinishMatch({ match, score, disabled, onFinish }: Props) {
                                                 inputMode="numeric"
                                                 maxLength={2}
                                                 autoComplete="off"
-                                                className="mt-1 h-14 w-full rounded-lg border border-ink-soft/60 text-center text-2xl font-bold outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                                                className="mt-1 h-14 w-full rounded-xl border border-dim/60 text-center text-2xl font-bold outline-none focus-visible:ring-2 focus-visible:ring-coal"
                                             />
                                         </div>
                                     ))}
@@ -101,14 +101,14 @@ export function FinishMatch({ match, score, disabled, onFinish }: Props) {
                             <button
                                 type="submit"
                                 disabled={!ready}
-                                className="h-12 flex-1 cursor-pointer rounded-lg bg-navy px-5 font-bold text-white outline-none focus-visible:ring-2 focus-visible:ring-league disabled:cursor-default disabled:opacity-50"
+                                className="h-12 flex-1 cursor-pointer rounded-full bg-league px-5 font-bold text-coal outline-none focus-visible:ring-2 focus-visible:ring-coal disabled:cursor-default disabled:opacity-50"
                             >
                                 Završi
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setOpen(false)}
-                                className="h-12 cursor-pointer rounded-lg px-5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                                className="h-12 cursor-pointer rounded-full px-5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-coal"
                             >
                                 Odustani
                             </button>

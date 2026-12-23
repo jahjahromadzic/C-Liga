@@ -34,10 +34,10 @@ export function Choice<T extends string | number>({
                         aria-pressed={option.value === value}
                         onClick={() => onChange(option.value)}
                         className={cn(
-                            'min-h-12 min-w-14 flex-1 cursor-pointer rounded-lg border-2 px-3 py-1.5 leading-5 font-bold outline-none focus-visible:ring-2 focus-visible:ring-navy',
+                            'min-h-12 min-w-14 flex-1 cursor-pointer rounded-xl border-2 px-3 py-1.5 leading-5 font-bold outline-none focus-visible:ring-2 focus-visible:ring-coal',
                             option.value === value
-                                ? 'border-navy bg-navy-soft/40'
-                                : 'border-line bg-white',
+                                ? 'border-coal bg-coal text-white'
+                                : 'border-stone bg-white',
                         )}
                     >
                         {option.label}
@@ -78,20 +78,20 @@ export function ConfirmButton({
                 disabled={disabled}
                 onClick={() => setOpen(true)}
                 className={cn(
-                    'w-full cursor-pointer rounded-lg outline-none focus-visible:ring-2 disabled:cursor-default disabled:opacity-50',
+                    'w-full cursor-pointer rounded-full outline-none focus-visible:ring-2 disabled:cursor-default disabled:opacity-50',
                     quiet
-                        ? 'h-11 font-semibold text-ink-soft underline focus-visible:ring-navy'
-                        : 'h-13 bg-navy px-6 text-lg font-bold text-white focus-visible:ring-league',
+                        ? 'h-11 font-semibold text-dim underline focus-visible:ring-coal'
+                        : 'h-13 bg-league px-6 text-lg font-extrabold text-coal focus-visible:ring-coal',
                 )}
             >
                 {children}
             </button>
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="bg-white font-panel text-ink">
+                <DialogContent className="bg-white font-guest text-coal">
                     <DialogTitle className="text-xl font-bold">
                         {question}
                     </DialogTitle>
-                    <DialogDescription className="text-base text-ink-soft">
+                    <DialogDescription className="text-base text-dim">
                         {detail}
                     </DialogDescription>
                     <div className="mt-2 flex gap-2">
@@ -101,14 +101,14 @@ export function ConfirmButton({
                                 setOpen(false);
                                 onConfirm();
                             }}
-                            className="h-12 flex-1 cursor-pointer rounded-lg bg-navy px-5 font-bold text-white outline-none focus-visible:ring-2 focus-visible:ring-league"
+                            className="h-12 flex-1 cursor-pointer rounded-full bg-league px-5 font-bold text-coal outline-none focus-visible:ring-2 focus-visible:ring-coal"
                         >
                             {confirmLabel}
                         </button>
                         <button
                             type="button"
                             onClick={() => setOpen(false)}
-                            className="h-12 cursor-pointer rounded-lg px-5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                            className="h-12 cursor-pointer rounded-full px-5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-coal"
                         >
                             Odustani
                         </button>
@@ -130,7 +130,7 @@ export function TeamButton({
         <button
             type="button"
             onClick={onClick}
-            className="min-h-11 cursor-pointer rounded-lg border border-ink-soft/40 bg-white px-3 py-1.5 font-semibold outline-none hover:bg-league-mist focus-visible:ring-2 focus-visible:ring-navy"
+            className="min-h-11 cursor-pointer rounded-xl border border-stone bg-white px-3 py-1.5 font-semibold outline-none hover:bg-league-mist focus-visible:ring-2 focus-visible:ring-coal"
         >
             {children}
         </button>

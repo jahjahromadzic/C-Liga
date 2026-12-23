@@ -114,7 +114,7 @@ function Views({
             )}
 
             {canEnterData && message && view !== 'draw' && (
-                <p className="mb-3 shrink-0 rounded-lg bg-league-mist px-4 py-2.5 font-semibold">
+                <p className="mb-3 shrink-0 rounded-xl bg-league-mist px-4 py-2.5 font-semibold">
                     {message}
                 </p>
             )}
@@ -169,12 +169,12 @@ function Draw({
         <>
             <div className="flex shrink-0 items-baseline justify-between gap-4">
                 <h2 className="text-xl font-bold">{draw.title}</h2>
-                <span className="shrink-0 text-ink-soft">
+                <span className="shrink-0 text-dim">
                     Ekipa: {draw.teams.length}
                 </span>
             </div>
             {reentryPossible && (
-                <p className="mt-1 shrink-0 text-ink-soft">
+                <p className="mt-1 shrink-0 text-dim">
                     Ako neko uzima dokup, prijavi ga prije izvlačenja, u dijelu
                     Dokup.
                 </p>

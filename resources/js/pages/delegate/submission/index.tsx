@@ -52,11 +52,11 @@ export default function SubmissionIndex(props: Props) {
 
             <ScreenMain>
                 {problem ? (
-                    <div className="rounded-lg bg-league-mist px-4 py-4">
+                    <div className="rounded-xl bg-league-mist px-4 py-4">
                         <p className="text-lg font-semibold">{problem}</p>
                         <Link
                             href={matches(tournament.id)}
-                            className="mt-3 flex h-12 items-center justify-center rounded-lg bg-navy px-5 font-bold text-white outline-none focus-visible:ring-2 focus-visible:ring-league"
+                            className="mt-3 flex h-12 items-center justify-center rounded-full bg-league px-5 font-bold text-coal outline-none focus-visible:ring-2 focus-visible:ring-coal"
                         >
                             Idi na utakmice
                         </Link>
@@ -64,7 +64,7 @@ export default function SubmissionIndex(props: Props) {
                 ) : (
                     <>
                         {!canEnterData && (
-                            <p className="mb-3 shrink-0 rounded-lg bg-league-mist px-4 py-3 text-lg font-semibold">
+                            <p className="mb-3 shrink-0 rounded-xl bg-league-mist px-4 py-3 text-lg font-semibold">
                                 Turnir je predan adminu.
                             </p>
                         )}
@@ -107,7 +107,7 @@ function Form({
             <ScrollArea className="flex flex-col gap-8">
                 <section>
                     <h2 className="text-xl font-bold">Konačan poredak</h2>
-                    <ol className="mt-1 divide-y divide-line">
+                    <ol className="mt-1 divide-y divide-rule">
                         {podium.map((team, i) => (
                             <PodiumRow key={team} place={i + 1}>
                                 <span className="text-lg font-bold">
@@ -178,7 +178,7 @@ function Form({
                     {failed && (
                         <p
                             role="alert"
-                            className="mb-3 rounded-lg bg-red-700 px-4 py-3 font-semibold text-white"
+                            className="mb-3 rounded-xl bg-red-700 px-4 py-3 font-semibold text-white"
                         >
                             Zadnji unos nije spremljen. Provjeri internet, pa
                             pokušaj ponovo.
@@ -242,27 +242,27 @@ function TopScorer({
             <p className="font-semibold">
                 Najbolji strijelac
                 {scorers.goals > 0 && (
-                    <span className="font-normal text-ink-soft">
+                    <span className="font-normal text-dim">
                         , golova: {scorers.goals}
                     </span>
                 )}
             </p>
             {scorers.players.length === 0 && (
-                <p className="mt-1 text-ink-soft">
+                <p className="mt-1 text-dim">
                     Nijedan gol nema upisanog strijelca.
                 </p>
             )}
             {scorers.players.length === 1 && (
-                <p className="mt-1.5 flex min-h-12 items-center rounded-lg bg-league-mist px-3.5 text-lg font-bold">
+                <p className="mt-1.5 flex min-h-12 items-center rounded-xl bg-league-mist px-3.5 text-lg font-bold">
                     {only.name}
-                    <span className="ml-2 text-base font-normal text-ink-soft">
+                    <span className="ml-2 text-base font-normal text-dim">
                         {only.detail}
                     </span>
                 </p>
             )}
             {scorers.players.length > 1 && (
                 <>
-                    <p className="mt-1 text-ink-soft">
+                    <p className="mt-1 text-dim">
                         Isti broj golova. Izaberi onoga ko je dao više golova u
                         završnici, ili je iz bolje plasirane ekipe.
                     </p>
@@ -276,12 +276,12 @@ function TopScorer({
                                 onClick={() => onChange(player.id)}
                                 className={
                                     player.id === value
-                                        ? 'flex min-h-12 cursor-pointer items-center rounded-lg border-2 border-navy bg-navy-soft/40 px-3.5 text-left text-lg font-bold outline-none focus-visible:ring-2 focus-visible:ring-navy disabled:cursor-default'
-                                        : 'flex min-h-12 cursor-pointer items-center rounded-lg border-2 border-line px-3.5 text-left text-lg font-bold outline-none focus-visible:ring-2 focus-visible:ring-navy disabled:cursor-default'
+                                        ? 'flex min-h-12 cursor-pointer items-center rounded-xl border-2 border-coal bg-coal px-3.5 text-left text-lg font-bold text-white outline-none focus-visible:ring-2 focus-visible:ring-coal disabled:cursor-default'
+                                        : 'flex min-h-12 cursor-pointer items-center rounded-xl border-2 border-rule px-3.5 text-left text-lg font-bold outline-none focus-visible:ring-2 focus-visible:ring-coal disabled:cursor-default'
                                 }
                             >
                                 {player.name}
-                                <span className="ml-2 text-base font-normal text-ink-soft">
+                                <span className="ml-2 text-base font-normal opacity-75">
                                     {player.detail}
                                 </span>
                             </button>
@@ -336,7 +336,7 @@ function Charity({
                 inputMode="decimal"
                 placeholder="Upiši iznos"
                 autoComplete="off"
-                className="mt-2 h-12 w-full rounded-lg border border-ink-soft/60 px-3.5 text-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy disabled:border-line"
+                className="mt-2 h-12 w-full rounded-xl border border-dim/60 px-3.5 text-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-coal disabled:border-rule"
             />
             {!valid && (
                 <p className="mt-1 font-semibold text-red-700">

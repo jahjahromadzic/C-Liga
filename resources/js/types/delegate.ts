@@ -17,8 +17,26 @@ export type TournamentDetails = TournamentSummary & {
     format: string;
     organizer: string | null;
     organizerPhone: string | null;
-    teamCount: number;
+    day: TournamentDay;
 };
+
+/** How far the tournament day has come and what the delegate does next. */
+export type TournamentDay = {
+    teams: number;
+    matches: number;
+    played: number;
+    /** Unpaid red card fines. */
+    unpaidFines: number;
+    step: {
+        kind: 'teams' | 'draw' | 'start' | 'match' | 'submission';
+        label: string;
+        title: string;
+        action: string;
+        matchId: number | null;
+    };
+};
+
+export type CurrentTournament = TournamentSummary & { day: TournamentDay };
 
 export type TeamRow = {
     id: number;

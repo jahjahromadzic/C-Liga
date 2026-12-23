@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers\Delegate;
 
-use App\Enums\RegistrationStatus;
+use App\Enums\TournamentStatus;
 use App\Http\Controllers\Controller;
+use App\League\TournamentDay;
 use App\Models\Tournament;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -18,10 +19,23 @@ class TournamentController extends Controller
 {
     public function index(#[CurrentUser] User $user): Response
     {
+        $tournaments = $user->delegatedTournaments()->orderBy('starts_on')->orderBy('id')->get();
+        $current = $tournaments->where('status', TournamentStatus::InProgress);
+
+        if ($current->isEmpty()) {
+            $current = $tournaments->where('status', TournamentStatus::Planned)->take(1);
+        }
+
         return Inertia::render('delegate/tournaments/index', [
-            'tournaments' => $user->delegatedTournaments()
-                ->orderBy('starts_on')
-                ->get()
+            // What is being played now; when nothing is, the first tournament that comes.
+            'current' => $current
+                ->map(fn (Tournament $tournament): array => [
+                    ...$this->summary($tournament),
+                    'day' => (new TournamentDay($tournament))->summary(),
+                ])
+                ->values()
+                ->all(),
+            'others' => $tournaments->diff($current)
                 ->map(fn (Tournament $tournament): array => $this->summary($tournament))
                 ->values()
                 ->all(),
@@ -38,10 +52,7 @@ class TournamentController extends Controller
                 'format' => $tournament->matches()->exists() ? $tournament->format->getLabel() : 'Bira se pri žrijebu',
                 'organizer' => $tournament->organizer_name,
                 'organizerPhone' => $tournament->organizer_phone,
-                'teamCount' => $tournament->registrations()
-                    ->where('status', RegistrationStatus::Registered)
-                    ->where('is_reentry', false)
-                    ->count(),
+                'day' => (new TournamentDay($tournament))->summary(),
             ],
             'canEnterData' => Gate::allows('enterData', $tournament),
         ]);

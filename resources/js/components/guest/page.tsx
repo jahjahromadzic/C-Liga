@@ -1,34 +1,11 @@
 import { Head, Link } from '@inertiajs/react';
 import { Search, X } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { LaptopMenu, PhoneMenu } from '@/components/guest/menu';
+import type { Section } from '@/components/guest/menu';
+import { useIsDelegate } from '@/hooks/use-is-delegate';
 import { cn } from '@/lib/utils';
 import { home, login } from '@/routes';
-import { scorers, table, teams } from '@/routes/league';
-import { index as tournaments } from '@/routes/tournaments';
-
-type Section = 'home' | 'tournaments' | 'table' | 'scorers' | 'teams';
-
-type MenuItem = { section: Section; label: string; href: string };
-
-const HOME: MenuItem = { section: 'home', label: 'Početna', href: home.url() };
-const TABLE: MenuItem = {
-    section: 'table',
-    label: 'Tabela',
-    href: table.url(),
-};
-const OTHERS: MenuItem[] = [
-    { section: 'scorers', label: 'Strijelci', href: scorers.url() },
-    { section: 'teams', label: 'Ekipe', href: teams.url() },
-];
-const TOURNAMENTS: MenuItem = {
-    section: 'tournaments',
-    label: 'Turniri',
-    href: tournaments.url(),
-};
-
-/** On a phone the home page is the league table, so the table has no place of its own. */
-const PHONE_MENU = [HOME, TOURNAMENTS, ...OTHERS];
-const LAPTOP_MENU = [HOME, TOURNAMENTS, TABLE, ...OTHERS];
 
 type Props = {
     section: Section;
@@ -62,6 +39,8 @@ export function GuestPage({
     single = false,
     children,
 }: Props) {
+    const delegate = useIsDelegate();
+
     return (
         <div
             data-panel="public"
@@ -84,28 +63,7 @@ export function GuestPage({
                             Malonogometna C-Liga
                         </span>
                     </Link>
-                    <nav
-                        aria-label="Glavni meni"
-                        className="hidden gap-7 lg:flex"
-                    >
-                        {LAPTOP_MENU.map((item) => (
-                            <Link
-                                key={item.section}
-                                href={item.href}
-                                aria-current={
-                                    item.section === section
-                                        ? 'page'
-                                        : undefined
-                                }
-                                className={cn(
-                                    'flex h-11 items-center font-semibold outline-offset-2 outline-league hover:text-league focus-visible:outline-2',
-                                    item.section === section && 'text-league',
-                                )}
-                            >
-                                {item.label}
-                            </Link>
-                        ))}
-                    </nav>
+                    <LaptopMenu section={section} delegate={delegate} />
                     <div
                         className={cn(
                             'min-w-0 lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:flex lg:items-baseline lg:gap-4',
@@ -160,34 +118,15 @@ export function GuestPage({
                 )}
             >
                 {children}
-                {!single && <Footer className="lg:hidden" />}
+                {!single && !delegate && <Footer className="lg:hidden" />}
             </main>
-            <Footer className="hidden lg:block" />
+            {delegate ? (
+                <div className="hidden h-6 shrink-0 lg:block" />
+            ) : (
+                <Footer className="hidden lg:block" />
+            )}
 
-            <nav
-                aria-label="Glavni meni"
-                className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 mx-auto grid max-w-md grid-cols-4 rounded-full bg-coal p-1.5 lg:hidden"
-            >
-                {PHONE_MENU.map((item) => {
-                    const active =
-                        item.section === section ||
-                        (item.section === 'home' && section === 'table');
-
-                    return (
-                        <Link
-                            key={item.section}
-                            href={item.href}
-                            aria-current={active ? 'page' : undefined}
-                            className={cn(
-                                'flex h-11.5 items-center justify-center rounded-full text-[0.9375rem] font-bold outline-offset-2 outline-white focus-visible:outline-2',
-                                active ? 'bg-league text-coal' : 'text-white',
-                            )}
-                        >
-                            {item.label}
-                        </Link>
-                    );
-                })}
-            </nav>
+            <PhoneMenu section={section} delegate={delegate} />
         </div>
     );
 }

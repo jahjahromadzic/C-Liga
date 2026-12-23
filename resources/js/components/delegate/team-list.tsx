@@ -29,7 +29,7 @@ export function TeamList({
         <section className="flex flex-1 flex-col tall:min-h-0">
             <div className="flex shrink-0 items-baseline justify-between gap-4">
                 <h2 className="text-xl font-bold">Prijavljene ekipe</h2>
-                <span className="text-ink-soft">Ukupno: {teams.length}</span>
+                <span className="text-dim">Ukupno: {teams.length}</span>
             </div>
 
             {editable && (
@@ -37,13 +37,11 @@ export function TeamList({
             )}
 
             {teams.length === 0 && (
-                <p className="mt-3 text-ink-soft">
-                    Još nema prijavljenih ekipa.
-                </p>
+                <p className="mt-3 text-dim">Još nema prijavljenih ekipa.</p>
             )}
 
             <ScrollArea className="mt-2">
-                <ul className="divide-y divide-line">
+                <ul className="divide-y divide-rule">
                     {teams.map((team) => (
                         <li key={team.id}>
                             <Link
@@ -53,7 +51,7 @@ export function TeamList({
                                 })}
                                 preserveScroll
                                 className={cn(
-                                    'group flex min-h-17 items-center gap-3 px-2 outline-none focus-visible:ring-2 focus-visible:ring-navy',
+                                    'group flex min-h-17 items-center gap-3 px-2 outline-none focus-visible:ring-2 focus-visible:ring-coal',
                                     team.id === selectedId && 'bg-league-mist',
                                 )}
                             >
@@ -61,13 +59,13 @@ export function TeamList({
                                     <span className="block truncate text-lg leading-6 font-bold">
                                         {team.name}
                                     </span>
-                                    <span className="block text-sm text-ink-soft">
+                                    <span className="block text-sm text-dim">
                                         {team.playerCount > 0
                                             ? `Igrača na spisku: ${team.playerCount}`
                                             : 'Nema igrača na spisku'}
                                     </span>
                                 </span>
-                                <span className="flex h-11 shrink-0 items-center rounded-lg border border-navy bg-white px-4 font-semibold text-navy group-hover:bg-navy group-hover:text-white">
+                                <span className="flex h-11 shrink-0 items-center rounded-full border border-coal bg-white px-4 font-semibold group-hover:bg-coal group-hover:text-white">
                                     {playersEditable
                                         ? 'Uredi igrače'
                                         : 'Igrači'}
@@ -127,12 +125,12 @@ function AddTeam({
                     onChange={(event) => search(event.target.value)}
                     placeholder="Naziv ekipe"
                     autoComplete="off"
-                    className="h-12 min-w-0 flex-1 rounded-lg border border-ink-soft/60 px-3.5 text-lg outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                    className="h-12 min-w-0 flex-1 rounded-xl border border-dim/60 px-3.5 text-lg outline-none focus-visible:ring-2 focus-visible:ring-coal"
                 />
                 <button
                     type="submit"
                     disabled={processing || name.trim() === ''}
-                    className="h-12 cursor-pointer rounded-lg bg-navy px-5 font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-league disabled:opacity-50"
+                    className="h-12 cursor-pointer rounded-full bg-league px-5 font-semibold text-coal outline-none focus-visible:ring-2 focus-visible:ring-coal disabled:opacity-50"
                 >
                     Dodaj
                 </button>
@@ -144,7 +142,7 @@ function AddTeam({
             )}
             {name.trim().length > 1 && matches.length > 0 && (
                 <div className="mt-3">
-                    <p className="text-sm text-ink-soft">
+                    <p className="text-sm text-dim">
                         Ekipe koje su već igrale u ligi:
                     </p>
                     <div className="mt-1.5 flex flex-wrap gap-2">
@@ -154,7 +152,7 @@ function AddTeam({
                                 type="button"
                                 disabled={processing}
                                 onClick={() => add(match)}
-                                className="h-11 cursor-pointer rounded-lg border border-ink-soft/40 px-4 font-semibold outline-none hover:bg-league-mist focus-visible:ring-2 focus-visible:ring-navy"
+                                className="h-11 cursor-pointer rounded-xl border border-stone px-4 font-semibold outline-none hover:bg-league-mist focus-visible:ring-2 focus-visible:ring-coal"
                             >
                                 {match}
                             </button>

@@ -34,7 +34,7 @@ export function RosterPanel({
         <section className="flex flex-1 flex-col tall:min-h-0">
             <div className="flex shrink-0 items-baseline justify-between gap-4">
                 <h2 className="text-2xl font-bold">{roster.name}</h2>
-                <span className="shrink-0 text-ink-soft">
+                <span className="shrink-0 text-dim">
                     Igrača: {roster.players.length}, najviše {limits.max}
                 </span>
             </div>
@@ -43,7 +43,7 @@ export function RosterPanel({
                 <button
                     type="button"
                     onClick={() => router.post(copy(team))}
-                    className="mt-4 h-12 w-full shrink-0 cursor-pointer rounded-lg bg-navy px-5 font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-league"
+                    className="mt-4 h-12 w-full shrink-0 cursor-pointer rounded-full bg-league px-5 font-semibold text-coal outline-none focus-visible:ring-2 focus-visible:ring-coal"
                 >
                     Preuzmi spisak s prošlog turnira
                 </button>
@@ -59,16 +59,16 @@ export function RosterPanel({
             )}
 
             {canEdit && full && (
-                <p className="mt-4 rounded-lg bg-league-mist px-4 py-3 font-semibold">
+                <p className="mt-4 rounded-xl bg-league-mist px-4 py-3 font-semibold">
                     Spisak je pun.
                 </p>
             )}
 
             <ScrollArea className="mt-3">
                 {roster.players.length === 0 ? (
-                    <p className="text-ink-soft">Na spisku još nema igrača.</p>
+                    <p className="text-dim">Na spisku još nema igrača.</p>
                 ) : (
-                    <ul className="divide-y divide-line">
+                    <ul className="divide-y divide-rule">
                         {roster.players.map((player) => (
                             <PlayerRow
                                 key={player.id}
@@ -134,10 +134,10 @@ function PlayerRow({
                     maxLength={2}
                     placeholder="Br."
                     aria-label={`Broj dresa: ${player.name}`}
-                    className="h-11 w-12 shrink-0 rounded-lg border border-line text-center font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                    className="h-11 w-12 shrink-0 rounded-xl border border-stone text-center font-semibold outline-none focus-visible:ring-2 focus-visible:ring-coal"
                 />
             ) : (
-                <span className="w-12 shrink-0 text-center font-semibold text-ink-soft">
+                <span className="w-12 shrink-0 text-center font-semibold text-dim">
                     {player.number}
                 </span>
             )}
@@ -158,7 +158,7 @@ function PlayerRow({
                             preserveScroll: true,
                         })
                     }
-                    className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-soft outline-none hover:bg-league-mist focus-visible:ring-2 focus-visible:ring-navy"
+                    className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-dim outline-none hover:bg-league-mist focus-visible:ring-2 focus-visible:ring-coal"
                 >
                     <X className="size-5" />
                 </button>
@@ -221,11 +221,11 @@ function AddPlayer({
                 onChange={(event) => search(event.target.value)}
                 placeholder="Upiši prezime"
                 autoComplete="off"
-                className="mt-1.5 h-12 w-full rounded-lg border border-ink-soft/60 px-3.5 text-lg outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                className="mt-1.5 h-12 w-full rounded-xl border border-dim/60 px-3.5 text-lg outline-none focus-visible:ring-2 focus-visible:ring-coal"
             />
 
             {query.trim().length > 1 && !isNew && (
-                <div className="mt-2 max-h-[45svh] scroll-slim overflow-y-auto rounded-lg border border-line">
+                <div className="mt-2 max-h-[45svh] scroll-slim overflow-y-auto rounded-xl border border-rule">
                     {matches.map((player) => (
                         <KnownPlayer
                             key={player.id}
@@ -236,7 +236,7 @@ function AddPlayer({
                     <button
                         type="button"
                         onClick={() => setIsNew(true)}
-                        className="min-h-13 w-full cursor-pointer px-3.5 text-left font-semibold text-navy outline-none hover:bg-league-mist focus-visible:bg-league-mist"
+                        className="min-h-13 w-full cursor-pointer px-3.5 text-left font-semibold text-royal outline-none hover:bg-league-mist focus-visible:bg-league-mist"
                     >
                         Nije na listi, dodaj novog igrača
                     </button>
@@ -267,17 +267,17 @@ function KnownPlayer({
     onPick: () => void;
 }) {
     return (
-        <div className="flex items-stretch border-b border-line">
+        <div className="flex items-stretch border-b border-rule">
             <button
                 type="button"
                 disabled={player.takenBy !== null}
                 onClick={onPick}
-                className="min-h-14 min-w-0 flex-1 cursor-pointer px-3.5 py-1.5 text-left outline-none hover:bg-league-mist focus-visible:bg-league-mist disabled:cursor-default disabled:bg-white disabled:text-ink-soft"
+                className="min-h-14 min-w-0 flex-1 cursor-pointer px-3.5 py-1.5 text-left outline-none hover:bg-league-mist focus-visible:bg-league-mist disabled:cursor-default disabled:bg-white disabled:text-dim"
             >
                 <span className="block text-lg leading-6 font-semibold">
                     {player.name}
                 </span>
-                <span className="block text-sm leading-5 text-ink-soft">
+                <span className="block text-sm leading-5 text-dim">
                     {player.takenBy !== null
                         ? `Već je na spisku ekipe ${player.takenBy}`
                         : player.teams.length > 0
@@ -290,7 +290,7 @@ function KnownPlayer({
                 target="_blank"
                 rel="noreferrer"
                 aria-label={`Profil: ${player.name}`}
-                className="flex shrink-0 items-center px-3.5 font-semibold text-navy underline -outline-offset-2 outline-navy focus-visible:outline-2"
+                className="flex shrink-0 items-center px-3.5 font-semibold text-royal underline -outline-offset-2 outline-coal focus-visible:outline-2"
             >
                 Profil
             </a>
@@ -336,17 +336,17 @@ function NewPlayer({
 
     if (nameExists && sameName.length > 0) {
         return (
-            <div className="mt-3 rounded-lg border-2 border-navy">
+            <div className="mt-3 rounded-xl border-2 border-coal">
                 <div className="px-3.5 pt-3 pb-2">
                     <p className="text-lg font-bold">
                         {form.data.last_name} {form.data.first_name} već
                         postoji. Je li to on?
                     </p>
-                    <p className="text-ink-soft">
+                    <p className="text-dim">
                         Pogledaj za koga je igrao, ili otvori profil.
                     </p>
                 </div>
-                <div className="max-h-[35svh] scroll-slim overflow-y-auto border-t border-line">
+                <div className="max-h-[35svh] scroll-slim overflow-y-auto border-t border-rule">
                     {sameName.map((player) => (
                         <KnownPlayer
                             key={player.id}
@@ -365,14 +365,14 @@ function NewPlayer({
                                 { preserveScroll: true, onSuccess: onDone },
                             )
                         }
-                        className="h-12 flex-1 cursor-pointer rounded-lg bg-navy px-4 font-semibold whitespace-nowrap text-white outline-none focus-visible:ring-2 focus-visible:ring-league"
+                        className="h-12 flex-1 cursor-pointer rounded-full bg-league px-4 font-semibold whitespace-nowrap text-coal outline-none focus-visible:ring-2 focus-visible:ring-coal"
                     >
                         Ne, ovo je drugi igrač
                     </button>
                     <button
                         type="button"
                         onClick={onCancel}
-                        className="h-12 cursor-pointer rounded-lg px-4 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                        className="h-12 cursor-pointer rounded-full px-4 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-coal"
                     >
                         Odustani
                     </button>
@@ -389,7 +389,7 @@ function NewPlayer({
     return (
         <form
             onSubmit={submit}
-            className="mt-3 rounded-lg border border-line p-4"
+            className="mt-3 rounded-xl border border-rule p-4"
         >
             <div className="grid gap-3 sm:grid-cols-2">
                 {fields.map((field) => (
@@ -407,7 +407,7 @@ function NewPlayer({
                                 form.setData(field.name, event.target.value)
                             }
                             autoComplete="off"
-                            className="mt-1 h-12 w-full rounded-lg border border-ink-soft/60 px-3.5 text-lg outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                            className="mt-1 h-12 w-full rounded-xl border border-dim/60 px-3.5 text-lg outline-none focus-visible:ring-2 focus-visible:ring-coal"
                         />
                         {form.errors[field.name] && (
                             <p className="mt-1 text-sm font-semibold text-red-700">
@@ -421,14 +421,14 @@ function NewPlayer({
                 <button
                     type="submit"
                     disabled={form.processing}
-                    className="h-12 flex-1 cursor-pointer rounded-lg bg-navy px-5 font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-league disabled:opacity-50"
+                    className="h-12 flex-1 cursor-pointer rounded-full bg-league px-5 font-semibold text-coal outline-none focus-visible:ring-2 focus-visible:ring-coal disabled:opacity-50"
                 >
                     Dodaj igrača
                 </button>
                 <button
                     type="button"
                     onClick={onCancel}
-                    className="h-12 cursor-pointer rounded-lg px-4 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                    className="h-12 cursor-pointer rounded-full px-4 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-coal"
                 >
                     Odustani
                 </button>

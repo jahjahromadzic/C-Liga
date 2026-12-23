@@ -52,11 +52,11 @@ export function AwardPicker({
         return (
             <div>
                 <p className="font-semibold">{label}</p>
-                <div className="mt-1.5 flex min-h-12 items-center gap-3 rounded-lg bg-league-mist pl-3.5">
+                <div className="mt-1.5 flex min-h-12 items-center gap-3 rounded-xl bg-league-mist pl-3.5">
                     <span className="min-w-0 flex-1 text-lg font-bold">
                         {chosen.name}
                         {chosen.detail && (
-                            <span className="ml-2 text-base font-normal text-ink-soft">
+                            <span className="ml-2 text-base font-normal text-dim">
                                 {chosen.detail}
                             </span>
                         )}
@@ -66,7 +66,7 @@ export function AwardPicker({
                             type="button"
                             aria-label={`Ukloni: ${label}`}
                             onClick={() => onChange(null)}
-                            className="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-soft outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                            className="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-xl text-dim outline-none focus-visible:ring-2 focus-visible:ring-coal"
                         >
                             <X className="size-5" />
                         </button>
@@ -82,7 +82,7 @@ export function AwardPicker({
                 {label}
             </label>
             {disabled ? (
-                <p className="mt-1 text-ink-soft">Nije upisano</p>
+                <p className="mt-1 text-dim">Nije upisano</p>
             ) : (
                 <input
                     id={id}
@@ -90,11 +90,11 @@ export function AwardPicker({
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder={placeholder}
                     autoComplete="off"
-                    className="mt-1.5 h-12 w-full rounded-lg border border-ink-soft/60 px-3.5 text-lg outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                    className="mt-1.5 h-12 w-full rounded-xl border border-dim/60 px-3.5 text-lg outline-none focus-visible:ring-2 focus-visible:ring-coal"
                 />
             )}
             {search !== '' && (
-                <div className="mt-2 overflow-hidden rounded-lg border border-line">
+                <div className="mt-2 overflow-hidden rounded-xl border border-rule">
                     {found.slice(0, MAX_SHOWN).map((option) => (
                         <button
                             key={option.id}
@@ -103,23 +103,23 @@ export function AwardPicker({
                                 setQuery('');
                                 onChange(option.id);
                             }}
-                            className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 border-b border-line px-3.5 text-left outline-none last:border-b-0 hover:bg-league-mist focus-visible:bg-league-mist"
+                            className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 border-b border-rule px-3.5 text-left outline-none last:border-b-0 hover:bg-league-mist focus-visible:bg-league-mist"
                         >
                             <span className="text-lg font-semibold">
                                 {option.name}
                             </span>
-                            <span className="text-sm text-ink-soft">
+                            <span className="text-sm text-dim">
                                 {option.detail}
                             </span>
                         </button>
                     ))}
                     {found.length === 0 && (
-                        <p className="px-3.5 py-3 text-ink-soft">
+                        <p className="px-3.5 py-3 text-dim">
                             Nema na ovom turniru.
                         </p>
                     )}
                     {found.length > MAX_SHOWN && (
-                        <p className="px-3.5 py-2 text-sm text-ink-soft">
+                        <p className="px-3.5 py-2 text-sm text-dim">
                             Upiši još slova, ima ih {found.length}.
                         </p>
                     )}

@@ -3,7 +3,7 @@ import { DelegateHeader } from '@/components/delegate/delegate-header';
 import { MatchList } from '@/components/delegate/match-list';
 import { MatchPanel } from '@/components/delegate/match-panel';
 import { Scoreboard } from '@/components/delegate/scoreboard';
-import { tabClass } from '@/components/delegate/screen';
+import { cardClass, tabClass } from '@/components/delegate/screen';
 import { TournamentNav } from '@/components/delegate/tournament-nav';
 import { cn } from '@/lib/utils';
 import { show as draw } from '@/routes/delegate/draw';
@@ -77,19 +77,19 @@ export default function MatchesIndex({
 
             <main
                 className={cn(
-                    'mx-auto w-full flex-1 px-5',
+                    'mx-auto w-full flex-1',
                     chosen
-                        ? 'grid max-w-6xl gap-x-10 pt-6 lg:grid-cols-[1fr_2fr] lg:pt-4'
-                        : 'flex max-w-2xl flex-col gap-3 pt-4 tall:min-h-0',
+                        ? 'grid max-w-7xl gap-5 px-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)] lg:px-8 lg:py-6'
+                        : 'flex max-w-3xl flex-col gap-3 p-3 lg:py-6 tall:min-h-0',
                     chosen &&
                         (entering
                             ? 'tall:min-h-0 tall:grid-rows-[minmax(0,1fr)]'
-                            : 'content-start pb-6 lg:pb-0 lg:tall:min-h-0 lg:tall:grid-rows-[minmax(0,1fr)]'),
+                            : 'content-start pb-6 lg:content-stretch lg:tall:min-h-0 lg:tall:grid-rows-[minmax(0,1fr)]'),
                 )}
             >
                 {!chosen && onPitch && (
-                    <section className="-mx-5 -mt-4 shrink-0 bg-navy px-5 py-3 sm:mx-0 sm:mt-0 sm:rounded-lg">
-                        <p className="mb-2 text-center font-semibold text-league-light">
+                    <section className="shrink-0 rounded-2xl bg-coal p-4 pt-3">
+                        <p className="mb-2 text-center font-semibold text-league">
                             Na terenu
                         </p>
                         <Scoreboard
@@ -103,7 +103,7 @@ export default function MatchesIndex({
                                 tournament: tournament.id,
                                 match: onPitch.id,
                             })}
-                            className="mt-3 flex h-12 items-center justify-center rounded-lg bg-league text-lg font-bold text-ink outline-none focus-visible:ring-2 focus-visible:ring-white"
+                            className="mt-3 flex h-12 items-center justify-center rounded-full bg-league text-lg font-bold text-coal outline-none focus-visible:ring-2 focus-visible:ring-white"
                         >
                             {canEnterData
                                 ? 'Upiši gol ili završi'
@@ -113,7 +113,7 @@ export default function MatchesIndex({
                 )}
 
                 {!chosen && finished.length === matches.length && (
-                    <div className="shrink-0 rounded-lg bg-league-mist px-4 py-4">
+                    <div className="shrink-0 rounded-2xl bg-white px-4 py-4">
                         <p className="text-lg font-semibold">
                             {matches.length === 0
                                 ? 'Utakmice će biti ovdje kad se izvuče žrijeb.'
@@ -126,7 +126,7 @@ export default function MatchesIndex({
                                         ? submission(tournament.id)
                                         : draw(tournament.id)
                                 }
-                                className="mt-3 flex h-12 items-center justify-center rounded-lg bg-navy px-5 font-bold text-white outline-none focus-visible:ring-2 focus-visible:ring-league"
+                                className="mt-3 flex h-12 items-center justify-center rounded-full bg-league px-5 font-bold text-coal outline-none focus-visible:ring-2 focus-visible:ring-coal"
                             >
                                 {finalDrawn
                                     ? 'Upiši najbolje i predaj turnir'
@@ -137,7 +137,7 @@ export default function MatchesIndex({
                 )}
 
                 {!chosen && (
-                    <div className="flex min-w-0 flex-1 flex-col tall:min-h-0">
+                    <div className={cn(cardClass, 'pt-1.5')}>
                         <MatchList
                             tournamentId={tournament.id}
                             matches={matches.filter(
@@ -163,7 +163,7 @@ export default function MatchesIndex({
 
                 {chosen && selected && (
                     <>
-                        <div className="-mr-4 hidden scroll-slim pr-2.5 pb-6 lg:block tall:overflow-y-auto">
+                        <div className="hidden scroll-slim [scrollbar-gutter:auto] rounded-2xl lg:block tall:overflow-y-auto">
                             <MatchList
                                 tournamentId={tournament.id}
                                 matches={matches}
@@ -174,10 +174,10 @@ export default function MatchesIndex({
                         </div>
                         <div
                             className={cn(
-                                'min-w-0',
+                                'min-w-0 lg:rounded-2xl lg:bg-white lg:px-4',
                                 entering
-                                    ? 'flex flex-col tall:min-h-0'
-                                    : '-mr-3 scroll-slim pr-3 lg:pr-1.5 lg:pb-6 lg:tall:overflow-y-auto',
+                                    ? 'flex flex-col lg:overflow-clip tall:min-h-0'
+                                    : 'scroll-slim [scrollbar-gutter:auto] lg:pb-6 lg:tall:overflow-y-auto',
                             )}
                         >
                             <MatchPanel

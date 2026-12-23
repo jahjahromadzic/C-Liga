@@ -34,11 +34,11 @@
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
-        {{-- Guests download only the font of the public pages. --}}
-        @if (str_starts_with($page['component'], 'guest/'))
+        {{-- The public pages and the delegate panel have their own font. --}}
+        @if (Str::startsWith($page['component'], ['guest/', 'delegate/']))
             @fonts(['onest'])
         @else
-            @fonts(['instrument-sans', 'barlow', 'barlow-condensed'])
+            @fonts(['instrument-sans'])
         @endif
 
         @viteReactRefresh

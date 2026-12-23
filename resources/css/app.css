@@ -16,21 +16,10 @@
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
-    /* Delegate panel (docs/UI_GUIDELINES.md, "Brand") */
-    --font-panel: 'Barlow', ui-sans-serif, system-ui, sans-serif;
-    --font-score: 'Barlow Condensed', 'Barlow', ui-sans-serif, sans-serif;
-    --color-navy: #0f1e5c;
-    --color-navy-deep: #081240;
-    --color-navy-soft: #c6d0f5;
-    --color-league: #93d250;
-    --color-league-light: #b4e57f;
-    --color-league-mist: #e6f5d6;
-    --color-ink: #0b1437;
-    --color-ink-soft: #505b80;
-    --color-line: #dde2f0;
-
-    /* Public pages (docs/UI_GUIDELINES.md, "Public pages") */
+    /* Public pages and the delegate panel (docs/UI_GUIDELINES.md) */
     --font-guest: 'Onest', ui-sans-serif, system-ui, sans-serif;
+    --color-league: #93d250;
+    --color-league-mist: #e6f5d6;
     --color-coal: #101410;
     --color-fog: #eff2ec;
     --color-rule: #e8ece5;
@@ -169,18 +158,7 @@
 }
 
 /* The delegate panel and the public pages are always light, also when the phone uses the dark theme. */
-html:has([data-panel='delegate']) {
-    color-scheme: light !important;
-    background-color: white;
-}
-
-/* Scrollbars in the colours of the public pages. */
-[data-panel='public'] {
-    --color-line: var(--color-stone);
-    --color-navy-soft: var(--color-dim);
-}
-
-html:has([data-panel='public']) {
+html:has([data-panel]) {
     color-scheme: light !important;
     background-color: var(--color-fog);
 }
@@ -199,15 +177,15 @@ html:has([data-panel='public']) {
 
     &::-webkit-scrollbar-thumb {
         border-radius: 3px;
-        background-color: var(--color-line);
+        background-color: var(--color-stone);
     }
 
     &:hover::-webkit-scrollbar-thumb {
-        background-color: var(--color-navy-soft);
+        background-color: var(--color-dim);
     }
 
     @supports not selector(::-webkit-scrollbar) {
         scrollbar-width: thin;
-        scrollbar-color: var(--color-navy-soft) transparent;
+        scrollbar-color: var(--color-dim) transparent;
     }
 }

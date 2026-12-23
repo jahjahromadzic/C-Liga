@@ -108,7 +108,7 @@ export function GroupsDraw({
                 />
 
                 {mode === 'random' ? (
-                    <p className="rounded-lg bg-league-mist px-4 py-3 font-semibold">
+                    <p className="rounded-xl bg-league-mist px-4 py-3 font-semibold">
                         Ekipa po grupama:{' '}
                         {sizes(teams.length, groupCount).join(', ')}
                     </p>
@@ -137,10 +137,10 @@ export function GroupsDraw({
                                 <div
                                     key={i}
                                     className={cn(
-                                        'rounded-lg border-2 p-3',
+                                        'rounded-xl border-2 p-3',
                                         i === active
-                                            ? 'border-navy'
-                                            : 'border-line',
+                                            ? 'border-coal'
+                                            : 'border-rule',
                                     )}
                                 >
                                     <button
@@ -171,7 +171,7 @@ export function GroupsDraw({
                                                         setPlaced(next);
                                                         setActive(i);
                                                     }}
-                                                    className="flex size-11 shrink-0 cursor-pointer items-center justify-center text-ink-soft outline-none focus-visible:ring-2 focus-visible:ring-navy"
+                                                    className="flex size-11 shrink-0 cursor-pointer items-center justify-center text-dim outline-none focus-visible:ring-2 focus-visible:ring-coal"
                                                 >
                                                     <X className="size-4" />
                                                 </button>

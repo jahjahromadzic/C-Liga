@@ -20,13 +20,13 @@ export function Reentries({ tournamentId, eligible, waiting }: Props) {
 
     return (
         <ScrollArea>
-            <p className="text-ink-soft">
+            <p className="text-dim">
                 Ekipa koja je izgubila prvu utakmicu može se jednom ponovo
                 prijaviti, dok se ne izvuče 2. krug.
             </p>
 
             {waiting.length > 0 && (
-                <ul className="mt-3 divide-y divide-line">
+                <ul className="mt-3 divide-y divide-rule">
                     {waiting.map((team) => (
                         <li
                             key={team.id}
@@ -45,7 +45,7 @@ export function Reentries({ tournamentId, eligible, waiting }: Props) {
                                         { preserveScroll: true },
                                     )
                                 }
-                                className="flex size-11 cursor-pointer items-center justify-center rounded-lg text-ink-soft outline-none hover:bg-league-mist focus-visible:ring-2 focus-visible:ring-navy"
+                                className="flex size-11 cursor-pointer items-center justify-center rounded-xl text-dim outline-none hover:bg-league-mist focus-visible:ring-2 focus-visible:ring-coal"
                             >
                                 <X className="size-5" />
                             </button>

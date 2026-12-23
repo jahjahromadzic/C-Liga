@@ -131,9 +131,8 @@ class TournamentDayTest extends TestCase
 
         $this->get(route('delegate.tournaments.index'))
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->has('current', 1)
-                ->where('current.0.name', 'Prvi')
-                ->where('current.0.day.step.kind', 'teams')
+                ->where('current.name', 'Prvi')
+                ->where('current.day.step.kind', 'teams')
                 ->has('others', 1)
                 ->where('others.0.name', 'Drugi'));
 
@@ -142,9 +141,38 @@ class TournamentDayTest extends TestCase
 
         $this->get(route('delegate.tournaments.index'))
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->has('current', 1)
-                ->where('current.0.name', 'U toku')
+                ->where('current.name', 'U toku')
                 ->has('others', 2));
+    }
+
+    public function test_the_first_screen_lists_the_matches_around_the_one_played_now(): void
+    {
+        $this->tournament(status: TournamentStatus::InProgress);
+
+        foreach (['A', 'B', 'C', 'D'] as $team) {
+            $this->entry($team);
+        }
+
+        $this->assertSame(['A', 'B', 'C', 'D'], array_column((new TournamentDay($this->tournament))->summary()['entered'], 'name'));
+
+        foreach (range(1, 10) as $n) {
+            $match = $this->win('A', 'B', 1);
+
+            if ($n > 5) {
+                $match->update(['status' => MatchStatus::Scheduled, 'home_score' => null, 'away_score' => null, 'winner_entry_id' => null]);
+            }
+        }
+
+        $day = (new TournamentDay($this->tournament))->summary();
+
+        $this->assertSame(
+            ['finished', 'finished', 'finished', 'next', 'upcoming', 'upcoming', 'upcoming', 'upcoming'],
+            array_column($day['schedule'], 'status'),
+        );
+        $this->assertSame([2, 1], $day['schedule'][0]['score']);
+        $this->assertNull($day['schedule'][3]['score']);
+        $this->assertSame([], $day['entered']);
+        $this->assertSame(['paid' => 0, 'of' => 4], $day['entryFees']);
     }
 
     private function finish(GameMatch $match, string $winner): void

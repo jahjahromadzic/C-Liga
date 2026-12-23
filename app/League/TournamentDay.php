@@ -5,30 +5,88 @@ namespace App\League;
 use App\Enums\MatchPublicStatus;
 use App\Enums\RegistrationStatus;
 use App\Models\Tournament;
+use App\Models\TournamentTeam;
 use Illuminate\Support\Collection;
 
 /**
  * How far the tournament day has come and the one thing the delegate does next, for the first
  * screen of his panel. Only reads; every rule stays in the classes that make the change.
  *
- * @phpstan-type Step array{kind: 'teams'|'draw'|'start'|'match'|'submission', label: string, title: string, action: string, matchId: int|null}
+ * @phpstan-type Step array{kind: 'teams'|'draw'|'start'|'match'|'submission', label: string, title: string, pair: array{string, string}|null, action: string, matchId: int|null}
+ * @phpstan-type Row array{id: int, home: string, away: string, status: string, score: array{int, int}|null, penalties: array{int, int}|null}
  */
 final readonly class TournamentDay
 {
+    /** On the first screen: this many matches before and after the one that is played now. */
+    private const int BEFORE = 3;
+
+    private const int AFTER = 4;
+
     public function __construct(private Tournament $tournament) {}
 
-    /** @return array{teams: int, matches: int, played: int, unpaid: int, step: Step} */
+    /** @return array{teams: int, matches: int, played: int, unpaid: int, entryFees: array{paid: int, of: int}|null, step: Step, schedule: list<Row>, entered: list<array{id: int, name: string, players: int}>} */
     public function summary(): array
     {
-        $rows = (new MatchSchedule($this->tournament))->rows();
+        $rows = (new MatchSchedule($this->tournament))->rows()
+            ->reject(fn (ScheduleRow $row): bool => $row->status === MatchPublicStatus::Cancelled)
+            ->values();
+        $entries = $this->tournament->isFinals() ? null : (new EntryFees($this->tournament))->entries();
 
         return [
             'teams' => $this->teamCount(),
-            'matches' => $rows->where('status', '!==', MatchPublicStatus::Cancelled)->count(),
+            'matches' => $rows->count(),
             'played' => $rows->where('status', MatchPublicStatus::Finished)->count(),
             'unpaid' => (new TournamentCharges($this->tournament))->unpaid()->count(),
+            // The Finale has no entry fee.
+            'entryFees' => $entries === null ? null : [
+                'paid' => $entries->whereNotNull('entry_fee_paid_at')->count(),
+                'of' => $entries->count(),
+            ],
             'step' => $this->step($rows),
+            'schedule' => $this->schedule($rows),
+            // Until the draw there are no matches to show, only the teams.
+            'entered' => $rows->isEmpty() ? $this->entered() : [],
         ];
+    }
+
+    /**
+     * Matches around the one that is played now; the last ones when all are finished.
+     *
+     * @param  Collection<int, ScheduleRow>  $rows
+     * @return list<Row>
+     */
+    private function schedule(Collection $rows): array
+    {
+        $now = $rows->search(fn (ScheduleRow $row): bool => $row->status !== MatchPublicStatus::Finished);
+        $from = max(0, ($now === false ? $rows->count() - self::AFTER : $now) - self::BEFORE);
+
+        return array_values($rows->slice($from, self::BEFORE + 1 + self::AFTER)->map(fn (ScheduleRow $row): array => [
+            'id' => $row->match->id,
+            'home' => (string) $row->match->homeEntry?->displayName(),
+            'away' => (string) $row->match->awayEntry?->displayName(),
+            'status' => $row->status->value,
+            'score' => $row->showsScore() ? [(int) $row->match->home_score, (int) $row->match->away_score] : null,
+            'penalties' => $row->showsScore() && $row->match->wentToPenalties()
+                ? [(int) $row->match->home_penalties, (int) $row->match->away_penalties]
+                : null,
+        ])->all());
+    }
+
+    /** @return list<array{id: int, name: string, players: int}> */
+    private function entered(): array
+    {
+        $entries = $this->tournament->registrations()
+            ->with('team')
+            ->withCount('players')
+            ->where('status', RegistrationStatus::Registered)
+            ->get()
+            ->sortBy(fn (TournamentTeam $entry): string => mb_strtolower($entry->displayName()));
+
+        return array_values($entries->map(fn (TournamentTeam $entry): array => [
+            'id' => $entry->id,
+            'name' => $entry->displayName(),
+            'players' => (int) $entry->getAttribute('players_count'),
+        ])->all());
     }
 
     /**
@@ -46,7 +104,7 @@ final readonly class TournamentDay
         $next = $rows->firstWhere('status', MatchPublicStatus::Next);
 
         if ($next !== null) {
-            return $this->matchStep($next, 'start', 'Sljedeće na redu', 'Počni utakmicu');
+            return $this->matchStep($next, 'start', 'Slijedi', 'Počni utakmicu');
         }
 
         if ((new TournamentSubmission($this->tournament))->problem() === null) {
@@ -103,9 +161,13 @@ final readonly class TournamentDay
      */
     private function matchStep(ScheduleRow $row, string $kind, string $label, string $action): array
     {
-        $title = "{$row->match->homeEntry?->displayName()} – {$row->match->awayEntry?->displayName()}";
+        $pair = [(string) $row->match->homeEntry?->displayName(), (string) $row->match->awayEntry?->displayName()];
 
-        return [...$this->make($kind, "{$label}, {$row->number}. utakmica", $title, $action), 'matchId' => $row->match->id];
+        return [
+            ...$this->make($kind, "{$label}, {$row->number}. utakmica", implode(' – ', $pair), $action),
+            'pair' => $pair,
+            'matchId' => $row->match->id,
+        ];
     }
 
     /**
@@ -114,7 +176,7 @@ final readonly class TournamentDay
      */
     private function make(string $kind, string $label, string $title, string $action): array
     {
-        return ['kind' => $kind, 'label' => $label, 'title' => $title, 'action' => $action, 'matchId' => null];
+        return ['kind' => $kind, 'label' => $label, 'title' => $title, 'pair' => null, 'action' => $action, 'matchId' => null];
     }
 
     /** A re-entry is the same team, so it is not counted again. */

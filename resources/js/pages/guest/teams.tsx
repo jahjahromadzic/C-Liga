@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Empty, Panel, StarButton } from '@/components/guest/cards';
 import { GuestPage, SeasonPicker } from '@/components/guest/page';
@@ -6,6 +6,7 @@ import { useMyTeams } from '@/hooks/use-my-team';
 import { matchesSearch } from '@/lib/guest';
 import { cn } from '@/lib/utils';
 import { teams } from '@/routes/league';
+import { show } from '@/routes/teams';
 
 type Team = {
     id: number;
@@ -67,14 +68,17 @@ export default function Teams({ season, years, rows }: Props) {
                                         'bg-league-mist',
                                 )}
                             >
-                                <span className="min-w-0 flex-1">
+                                <Link
+                                    href={show(team.id)}
+                                    className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-sm outline-coal hover:underline focus-visible:outline-2"
+                                >
                                     <span className="block leading-5 font-bold">
                                         {team.name}
                                     </span>
                                     <span className="block text-sm leading-5 text-dim">
                                         {standing(team)}
                                     </span>
-                                </span>
+                                </Link>
                                 <StarButton
                                     team={{ id: team.id, name: team.name }}
                                 />

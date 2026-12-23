@@ -6,6 +6,7 @@ import { useMyTeams } from '@/hooks/use-my-team';
 import type { MyTeam } from '@/hooks/use-my-team';
 import { cn } from '@/lib/utils';
 import { show as showPlayer } from '@/routes/players';
+import { show as showTeam } from '@/routes/teams';
 import { show } from '@/routes/tournaments';
 import type { Scorer, TournamentSummary } from '@/types/guest';
 
@@ -110,8 +111,26 @@ export function Empty({ children }: { children: ReactNode }) {
     );
 }
 
-/** The star that marks "Moja ekipa". */
-export function StarButton({ team }: { team: MyTeam }) {
+/** Name of a team that opens its page. */
+export function TeamName({ team }: { team: MyTeam }) {
+    return (
+        <Link
+            href={showTeam(team.id)}
+            className="-my-2 inline-block rounded-sm py-2 outline-offset-2 outline-coal hover:underline focus-visible:outline-2"
+        >
+            {team.name}
+        </Link>
+    );
+}
+
+/** The star that marks "Moja ekipa". "dark": in the black header. */
+export function StarButton({
+    team,
+    dark = false,
+}: {
+    team: MyTeam;
+    dark?: boolean;
+}) {
     const { teams, toggle } = useMyTeams();
     const active = teams.some((row) => row.id === team.id);
 
@@ -121,13 +140,22 @@ export function StarButton({ team }: { team: MyTeam }) {
             aria-pressed={active}
             aria-label={`Prati ekipu ${team.name}`}
             onClick={() => toggle(team)}
-            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl outline-coal focus-visible:outline-2"
+            className={cn(
+                'flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl focus-visible:outline-2',
+                dark ? 'outline-league' : 'outline-coal',
+            )}
         >
             <Star
                 aria-hidden
                 className={cn(
                     'size-[1.375rem]',
-                    active ? 'fill-league text-leaf' : 'text-dim',
+                    active
+                        ? dark
+                            ? 'fill-league text-league'
+                            : 'fill-league text-leaf'
+                        : dark
+                          ? 'text-white'
+                          : 'text-dim',
                 )}
             />
         </button>

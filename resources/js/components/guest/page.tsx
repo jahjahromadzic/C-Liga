@@ -1,9 +1,10 @@
 import { Head, Link } from '@inertiajs/react';
-import { Search, X } from 'lucide-react';
+import { ChevronLeft, Search, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { LaptopMenu, PhoneMenu } from '@/components/guest/menu';
 import type { Section } from '@/components/guest/menu';
 import { useIsDelegate } from '@/hooks/use-is-delegate';
+import { cameFromSite } from '@/lib/visits';
 import { cn } from '@/lib/utils';
 import { home, login } from '@/routes';
 
@@ -11,6 +12,8 @@ type Props = {
     section: Section;
     title: string;
     subtitle?: string;
+    /** Page one level up, for a page that is not in the menu. */
+    back?: string;
     /** On the right of the title: status or the season. */
     aside?: ReactNode;
     search?: { value: string; onChange: (value: string) => void; hint: string };
@@ -32,6 +35,7 @@ export function GuestPage({
     section,
     title,
     subtitle,
+    back,
     aside,
     search,
     tabs,
@@ -52,7 +56,11 @@ export function GuestPage({
                     <Link
                         href={home()}
                         aria-label="Početna"
-                        className="flex items-center gap-3 rounded-full outline-offset-2 outline-league focus-visible:outline-2"
+                        className={cn(
+                            'items-center gap-3 rounded-full outline-offset-2 outline-league focus-visible:outline-2',
+                            // On a phone the back button takes the place of the logo.
+                            back ? 'hidden lg:flex' : 'flex',
+                        )}
                     >
                         <img
                             src="/images/c-liga-logo-round.png"
@@ -63,14 +71,21 @@ export function GuestPage({
                             Malonogometna C-Liga
                         </span>
                     </Link>
+                    {back && <BackButton href={back} className="lg:hidden" />}
                     <LaptopMenu section={section} delegate={delegate} />
                     <div
                         className={cn(
-                            'min-w-0 lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:flex lg:items-baseline lg:gap-4',
+                            'min-w-0 lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:flex lg:items-center lg:gap-4',
                             // The name of the league is already next to the logo.
                             section === 'home' && 'lg:sr-only',
                         )}
                     >
+                        {back && (
+                            <BackButton
+                                href={back}
+                                className="-mr-2 hidden lg:flex"
+                            />
+                        )}
                         <h1
                             className={cn(
                                 'leading-7 font-extrabold text-balance lg:text-2xl lg:leading-8',
@@ -128,6 +143,28 @@ export function GuestPage({
 
             <PhoneMenu section={section} delegate={delegate} />
         </div>
+    );
+}
+
+/** Back to where the visitor came from; when he opened this page directly, one level up. */
+function BackButton({ href, className }: { href: string; className: string }) {
+    return (
+        <Link
+            href={href}
+            aria-label="Nazad"
+            onClick={(event) => {
+                if (cameFromSite()) {
+                    event.preventDefault();
+                    window.history.back();
+                }
+            }}
+            className={cn(
+                '-ml-2.5 flex size-11 shrink-0 items-center justify-center rounded-full outline-league hover:bg-white/10 focus-visible:outline-2',
+                className,
+            )}
+        >
+            <ChevronLeft aria-hidden className="size-7" />
+        </Link>
     );
 }
 

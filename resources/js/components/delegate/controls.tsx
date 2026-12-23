@@ -54,6 +54,11 @@ type ConfirmProps = {
     detail: string;
     confirmLabel: string;
     disabled?: boolean;
+    /**
+     * Something is being saved: the question opens, but the answer waits. The button itself stays
+     * enabled, because leaving a field saves it in the middle of the click and would swallow it.
+     */
+    busy?: boolean;
     /** A side action: looks like a link. */
     quiet?: boolean;
     /** In a row of a list. */
@@ -68,6 +73,7 @@ export function ConfirmButton({
     detail,
     confirmLabel,
     disabled,
+    busy,
     quiet,
     small,
     onConfirm,
@@ -104,11 +110,12 @@ export function ConfirmButton({
                     <div className="mt-2 flex gap-2">
                         <button
                             type="button"
+                            disabled={busy}
                             onClick={() => {
                                 setOpen(false);
                                 onConfirm();
                             }}
-                            className="h-12 flex-1 cursor-pointer rounded-full bg-league px-5 font-bold text-coal outline-none focus-visible:ring-2 focus-visible:ring-coal"
+                            className="h-12 flex-1 cursor-pointer rounded-full bg-league px-5 font-bold text-coal outline-none focus-visible:ring-2 focus-visible:ring-coal disabled:cursor-default disabled:opacity-50"
                         >
                             {confirmLabel}
                         </button>

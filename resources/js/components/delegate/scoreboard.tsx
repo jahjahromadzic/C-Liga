@@ -29,7 +29,7 @@ export function Scoreboard({ home, away, score, penalties, compact }: Props) {
                             'min-w-0 rounded-2xl bg-white/10 text-center text-white',
                             compact
                                 ? 'flex flex-col justify-between px-3 pt-2.5 pb-1 lg:flex-row lg:items-center lg:px-6 lg:py-1.5 lg:text-left'
-                                : 'px-2 py-3',
+                                : 'flex flex-col justify-between px-2 py-3',
                         )}
                     >
                         <div
@@ -37,7 +37,7 @@ export function Scoreboard({ home, away, score, penalties, compact }: Props) {
                                 'font-bold',
                                 compact
                                     ? 'line-clamp-2 leading-5 lg:text-xl lg:leading-6'
-                                    : 'truncate text-xl',
+                                    : 'line-clamp-2 text-[1.0625rem] leading-6 lg:text-xl lg:leading-7',
                             )}
                         >
                             {side.name}

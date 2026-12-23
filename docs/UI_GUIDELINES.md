@@ -81,6 +81,8 @@ Code: `pages/guest/*`, frame `components/guest/page.tsx`, data `app/League/Tourn
   table). Laptop: the tournament being played in one line above it, scorers and next tournaments
   on the right. Phone: table or scorers in one panel, the match on the pitch just above the menu.
 - Phone: menu at the bottom (Početna, Turniri, Strijelci, Ekipe). Laptop: menu at the top.
+- A page that is not in the menu (one tournament, one player) has a back arrow next to its title. It
+  leads to where the visitor came from (`lib/visits.ts`), or one level up when he opened a link.
 - A guest marks up to three teams with a star. They are remembered in his browser, without an
   account. The home page and the tournament page show the one that plays first; the others open
   under it.
@@ -97,6 +99,9 @@ Code: `pages/guest/*`, frame `components/guest/page.tsx`, data `app/League/Tourn
 - The first screen ("Moji turniri") shows the tournament being played and the one thing to do next
   ("Počni utakmicu", "Idi na žrijeb", "Idi na predaju"). `app/League/TournamentDay.php` decides
   what that is. When nothing is being played, it shows the first tournament that comes.
+  Under it are the matches around the one played now (before the draw: the teams), how many are
+  played, entry fees and unpaid fines, and the other tournaments. Empty lists are left out, and
+  cards are only as high as their content, so no large empty areas.
 - A signed-in delegate has his own main menu, on the public pages too: Moji turniri, Tabela,
   Strijelci, Ekipe (`components/guest/menu.tsx`).
 
@@ -109,7 +114,7 @@ Code: `pages/guest/*`, frame `components/guest/page.tsx`, data `app/League/Tourn
     2. Igrači (roster: "Preuzmi spisak s prošlog turnira", search, add)
     3. Žrijeb (random or physical, one round at a time)
     4. Utakmice (next match on top, enter result and scorers)
-    5. Kazne (fines and payments, any time)
+    5. Uplate (entry fees and fines, any time)
     6. Predaj turnir
 - The current step is highlighted; finished steps show a tick.
 - Result entry: two score counters (+ / −, or type the number), scorers chosen by clicking the

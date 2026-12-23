@@ -64,6 +64,7 @@ final class TeamRegistration
                 throw new RegistrationException('Ekipa ima igrače na spisku. Prvo ukloni igrače.');
             }
 
+            EntryFees::ensureNotPaid($entry);
             $entry->delete();
         });
     }

@@ -32,6 +32,12 @@ export default function AuthSimpleLayout({
                         </div>
                     </div>
                     {children}
+                    <Link
+                        href={home()}
+                        className="-mt-4 flex h-11 items-center self-center text-sm font-medium underline underline-offset-4"
+                    >
+                        Nazad na početnu stranicu
+                    </Link>
                 </div>
             </div>
         </div>

@@ -186,7 +186,7 @@ function Form({
                     )}
 
                     <ConfirmButton
-                        disabled={busy}
+                        busy={busy}
                         question="Predati turnir adminu?"
                         detail={warnings.filter(Boolean).join(' ')}
                         confirmLabel="Predaj"

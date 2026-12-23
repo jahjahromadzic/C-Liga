@@ -1,4 +1,4 @@
-import { Place, StarButton } from '@/components/guest/cards';
+import { Place, StarButton, TeamName } from '@/components/guest/cards';
 import { useMyTeams } from '@/hooks/use-my-team';
 import { cn } from '@/lib/utils';
 import type { TableRow } from '@/types/guest';
@@ -43,7 +43,9 @@ export function LeagueTable({ rows }: { rows: TableRow[] }) {
                             scope="row"
                             className="py-1.5 text-left leading-5 font-bold"
                         >
-                            {row.name}
+                            <TeamName
+                                team={{ id: row.teamId, name: row.name }}
+                            />
                         </th>
                         <td className="text-right text-dim tabular-nums">
                             {row.tournaments}

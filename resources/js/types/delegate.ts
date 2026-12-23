@@ -27,10 +27,25 @@ export type TournamentDay = {
     played: number;
     /** Unpaid fines and fees, older debts of the teams here included. */
     unpaid: number;
+    /** null: the Finale, which has no entry fee. */
+    entryFees: { paid: number; of: number } | null;
+    /** A few matches before and after the one that is played now. */
+    schedule: {
+        id: number;
+        home: string;
+        away: string;
+        status: MatchRow['status'];
+        score: [number, number] | null;
+        penalties: [number, number] | null;
+    }[];
+    /** Teams entered so far; empty once there are matches. */
+    entered: { id: number; name: string; players: number }[];
     step: {
         kind: 'teams' | 'draw' | 'start' | 'match' | 'submission';
         label: string;
         title: string;
+        /** The two teams, when the step is a match. */
+        pair: [string, string] | null;
         action: string;
         matchId: number | null;
     };

@@ -50,8 +50,7 @@ class DelegateAccessTest extends TestCase
             ->get(route('delegate.tournaments.index'))
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('delegate/tournaments/index')
-                ->has('current', 1)
-                ->where('current.0.name', 'Moj Cup')
+                ->where('current.name', 'Moj Cup')
                 ->has('others', 0));
     }
 

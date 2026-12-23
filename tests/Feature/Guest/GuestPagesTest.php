@@ -226,9 +226,65 @@ class GuestPagesTest extends TestCase
             ->where('player.name', 'Amar Šarić')
             ->where('rank', 1)
             ->where('totals', ['goals' => 3, 'tournaments' => 2])
-            ->where('teams.0', ['name' => 'Tržac', 'goals' => 2, 'tournaments' => 1])
+            ->where('teams.0.name', 'Tržac')
+            ->where('teams.0.goals', 2)
             ->where('teams.1.goals', 1)
             ->has('tournaments', 2));
+    }
+
+    public function test_the_page_of_a_team_has_its_matches_tournaments_and_players(): void
+    {
+        $this->tournament();
+        $this->entry('Tržac');
+        $this->entry('Gata');
+        $this->scorer('Tržac', $this->win('Tržac', 'Gata', 1, MatchStage::Final, '3:1'), goals: 2);
+        $this->approve();
+
+        // Now it is on the pitch: no score, and nothing of this match is counted yet.
+        $this->tournament(status: TournamentStatus::InProgress);
+        $this->tournament->update(['starts_on' => '2027-07-01', 'ends_on' => '2027-07-02']);
+        foreach (['Tržac', 'Gata', 'Pivnice', 'Rujnica'] as $name) {
+            $this->entry($name);
+        }
+        $match = $this->win('Tržac', 'Pivnice', 1);
+        $match->update(['status' => MatchStatus::InProgress, 'winner_entry_id' => null]);
+        $this->scorer('Tržac', $match);
+        $this->win('Gata', 'Rujnica', 1);
+
+        $team = $this->entries['Tržac']->team()->firstOrFail();
+        $team->update(['representative_name' => 'Tajni Predstavnik', 'representative_phone' => '061 111 222']);
+
+        $this->get(route('teams.show', $team))
+            ->assertOk()
+            ->assertDontSee('Tajni')
+            ->assertDontSee('061 111 222')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('guest/teams/show', false)
+                ->where('team.name', 'Tržac')
+                ->where('standing.rank', 1)
+                ->where('totals', ['tournaments' => 2, 'matches' => 1, 'wins' => 1, 'goals' => 3])
+                ->has('last.matches', 1)
+                ->where('last.matches.0.status', 'on_pitch')
+                ->where('last.matches.0.score', null)
+                ->has('tournaments', 2)
+                ->where('tournaments.0.placement', null)
+                ->where('tournaments.1.placement', 1)
+                ->where('players.season', 2027)
+                ->has('players.rows', 1)
+                ->where('players.rows.0.goals', 2));
+    }
+
+    public function test_a_team_that_has_not_played_has_a_page_too(): void
+    {
+        $this->tournament(status: TournamentStatus::Planned);
+        $this->entry('Tržac');
+
+        $this->get(route('teams.show', $this->entries['Tržac']->team_id))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('standing', null)
+            ->where('last', null)
+            ->where('totals.tournaments', 0)
+            ->has('tournaments', 1)
+            ->has('players.rows', 0));
     }
 
     public function test_scorers_with_the_same_name_are_told_apart_by_the_team(): void

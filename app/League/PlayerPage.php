@@ -18,7 +18,7 @@ use App\Models\TournamentPlayer;
  *
  * @phpstan-import-type Summary from TournamentPage
  *
- * @phpstan-type PlayedTournament array{tournament: Summary, season: int, team: string, goals: int}
+ * @phpstan-type PlayedTournament array{tournament: Summary, season: int, teamId: int, team: string, goals: int}
  */
 final class PlayerPage
 {
@@ -46,6 +46,7 @@ final class PlayerPage
                 $this->tournaments[] = [
                     'tournament' => (new TournamentPage($entry->tournament))->summary(),
                     'season' => (int) $entry->tournament->season?->year,
+                    'teamId' => (int) $entry->registration?->team_id,
                     'team' => (string) $entry->registration?->team?->name,
                     'goals' => $goals[$entry->tournament->id] ?? 0,
                 ];
@@ -63,14 +64,14 @@ final class PlayerPage
         return ['goals' => array_sum(array_column($played, 'goals')), 'tournaments' => count($played)];
     }
 
-    /** @return list<array{name: string, goals: int, tournaments: int}> most goals first */
+    /** @return list<array{id: int, name: string, goals: int, tournaments: int}> most goals first */
     public function teams(): array
     {
         $teams = [];
         foreach ($this->played() as $row) {
-            $teams[$row['team']] ??= ['name' => $row['team'], 'goals' => 0, 'tournaments' => 0];
-            $teams[$row['team']]['goals'] += $row['goals'];
-            $teams[$row['team']]['tournaments']++;
+            $teams[$row['teamId']] ??= ['id' => $row['teamId'], 'name' => $row['team'], 'goals' => 0, 'tournaments' => 0];
+            $teams[$row['teamId']]['goals'] += $row['goals'];
+            $teams[$row['teamId']]['tournaments']++;
         }
 
         usort($teams, fn (array $a, array $b): int => [$b['goals'], $b['tournaments']] <=> [$a['goals'], $a['tournaments']]);

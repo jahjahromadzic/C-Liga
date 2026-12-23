@@ -90,7 +90,7 @@ export function MatchPanel({
                 editable && 'flex min-h-0 flex-1 flex-col',
             )}
         >
-            <div className="-mx-4 shrink-0 bg-coal px-4 pb-4 lg:pt-4">
+            <div className="-mx-4 -mt-px shrink-0 bg-coal px-4 pt-2 pb-4 lg:mt-0 lg:pt-4">
                 <Scoreboard
                     home={match.home}
                     away={match.away}
@@ -184,7 +184,10 @@ export function MatchPanel({
 
             <div
                 className={cn(
-                    'mt-1.5 grid grid-cols-2 gap-5 lg:gap-8',
+                    'grid grid-cols-2 gap-5 lg:gap-8',
+                    editable
+                        ? 'mt-1.5'
+                        : 'mt-3 rounded-2xl bg-white px-4 py-2 empty:hidden lg:mt-1.5 lg:p-0',
                     editable &&
                         '-mr-3 -ml-1 scroll-slim flex-1 content-start overscroll-contain py-1 pr-1.5 pl-1 tall:min-h-0 tall:overflow-y-auto',
                 )}
@@ -430,7 +433,12 @@ function Summary({ side }: { side: SheetSide }) {
     ].filter((other) => other.count > 0);
 
     return (
-        <ul className="mt-2 min-w-0">
+        <ul className="min-w-0 lg:mt-2">
+            {rows.length + others.length === 0 && (
+                <li className="flex min-h-9 items-center text-dim">
+                    Bez golova i kartona
+                </li>
+            )}
             {rows.map((player) => (
                 <li
                     key={player.id}

@@ -1,7 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { Screen } from '@/components/delegate/screen';
-import { TodayCard } from '@/components/delegate/today-card';
+import { Card, Today } from '@/components/delegate/today-card';
 import { LaptopMenu, PhoneMenu } from '@/components/guest/menu';
 import { useIsDelegate } from '@/hooks/use-is-delegate';
 import { cn } from '@/lib/utils';
@@ -11,7 +11,7 @@ import type { CurrentTournament, TournamentSummary } from '@/types/delegate';
 
 type Props = {
     /** Being played now, or the first one that comes. */
-    current: CurrentTournament[];
+    current: CurrentTournament | null;
     others: TournamentSummary[];
 };
 
@@ -19,10 +19,9 @@ export default function TournamentsIndex({ current, others }: Props) {
     const { auth } = usePage().props;
     const delegate = useIsDelegate();
 
-    const planned = others.filter((t) => t.status === 'planned');
-    const submitted = others
-        .filter((t) => t.status === 'submitted' || t.status === 'approved')
-        .reverse();
+    const list = others.length > 0 && (
+        <OtherTournaments tournaments={others} alone={current === null} />
+    );
 
     return (
         <Screen>
@@ -53,72 +52,61 @@ export default function TournamentsIndex({ current, others }: Props) {
                 </div>
             </header>
 
-            <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 px-3 pt-3 pb-24 lg:grid lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:gap-5 lg:px-8 lg:py-6 tall:min-h-0 tall:overflow-y-auto lg:tall:grid-rows-[minmax(0,1fr)] lg:tall:overflow-hidden">
-                <div className="flex scroll-slim shrink-0 [scrollbar-gutter:auto] flex-col gap-3 rounded-2xl lg:gap-5 lg:tall:min-h-0 lg:tall:overflow-y-auto">
-                    {current.map((tournament) => (
-                        <TodayCard
-                            key={tournament.id}
-                            tournament={tournament}
-                            withLink
-                        />
-                    ))}
-                    {current.length === 0 && (
-                        <p className="rounded-2xl bg-white px-4 py-5 text-lg lg:grow">
+            <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 px-3 pt-3 pb-24 lg:gap-4 lg:px-8 lg:py-6 tall:min-h-0 tall:overflow-y-auto lg:tall:overflow-hidden">
+                {current ? (
+                    <Today tournament={current} withLink>
+                        {list}
+                    </Today>
+                ) : (
+                    <>
+                        <p className="shrink-0 rounded-2xl bg-white px-4 py-5 text-lg lg:px-5">
                             Trenutno nemaš turnira koji se igra. Turnir ti
                             dodjeljuje administrator lige.
                         </p>
-                    )}
-                </div>
-                <div className="flex shrink-0 flex-col gap-3 lg:gap-5 lg:tall:min-h-0">
-                    <TournamentList
-                        title="Naredni"
-                        tournaments={planned}
-                        empty="Nema drugih najavljenih turnira."
-                    />
-                    <TournamentList
-                        title="Predani"
-                        tournaments={submitted}
-                        empty="Još nisi predao nijedan turnir."
-                        grow
-                    />
-                </div>
+                        {list}
+                    </>
+                )}
             </main>
             <PhoneMenu section="mine" delegate={delegate} />
         </Screen>
     );
 }
 
-function TournamentList({
-    title,
+const ORDER = {
+    in_progress: 0,
+    planned: 1,
+    submitted: 2,
+    approved: 2,
+} as const;
+
+/** Played now, then those that come, then the ones handed over (the latest first). */
+function OtherTournaments({
     tournaments,
-    empty,
-    grow = false,
+    alone,
 }: {
-    title: string;
     tournaments: TournamentSummary[];
-    empty: string;
-    /** Fills the rest of the column. */
-    grow?: boolean;
+    /** The only list on the screen. */
+    alone: boolean;
 }) {
+    const done = tournaments.filter((row) => ORDER[row.status] === 2);
+    const rows = [
+        ...tournaments
+            .filter((row) => ORDER[row.status] < 2)
+            .sort((a, b) => ORDER[a.status] - ORDER[b.status]),
+        ...done.reverse(),
+    ];
+
     return (
-        <section
-            className={cn(
-                'overflow-hidden rounded-2xl bg-white lg:tall:flex lg:tall:min-h-28 lg:tall:flex-col',
-                grow && 'lg:grow',
-            )}
+        <Card
+            title={alone ? 'Moji turniri' : 'Drugi turniri'}
+            className={cn('order-4 lg:order-none', alone && 'lg:grow-0')}
         >
-            <h2 className="shrink-0 bg-coal px-4 py-3 text-[1.0625rem] font-bold text-white">
-                {title}
-            </h2>
-            {tournaments.length === 0 && (
-                <p className="px-4 py-4 text-dim">{empty}</p>
-            )}
-            <ul className="scroll-slim [scrollbar-gutter:auto] divide-y divide-rule lg:tall:min-h-0 lg:tall:overflow-y-auto">
-                {tournaments.map((tournament) => (
-                    <li key={tournament.id}>
+            <ul>
+                {rows.map((tournament) => (
+                    <li key={tournament.id} className="border-t border-rule">
                         <Link
                             href={show(tournament.id)}
-                            className="flex min-h-16 items-center gap-3 px-4 py-2 -outline-offset-2 outline-coal hover:bg-fog focus-visible:outline-2"
+                            className="flex min-h-15 items-center gap-3 px-4 py-1.5 -outline-offset-2 outline-coal hover:bg-fog focus-visible:outline-2 lg:px-5"
                         >
                             <span className="min-w-0 flex-1">
                                 <span className="block leading-6 font-bold">
@@ -133,7 +121,7 @@ function TournamentList({
                     </li>
                 ))}
             </ul>
-        </section>
+        </Card>
     );
 }
 
@@ -148,13 +136,17 @@ function State({ status }: { status: TournamentSummary['status'] }) {
     return (
         <span
             className={cn(
-                'shrink-0 rounded-lg px-2.5 py-1 text-[0.8125rem] font-bold',
-                status === 'approved'
-                    ? 'bg-league-mist text-leaf'
-                    : 'bg-fog text-coal',
+                'shrink-0 text-sm font-bold',
+                status === 'submitted' ? 'text-dim' : 'text-leaf',
             )}
         >
-            {status === 'approved' ? 'Potvrđen' : 'Čeka potvrdu'}
+            {
+                {
+                    in_progress: 'U toku',
+                    submitted: 'Čeka potvrdu',
+                    approved: 'Potvrđen',
+                }[status]
+            }
         </span>
     );
 }

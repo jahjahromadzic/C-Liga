@@ -1,7 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { DelegateHeader } from '@/components/delegate/delegate-header';
 import { Screen } from '@/components/delegate/screen';
-import { TodayCard } from '@/components/delegate/today-card';
+import { Card, Today } from '@/components/delegate/today-card';
 import { TournamentNav } from '@/components/delegate/tournament-nav';
 import { index } from '@/routes/delegate/tournaments';
 import type { TournamentDetails } from '@/types/delegate';
@@ -9,11 +9,7 @@ import type { TournamentDetails } from '@/types/delegate';
 type Props = { tournament: TournamentDetails; canEnterData: boolean };
 
 export default function TournamentShow({ tournament, canEnterData }: Props) {
-    const details: [string, string][] = [
-        ['Mjesto', tournament.location],
-        ['Termin', tournament.dates],
-        ['Sistem', tournament.format],
-    ];
+    const details: [string, string][] = [['Sistem', tournament.format]];
 
     if (tournament.organizer) {
         details.push(['Organizator', tournament.organizer]);
@@ -33,37 +29,30 @@ export default function TournamentShow({ tournament, canEnterData }: Props) {
 
             <TournamentNav tournamentId={tournament.id} />
 
-            <main className="mx-auto grid w-full max-w-7xl flex-1 content-start gap-3 p-3 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:gap-5 lg:px-8 lg:py-6 tall:min-h-0 tall:overflow-y-auto lg:tall:content-stretch">
-                <div className="flex flex-col gap-3 lg:gap-5">
-                    {!canEnterData && (
-                        <p className="rounded-2xl bg-white px-4 py-3.5 font-semibold">
-                            Turnir je predan. Podatke možeš pregledati, ali ne i
-                            mijenjati.
-                        </p>
-                    )}
-                    <TodayCard
-                        tournament={tournament}
-                        canEnterData={canEnterData}
-                    />
-                </div>
-                <section className="overflow-hidden rounded-2xl bg-white">
-                    <h2 className="bg-coal px-4 py-3 text-[1.0625rem] font-bold text-white">
-                        O turniru
-                    </h2>
-                    <dl className="divide-y divide-rule px-4">
-                        {details.map(([label, value]) => (
-                            <div
-                                key={label}
-                                className="flex items-baseline justify-between gap-6 py-3"
-                            >
-                                <dt className="text-dim">{label}</dt>
-                                <dd className="text-right font-semibold">
-                                    {value}
-                                </dd>
-                            </div>
-                        ))}
-                    </dl>
-                </section>
+            <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 p-3 lg:gap-4 lg:px-8 lg:py-6 tall:min-h-0 tall:overflow-y-auto lg:tall:overflow-hidden">
+                {!canEnterData && (
+                    <p className="shrink-0 rounded-2xl bg-white px-4 py-3.5 font-semibold lg:px-5">
+                        Turnir je predan. Podatke možeš pregledati, ali ne i
+                        mijenjati.
+                    </p>
+                )}
+                <Today tournament={tournament} canEnterData={canEnterData}>
+                    <Card title="O turniru" className="order-4 lg:order-none">
+                        <dl>
+                            {details.map(([label, value]) => (
+                                <div
+                                    key={label}
+                                    className="flex items-baseline justify-between gap-6 border-t border-rule px-4 py-3 lg:px-5"
+                                >
+                                    <dt className="text-dim">{label}</dt>
+                                    <dd className="text-right font-semibold">
+                                        {value}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </Card>
+                </Today>
             </main>
         </Screen>
     );

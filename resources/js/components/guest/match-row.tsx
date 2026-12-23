@@ -1,7 +1,8 @@
 import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
+import { TeamName } from '@/components/guest/cards';
 import { cn } from '@/lib/utils';
-import type { PublicMatch } from '@/types/guest';
+import type { MatchSide, PublicMatch } from '@/types/guest';
 
 const STATUS = {
     finished: 'Završeno',
@@ -83,8 +84,8 @@ export function MatchRow({
             )}
             {open && hasGoals && (
                 <div className="grid grid-cols-2 gap-4 px-4 pb-3 text-sm leading-5">
-                    <Goals name={match.home.name} goals={match.home.goals} />
-                    <Goals name={match.away.name} goals={match.away.goals} />
+                    <Goals side={match.home} />
+                    <Goals side={match.away} />
                 </div>
             )}
         </li>
@@ -111,10 +112,12 @@ function Line({ match, side }: { match: PublicMatch; side: 'home' | 'away' }) {
     );
 }
 
-function Goals({ name, goals }: { name: string; goals: string[] }) {
+function Goals({ side: { teamId, name, goals } }: { side: MatchSide }) {
     return (
         <div>
-            <p className="font-semibold">{name}</p>
+            <p className="font-semibold">
+                <TeamName team={{ id: teamId, name }} />
+            </p>
             {goals.length === 0 ? (
                 <p className="text-dim">Bez golova</p>
             ) : (

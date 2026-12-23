@@ -20,22 +20,18 @@ class TournamentController extends Controller
     public function index(#[CurrentUser] User $user): Response
     {
         $tournaments = $user->delegatedTournaments()->orderBy('starts_on')->orderBy('id')->get();
-        $current = $tournaments->where('status', TournamentStatus::InProgress);
 
-        if ($current->isEmpty()) {
-            $current = $tournaments->where('status', TournamentStatus::Planned)->take(1);
-        }
+        // What is being played now; when nothing is, the first tournament that comes.
+        $current = $tournaments->firstWhere('status', TournamentStatus::InProgress)
+            ?? $tournaments->firstWhere('status', TournamentStatus::Planned);
 
         return Inertia::render('delegate/tournaments/index', [
-            // What is being played now; when nothing is, the first tournament that comes.
-            'current' => $current
-                ->map(fn (Tournament $tournament): array => [
-                    ...$this->summary($tournament),
-                    'day' => (new TournamentDay($tournament))->summary(),
-                ])
-                ->values()
-                ->all(),
-            'others' => $tournaments->diff($current)
+            'current' => $current === null ? null : [
+                ...$this->summary($current),
+                'day' => (new TournamentDay($current))->summary(),
+            ],
+            'others' => $tournaments
+                ->reject(fn (Tournament $tournament): bool => $tournament->id === $current?->id)
                 ->map(fn (Tournament $tournament): array => $this->summary($tournament))
                 ->values()
                 ->all(),
@@ -71,13 +67,17 @@ class TournamentController extends Controller
         ];
     }
 
-    /** "11. juni 2027.", or "11. juni – 13. juni 2027." for more days. */
+    /** "11. juni 2027.", "11. – 13. juni 2027." or "30. juni – 2. juli 2027." */
     private function dates(Tournament $tournament): string
     {
-        $last = $tournament->ends_on->isoFormat('D. MMMM YYYY.');
+        $first = $tournament->starts_on;
+        $last = $tournament->ends_on;
+        $end = $last->isoFormat('D. MMMM YYYY.');
 
-        return $tournament->starts_on->isSameDay($tournament->ends_on)
-            ? $last
-            : $tournament->starts_on->isoFormat('D. MMMM').' – '.$last;
+        return match (true) {
+            $first->isSameDay($last) => $end,
+            $first->isSameMonth($last) => $first->isoFormat('D.').' – '.$end,
+            default => $first->isoFormat('D. MMMM').' – '.$end,
+        };
     }
 }

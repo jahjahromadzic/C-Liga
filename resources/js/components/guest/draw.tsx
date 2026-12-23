@@ -1,4 +1,10 @@
-import { Block, Panel, Panels, Place } from '@/components/guest/cards';
+import {
+    Block,
+    Panel,
+    Panels,
+    Place,
+    TeamName,
+} from '@/components/guest/cards';
 import { cn } from '@/lib/utils';
 import type { Bye, GroupTable, PublicMatch } from '@/types/guest';
 
@@ -137,7 +143,9 @@ function Group({ group }: { group: GroupTable }) {
                                 scope="row"
                                 className="py-1.5 text-left leading-5 font-bold"
                             >
-                                {row.name}
+                                <TeamName
+                                    team={{ id: row.teamId, name: row.name }}
+                                />
                             </th>
                             <td className="text-dim">{row.played}</td>
                             <td className="hidden text-dim sm:table-cell">

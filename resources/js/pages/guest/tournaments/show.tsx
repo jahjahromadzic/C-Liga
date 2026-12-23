@@ -9,6 +9,7 @@ import {
     ScorerRows,
     StarButton,
     StatusTag,
+    TeamName,
 } from '@/components/guest/cards';
 import { Draw } from '@/components/guest/draw';
 import { MatchRow } from '@/components/guest/match-row';
@@ -21,6 +22,7 @@ import {
     teamNews,
 } from '@/lib/guest';
 import { cn } from '@/lib/utils';
+import { index } from '@/routes/tournaments';
 import type {
     Bye,
     GroupTable,
@@ -92,6 +94,7 @@ export default function TournamentShow({
     return (
         <GuestPage
             section="tournaments"
+            back={index.url()}
             view={searching ? 'search' : tab}
             title={tournament.name}
             subtitle={tournament.dates}
@@ -251,7 +254,7 @@ function Teams({ teams }: { teams: Team[] }) {
                             </span>
                         )}
                         <span className="min-w-0 flex-1 font-bold">
-                            {team.name}
+                            <TeamName team={{ id: team.id, name: team.name }} />
                         </span>
                         <StarButton team={{ id: team.id, name: team.name }} />
                     </li>

@@ -373,7 +373,10 @@ Code: `app/League/TournamentCharges.php`.
   automatically.
 - He confirms a payment with "Plaćeno"; his name and the day are stored. A payment confirmed by
   mistake can be taken back by the one who recorded it, until the tournament is submitted.
-- Entry fees (kotizacija) are not recorded yet.
+- Entry fees (kotizacija), code `app/League/EntryFees.php`: a list of the teams on the same page, where
+  the delegate marks who paid (project owner, 23.12.2026). A re-entry has its own fee (dokup). The amounts
+  are set by the admin on the tournament. An unpaid entry fee does not stop a team from playing. A
+  team that paid cannot be removed until the payment is taken back. The Finale has no entry fee.
 - Never shown to guests.
 
 ## Open questions for the league

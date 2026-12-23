@@ -2,6 +2,8 @@ import { Link } from '@inertiajs/react';
 import { Block, Empty, Panel, Panels } from '@/components/guest/cards';
 import { GuestPage } from '@/components/guest/page';
 import { count } from '@/lib/guest';
+import { scorers } from '@/routes/league';
+import { show as showTeam } from '@/routes/teams';
 import { show } from '@/routes/tournaments';
 import type { TournamentSummary } from '@/types/guest';
 
@@ -18,7 +20,7 @@ type Props = {
     /** Place among the scorers of this season. */
     rank: number | null;
     totals: { goals: number; tournaments: number };
-    teams: { name: string; goals: number; tournaments: number }[];
+    teams: { id: number; name: string; goals: number; tournaments: number }[];
     tournaments: PlayedTournament[];
 };
 
@@ -49,6 +51,7 @@ export default function PlayerShow({
     return (
         <GuestPage
             section="scorers"
+            back={scorers.url()}
             title={player.name}
             subtitle={
                 rank === null
@@ -81,23 +84,28 @@ export default function PlayerShow({
                                 <ul>
                                     {teams.map((team) => (
                                         <li
-                                            key={team.name}
-                                            className="flex min-h-14 items-center gap-3 border-t border-rule px-4 py-1.5"
+                                            key={team.id}
+                                            className="border-t border-rule"
                                         >
-                                            <span className="min-w-0 flex-1">
-                                                <span className="block leading-5 font-bold">
-                                                    {team.name}
+                                            <Link
+                                                href={showTeam(team.id)}
+                                                className="flex min-h-14 items-center gap-3 px-4 py-1.5 -outline-offset-2 outline-coal hover:bg-fog focus-visible:outline-2"
+                                            >
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block leading-5 font-bold">
+                                                        {team.name}
+                                                    </span>
+                                                    <span className="block text-sm leading-5 text-dim">
+                                                        {count(
+                                                            team.tournaments,
+                                                            'turnir',
+                                                            'turnira',
+                                                            'turnira',
+                                                        )}
+                                                    </span>
                                                 </span>
-                                                <span className="block text-sm leading-5 text-dim">
-                                                    {count(
-                                                        team.tournaments,
-                                                        'turnir',
-                                                        'turnira',
-                                                        'turnira',
-                                                    )}
-                                                </span>
-                                            </span>
-                                            <Goals goals={team.goals} />
+                                                <Goals goals={team.goals} />
+                                            </Link>
                                         </li>
                                     ))}
                                 </ul>

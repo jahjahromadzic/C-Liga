@@ -31,7 +31,7 @@ export function TournamentNav({ tournamentId, current }: Props) {
         },
         {
             key: 'charges',
-            label: 'Kazne',
+            label: 'Uplate',
             href: charges(tournamentId),
         },
         {
@@ -42,7 +42,7 @@ export function TournamentNav({ tournamentId, current }: Props) {
     ];
 
     return (
-        <nav aria-label="Dijelovi turnira" className="shrink-0 bg-coal">
+        <nav aria-label="Dijelovi turnira" className="-mt-px shrink-0 bg-coal">
             <div className="mx-auto grid w-full max-w-7xl grid-cols-5 px-2 lg:flex lg:gap-4 lg:px-6">
                 {steps.map((step) => (
                     <Link

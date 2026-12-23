@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 import { login } from '@/routes';
 import { scorers as scorersPage, table as tablePage } from '@/routes/league';
 import { show as showPlayer } from '@/routes/players';
+import { show as showTeam } from '@/routes/teams';
 import { index, show } from '@/routes/tournaments';
 import type {
     Scorer,
@@ -356,7 +357,10 @@ function Results({ results }: { results: SearchResults | null }) {
                                     key={team.id}
                                     className="flex min-h-14 items-center gap-3 border-t border-rule py-1.5 pr-1 pl-4"
                                 >
-                                    <span className="min-w-0 flex-1">
+                                    <Link
+                                        href={showTeam(team.id)}
+                                        className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-sm outline-coal hover:underline focus-visible:outline-2"
+                                    >
                                         <span className="block leading-5 font-bold">
                                             {team.name}
                                         </span>
@@ -365,7 +369,7 @@ function Results({ results }: { results: SearchResults | null }) {
                                                 ? 'Još bez bodova'
                                                 : `${team.rank}. mjesto, ${team.points} bod.`}
                                         </span>
-                                    </span>
+                                    </Link>
                                     <StarButton
                                         team={{ id: team.id, name: team.name }}
                                     />

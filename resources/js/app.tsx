@@ -6,8 +6,11 @@ import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import DelegateLayout from '@/layouts/delegate-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { trackVisits } from '@/lib/visits';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+
+trackVisits();
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),

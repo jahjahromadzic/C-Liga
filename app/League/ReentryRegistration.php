@@ -100,6 +100,7 @@ final class ReentryRegistration
                 throw new RegistrationException('Ova dodatna prijava je već izvučena.');
             }
 
+            EntryFees::ensureNotPaid($reentry);
             $reentry->delete();
         });
     }

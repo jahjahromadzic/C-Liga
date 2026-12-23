@@ -108,6 +108,70 @@ class ChargesTest extends TestCase
         $this->assertSame(ChargeStatus::Unpaid, $charge->refresh()->status);
     }
 
+    public function test_he_marks_which_team_paid_the_entry_fee(): void
+    {
+        $this->tournament->update(['entry_fee' => 200, 'reentry_fee' => 100]);
+        $this->entry('Gata');
+        $this->entry('Tržac', reentryOf: 'Tržac');
+        $team = $this->entries['Tržac'];
+
+        $this->post(route('delegate.entry-fees.pay', [$this->tournament, $team]))->assertRedirect();
+        $this->assertSame($this->delegate->id, $team->refresh()->entry_fee_received_by);
+
+        $this->get(route('delegate.charges.index', $this->tournament))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('entryFees', 3)
+                ->where('entryFees.0.team', 'Gata')
+                ->where('entryFees.0.paid', false)
+                ->where('entryFees.0.amount', 200)
+                ->where('entryFees.1.paid', true)
+                ->where('entryFees.1.canTakeBack', true)
+                ->where('entryFees.2.reentry', true)
+                ->where('entryFees.2.paid', false)
+                ->where('entryFees.2.amount', 100)
+                // Not a fine.
+                ->has('unpaid', 0));
+
+        $this->post(route('delegate.entry-fees.take-back', [$this->tournament, $team]));
+        $this->assertNull($team->refresh()->entry_fee_paid_at);
+    }
+
+    public function test_an_entry_fee_somebody_else_recorded_stays(): void
+    {
+        $team = $this->entries['Tržac'];
+        $team->update(['entry_fee_paid_at' => now(), 'entry_fee_received_by' => User::factory()->create()->id]);
+
+        $this->post(route('delegate.entry-fees.take-back', [$this->tournament, $team]));
+
+        $this->assertNotNull($team->refresh()->entry_fee_paid_at);
+    }
+
+    public function test_a_team_that_paid_cannot_be_removed(): void
+    {
+        $team = $this->entries['Tržac'];
+        $this->post(route('delegate.entry-fees.pay', [$this->tournament, $team]));
+
+        $this->delete(route('delegate.teams.destroy', [$this->tournament, $team]));
+        $this->assertModelExists($team);
+
+        $this->post(route('delegate.entry-fees.take-back', [$this->tournament, $team]));
+        $this->delete(route('delegate.teams.destroy', [$this->tournament, $team]));
+        $this->assertModelMissing($team);
+    }
+
+    public function test_entry_fees_only_at_his_tournament_until_it_is_submitted(): void
+    {
+        $team = $this->entries['Tržac'];
+
+        $this->tournament->update(['status' => TournamentStatus::Submitted]);
+        $this->post(route('delegate.entry-fees.pay', [$this->tournament, $team]))->assertForbidden();
+
+        $this->tournament->update(['status' => TournamentStatus::InProgress]);
+        $this->actingAs(User::factory()->create())
+            ->post(route('delegate.entry-fees.pay', [$this->tournament, $team]))->assertForbidden();
+        $this->assertNull($team->refresh()->entry_fee_paid_at);
+    }
+
     public function test_only_the_delegate_of_the_tournament_and_only_until_it_is_submitted(): void
     {
         $charge = $this->charge($this->tournament->id);

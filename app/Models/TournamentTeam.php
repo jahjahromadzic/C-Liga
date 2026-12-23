@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\RegistrationStatus;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,11 +19,13 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  * @property RegistrationStatus $status
  * @property bool $is_reentry
  * @property int|null $reentry_of_id
+ * @property CarbonImmutable|null $entry_fee_paid_at
+ * @property int|null $entry_fee_received_by
  * @property-read int $roster_entry_id
  */
 #[Fillable([
     'tournament_id', 'team_id', 'group_id', 'group_position', 'is_reentry', 'reentry_of_id', 'seed', 'status',
-    'placement', 'round_reached', 'points', 'registered_by',
+    'placement', 'round_reached', 'points', 'registered_by', 'entry_fee_paid_at', 'entry_fee_received_by',
 ])]
 class TournamentTeam extends Pivot
 {
@@ -40,6 +43,7 @@ class TournamentTeam extends Pivot
             'placement' => 'integer',
             'round_reached' => 'integer',
             'points' => 'integer',
+            'entry_fee_paid_at' => 'datetime',
         ];
     }
 
@@ -124,5 +128,11 @@ class TournamentTeam extends Pivot
     public function registeredBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'registered_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function entryFeeReceiver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'entry_fee_received_by');
     }
 }

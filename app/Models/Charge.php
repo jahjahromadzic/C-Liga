@@ -4,18 +4,18 @@ namespace App\Models;
 
 use App\Enums\ChargeStatus;
 use App\Enums\ChargeType;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Carbon;
 
 /**
  * A fee or fine (zaduženje).
  *
  * @property ChargeType $type
  * @property ChargeStatus $status
- * @property Carbon|null $paid_at
+ * @property CarbonImmutable|null $paid_at
  */
 #[Fillable([
     'season_id', 'team_id', 'player_id', 'user_id', 'tournament_id', 'match_id',

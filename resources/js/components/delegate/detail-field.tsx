@@ -6,7 +6,8 @@ type Props = {
     placeholder?: string;
     value: string | null;
     disabled: boolean;
-    onSave: (value: string | null) => void;
+    /** When the server refuses the value, call restore to show the saved one again. */
+    onSave: (value: string | null, restore: () => void) => void;
 };
 
 /** One line of text, saved when the delegate leaves the field. */
@@ -34,7 +35,7 @@ export function DetailField({
                     const entered = text.trim() || null;
 
                     if (entered !== value) {
-                        onSave(entered);
+                        onSave(entered, () => setText(value ?? ''));
                     }
                 }}
                 onKeyDown={(event) => {

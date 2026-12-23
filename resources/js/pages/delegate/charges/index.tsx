@@ -332,7 +332,7 @@ function EntryFees({
                                 <button
                                     type="button"
                                     disabled={busy}
-                                    aria-label={`${row.team}: kotizacija plaćena`}
+                                    aria-label={`${row.team}: ${row.reentry ? 'dokup plaćen' : 'kotizacija plaćena'}`}
                                     onClick={() => onPay(row.id)}
                                     className="h-11 w-32 shrink-0 cursor-pointer rounded-full border border-coal bg-white px-4 font-bold outline-none hover:bg-league-mist focus-visible:ring-2 focus-visible:ring-coal disabled:cursor-default disabled:opacity-50"
                                 >

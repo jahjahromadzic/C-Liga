@@ -45,7 +45,7 @@ final readonly class DrawUndo
                 $first->stage === MatchStage::Group => 'Grupe',
                 $matches->contains(fn (GameMatch $match): bool => $match->stage === MatchStage::Final) => 'Finale',
                 $this->hasReentry($first) => 'Dodatne prijave, 1. krug',
-                default => "{$first->round}. krug",
+                default => (new RoundNames($this->tournament))->of($first),
             },
             'groups' => $first->stage === MatchStage::Group,
             'matches' => $matches->reject(fn (GameMatch $match): bool => $match->isBye())->count(),

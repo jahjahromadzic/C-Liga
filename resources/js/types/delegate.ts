@@ -192,6 +192,8 @@ export type SheetSide = {
 export type MatchSheet = {
     id: number;
     open: boolean;
+    /** false: the next round is drawn from this result, only the admin can correct it. */
+    canReopen: boolean;
     /** Why the match cannot start yet. */
     problem: string | null;
     /** Unpaid fines to settle before somebody here may play. */

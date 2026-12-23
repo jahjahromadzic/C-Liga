@@ -8,7 +8,6 @@ use App\Enums\MatchStage;
 use App\Enums\MatchStatus;
 use App\Enums\RegistrationStatus;
 use App\Enums\TournamentStatus;
-use App\Models\GameMatch;
 use App\Models\Goal;
 use App\Models\Player;
 use App\Models\Tournament;
@@ -31,10 +30,12 @@ use Illuminate\Support\Str;
  */
 final class TournamentPage
 {
-    /** @var array<int, int>|null knockout round → number of teams in it */
-    private ?array $roundSizes = null;
+    private readonly RoundNames $rounds;
 
-    public function __construct(private readonly Tournament $tournament) {}
+    public function __construct(private readonly Tournament $tournament)
+    {
+        $this->rounds = new RoundNames($tournament);
+    }
 
     /** @return Summary */
     public function summary(): array
@@ -69,7 +70,7 @@ final class TournamentPage
                 'stage' => $match->stage->value,
                 'label' => $match->stage === MatchStage::Group
                     ? 'Grupa '.($groups[$match->group_id] ?? '')
-                    : $this->roundLabel($match),
+                    : $this->rounds->of($match),
                 'status' => $row->status->value,
                 'home' => $this->side($match->homeEntry, $goals[$match->id] ?? []),
                 'away' => $this->side($match->awayEntry, $goals[$match->id] ?? []),
@@ -94,7 +95,7 @@ final class TournamentPage
     {
         $byes = [];
         foreach ($this->tournament->matches()->whereNull('away_entry_id')->with('homeEntry.team')->get() as $match) {
-            $byes[] = ['label' => $this->roundLabel($match), 'name' => (string) $match->homeEntry?->displayName()];
+            $byes[] = ['label' => $this->rounds->of($match), 'name' => (string) $match->homeEntry?->displayName()];
         }
 
         return $byes;
@@ -212,8 +213,8 @@ final class TournamentPage
         return $this->filled([
             'Najbolji strijelac' => $name($tournament->top_scorer_id),
             'Najbolji igrač' => $name($tournament->best_player_id),
-            'Najbolji golman' => $name($tournament->best_goalkeeper_id),
-            'Fer-plej ekipa' => $tournament->fair_play_team_id === null
+            'Najbolji vratar' => $name($tournament->best_goalkeeper_id),
+            'Fair play ekipa' => $tournament->fair_play_team_id === null
                 ? null
                 : $this->teamNames()[$tournament->fair_play_team_id] ?? null,
         ]);
@@ -242,42 +243,6 @@ final class TournamentPage
             $from->isSameMonth($to) => $from->isoFormat('D.').' – '.$last,
             default => $from->isoFormat('D. MMMM').' – '.$last,
         };
-    }
-
-    /** "Četvrtfinale" and "Polufinale" by the number of teams: the league draws every round again, so 24 → 12 → 6 → 3 is possible. */
-    private function roundLabel(GameMatch $match): string
-    {
-        if ($match->stage === MatchStage::Final) {
-            return 'Finale';
-        }
-
-        if ($match->stage === MatchStage::ThirdPlace) {
-            return 'Za 3. mjesto';
-        }
-
-        if ($match->round === 1) {
-            return $this->tournament->isFinals() ? 'Predkolo' : '1. krug';
-        }
-
-        return match ($this->roundSizes()[$match->round] ?? 0) {
-            8 => 'Četvrtfinale',
-            4 => 'Polufinale',
-            default => "{$match->round}. krug",
-        };
-    }
-
-    /** @return array<int, int> */
-    private function roundSizes(): array
-    {
-        if ($this->roundSizes === null) {
-            $this->roundSizes = [];
-
-            foreach ($this->tournament->matches()->where('stage', MatchStage::Knockout)->get() as $match) {
-                $this->roundSizes[$match->round] = ($this->roundSizes[$match->round] ?? 0) + ($match->away_entry_id === null ? 1 : 2);
-            }
-        }
-
-        return $this->roundSizes;
     }
 
     /**

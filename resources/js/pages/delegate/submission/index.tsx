@@ -43,7 +43,8 @@ type Props = {
     /** Empty, but may stay so. */
     emptyOptional: string[];
     withoutFouls: { count: number; matchId: number | null };
-    unpaidRedCards: number;
+    /** Fines from this tournament that nobody paid yet. */
+    unpaid: { count: number; amount: number };
 };
 
 const OFFICIALS: { name: DetailName; label: string; placeholder: string }[] = [
@@ -145,7 +146,7 @@ function Form({
     missing,
     emptyOptional,
     withoutFouls,
-    unpaidRedCards,
+    unpaid,
 }: Props) {
     const { busy, failed, save } = useSave();
 
@@ -264,7 +265,7 @@ function Form({
                             missing={missing}
                             emptyOptional={emptyOptional}
                             withoutFouls={withoutFouls}
-                            unpaidRedCards={unpaidRedCards}
+                            unpaid={unpaid}
                             onSend={() => save(submit(tournament.id))}
                         />
                         <a
@@ -386,7 +387,11 @@ function Charity({
     onSave: (amount: number | null) => void;
 }) {
     const [text, setText] = useState(
-        amount === null ? '' : String(amount).replace('.', ','),
+        amount === null
+            ? ''
+            : amount
+                  .toFixed(Number.isInteger(amount) ? 0 : 2)
+                  .replace('.', ','),
     );
     // "1.600,50" and "1600.50" both mean the same.
     const cleaned = text.includes(',')

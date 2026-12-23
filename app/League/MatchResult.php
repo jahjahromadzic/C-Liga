@@ -189,6 +189,17 @@ final class MatchResult
             && ! $this->wasPresent($match, $entry);
     }
 
+    /** The next round is already drawn from this result, so only the admin can correct it. */
+    public function isUsedLater(GameMatch $match): bool
+    {
+        $knockout = $match->tournament()->firstOrFail()->matches()
+            ->whereIn('stage', [MatchStage::Knockout, MatchStage::ThirdPlace, MatchStage::Final]);
+
+        return $match->stage === MatchStage::Group
+            ? $knockout->exists()
+            : $knockout->where('round', '>', $match->round)->exists();
+    }
+
     public function reopen(GameMatch $match): void
     {
         $this->locked($match, function (GameMatch $match): void {
@@ -196,14 +207,7 @@ final class MatchResult
                 throw new MatchException('Ispraviti se može samo završena utakmica.');
             }
 
-            $knockout = $match->tournament()->firstOrFail()->matches()
-                ->whereIn('stage', [MatchStage::Knockout, MatchStage::ThirdPlace, MatchStage::Final]);
-
-            $usedLater = $match->stage === MatchStage::Group
-                ? $knockout->exists()
-                : $knockout->where('round', '>', $match->round)->exists();
-
-            if ($usedLater) {
+            if ($this->isUsedLater($match)) {
                 throw new MatchException('Sljedeći krug je već izvučen iz ovog rezultata. Ispravku može napraviti samo admin.');
             }
 

@@ -17,7 +17,7 @@ type Props = {
     emptyOptional: string[];
     /** Played matches without team fouls, and the first of them. */
     withoutFouls: { count: number; matchId: number | null };
-    unpaidRedCards: number;
+    unpaid: { count: number; amount: number };
     onSend: () => void;
 };
 
@@ -32,7 +32,7 @@ export function SendCard({
     missing,
     emptyOptional,
     withoutFouls,
-    unpaidRedCards,
+    unpaid,
     onSend,
 }: Props) {
     const [open, setOpen] = useState(false);
@@ -46,8 +46,10 @@ export function SendCard({
         );
     }
 
-    if (unpaidRedCards > 0) {
-        notes.push(`Neplaćenih crvenih kartona: ${unpaidRedCards}.`);
+    if (unpaid.count > 0) {
+        notes.push(
+            `Neplaćenih kazni: ${unpaid.count}, ukupno ${unpaid.amount} KM. Ako je neko platio, upiši to prije slanja, u dijelu Uplate.`,
+        );
     }
 
     return (

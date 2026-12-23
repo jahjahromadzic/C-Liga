@@ -411,6 +411,8 @@ Code: `app/League/TournamentCard.php` (numbers), `TournamentCardPdf.php`, `resou
 - Team fouls (čl. 18, čl. 8.17): two numbers per match, entered when the match ends or later, until
   the tournament is sent. A match can end without them, but the tournament cannot be sent. Not
   counted live; that is done at the scoreboard. A match with an awarded result has none.
+- A team that did not come is not counted, and neither are its players. All matches count in goals
+  and minutes, also those with an awarded result, as in the league's own cards from 2026.
 - Left out: 10 m shots, number of trophies, years in the league (nobody enters them yet).
 
 ## Open questions for the league

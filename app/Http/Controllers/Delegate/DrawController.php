@@ -15,6 +15,7 @@ use App\League\GroupStage;
 use App\League\GroupStandingRow;
 use App\League\KnockoutDraw;
 use App\League\ReentryRegistration;
+use App\League\RoundNames;
 use App\Models\Tournament;
 use App\Models\TournamentGroup;
 use App\Models\TournamentTeam;
@@ -203,7 +204,7 @@ class DrawController extends Controller
                 'title' => match (true) {
                     $next->isFinal() => 'Finale',
                     $next->reentries => 'Dodatne prijave, 1. krug',
-                    default => "{$next->round}. krug",
+                    default => (new RoundNames($tournament))->knockout($next->round, $next->entries->count()),
                 },
                 'teams' => $this->teams($tournament, $next->entries),
                 'isFinal' => $next->isFinal(),
@@ -328,13 +329,14 @@ class DrawController extends Controller
     private function rounds(Tournament $tournament): array
     {
         $names = $this->names($tournament);
+        $roundNames = new RoundNames($tournament);
         $rounds = [];
 
         foreach ($tournament->matches()->where('stage', '!=', MatchStage::Group)->get() as $match) {
             $title = match ($match->stage) {
                 MatchStage::Final => 'Finale',
                 MatchStage::ThirdPlace => 'Utakmica za 3. mjesto',
-                default => "{$match->round}. krug",
+                default => $roundNames->of($match),
             };
 
             $rounds[$title] ??= ['title' => $title, 'matches' => []];

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Delegate;
 
 use App\Enums\ChargeStatus;
-use App\Enums\ChargeType;
 use App\Enums\TournamentStatus;
 use App\Http\Controllers\Controller;
 use App\League\TournamentCard;
@@ -41,6 +40,7 @@ class SubmissionController extends Controller
         $problem = $submission->problem();
         $players = $problem === null ? $this->players($tournament) : [];
         $leaders = $submission->leadingScorers();
+        $unpaid = Charge::query()->where('tournament_id', $tournament->id)->where('status', ChargeStatus::Unpaid)->get();
 
         return Inertia::render('delegate/submission/index', [
             'tournament' => ['id' => $tournament->id, 'name' => $tournament->name],
@@ -67,11 +67,7 @@ class SubmissionController extends Controller
             'missing' => $submission->missing(),
             'emptyOptional' => $submission->emptyOptional(),
             'withoutFouls' => $submission->withoutFouls(),
-            'unpaidRedCards' => Charge::query()
-                ->where('tournament_id', $tournament->id)
-                ->where('type', ChargeType::RedCard)
-                ->where('status', ChargeStatus::Unpaid)
-                ->count(),
+            'unpaid' => ['count' => $unpaid->count(), 'amount' => (float) $unpaid->sum('amount')],
         ]);
     }
 

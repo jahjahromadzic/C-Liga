@@ -4,6 +4,7 @@ namespace Tests\Feature\Delegate;
 
 use App\Enums\ChargeStatus;
 use App\Enums\ChargeType;
+use App\Enums\MatchStage;
 use App\Enums\MatchStatus;
 use App\Enums\TournamentStatus;
 use App\League\KnockoutDraw;
@@ -270,6 +271,23 @@ class MatchesTest extends TestCase
         $this->send('finish', ['seen' => 3]);
 
         $this->assertSame([1, 2], [$this->match->home_score, $this->match->away_score]);
+    }
+
+    public function test_only_the_admin_fixes_a_match_when_the_next_round_is_drawn(): void
+    {
+        $this->goal(0);
+        $this->send('finish', ['seen' => 1]);
+        $url = route('delegate.matches.show', [$this->tournament, $this->match]);
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('selected.canReopen', true));
+
+        // The match of this test is the final, so make it an ordinary first round.
+        $this->match->update(['stage' => MatchStage::Knockout]);
+        $this->matchNo = $this->match->match_no;
+        $this->win('Tržac', 'Gata', 2, MatchStage::Final);
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('selected.canReopen', false));
+
+        $this->send('reopen');
+        $this->assertSame(MatchStatus::Finished, $this->match->status);
     }
 
     public function test_only_players_from_the_list_can_score(): void

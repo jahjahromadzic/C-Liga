@@ -2,10 +2,14 @@
 
 namespace Tests\Feature\Delegate;
 
+use App\Enums\ChargeStatus;
+use App\Enums\ChargeType;
 use App\Enums\MatchStage;
+use App\Enums\RegistrationStatus;
 use App\Enums\TournamentStatus;
 use App\Enums\UserRole;
 use App\League\TournamentCard;
+use App\Models\Charge;
 use App\Models\GameMatch;
 use App\Models\Goal;
 use App\Models\Player;
@@ -236,6 +240,39 @@ class SubmissionTest extends TestCase
         $this->assertSame('9 (upisano 1 od 2 utakmica)', $rows['Prekršaja']);
         $this->assertSame('3,0', $rows['Golova po utakmici']);
         $this->assertSame('40', $rows['Ukupno minuta']);
+    }
+
+    public function test_the_card_does_not_count_a_team_that_did_not_come(): void
+    {
+        $this->entry('D', status: RegistrationStatus::NoShow);
+        $this->entry('B', reentryOf: 'B');
+        $this->play();
+        $this->player('Alić', 'A');
+        $this->player('Begić', 'D');
+
+        $card = (new TournamentCard($this->tournament->refresh()))->data();
+
+        $this->assertSame(['3', '1', '2', '6'], array_column($card['figures'], 'value'));
+        // Teams entered again, but the admin did not enter the price: not "nema".
+        $this->assertNull(array_column($card['money'], 'value', 'label')['Dokup']);
+    }
+
+    public function test_before_sending_the_delegate_sees_what_is_not_paid(): void
+    {
+        $this->play();
+        Charge::create([
+            'season_id' => $this->tournament->season_id,
+            'tournament_id' => $this->tournament->id,
+            'team_id' => $this->entries['A']->team_id,
+            'type' => ChargeType::ExtraPlayer,
+            'amount' => 50,
+            'status' => ChargeStatus::Unpaid,
+        ]);
+
+        $this->get(route('delegate.submission.show', $this->tournament))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('unpaid.count', 1)
+                ->where('unpaid.amount', fn (int|float $amount): bool => (float) $amount === 50.0));
     }
 
     public function test_another_delegate_is_refused(): void

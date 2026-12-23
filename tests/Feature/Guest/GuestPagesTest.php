@@ -6,6 +6,7 @@ use App\Enums\MatchResultType;
 use App\Enums\MatchStage;
 use App\Enums\MatchStatus;
 use App\Enums\SeasonStatus;
+use App\Enums\TournamentFormat;
 use App\Enums\TournamentStatus;
 use App\Models\GameMatch;
 use App\Models\Goal;
@@ -138,6 +139,20 @@ class GuestPagesTest extends TestCase
                 ->where('matches.3.label', 'Polufinale')
                 ->where('matches.5.label', 'Finale')
                 ->where('byes', [['label' => '1. krug', 'name' => 'G']]));
+    }
+
+    public function test_four_teams_from_the_groups_play_the_semi_finals(): void
+    {
+        $this->tournament(format: TournamentFormat::GroupsKnockout, status: TournamentStatus::InProgress);
+        $this->tournament->groups()->create(['name' => 'A', 'advance_count' => 4]);
+        foreach (['A', 'B', 'C', 'D'] as $name) {
+            $this->entry($name);
+        }
+        $this->win('A', 'B', 1);
+        $this->win('C', 'D', 1);
+
+        $this->get(route('tournaments.show', $this->tournament))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('matches.0.label', 'Polufinale'));
     }
 
     public function test_the_league_pages_change_when_a_tournament_is_approved(): void

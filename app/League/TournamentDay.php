@@ -135,8 +135,14 @@ final readonly class TournamentDay
         return $this->make('draw', 'Sljedeće na redu', match (true) {
             $draw->isFinal() => 'Napravi finale',
             $draw->reentries => 'Izvuci parove za dodatne prijave',
-            default => "Izvuci parove {$draw->round}. kruga",
+            default => $this->drawTitle((new RoundNames($this->tournament))->knockout($draw->round, $draw->entries->count())),
         }, 'Idi na žrijeb');
+    }
+
+    /** "2. krug" → "Izvuci parove 2. kruga"; "Polufinale" → "Izvuci parove za polufinale" */
+    private function drawTitle(string $round): string
+    {
+        return str_ends_with($round, 'krug') ? "Izvuci parove {$round}a" : 'Izvuci parove za '.mb_strtolower($round);
     }
 
     /** @return Step */

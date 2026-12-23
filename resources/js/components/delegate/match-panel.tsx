@@ -322,7 +322,13 @@ export function MatchPanel({
                         }
                     />
                 )}
-                {canEnterData && !sheet.open && (
+                {canEnterData && !sheet.open && !sheet.canReopen && (
+                    <p className="text-dim">
+                        Sljedeći krug je već izvučen. Rezultat može ispraviti
+                        samo admin.
+                    </p>
+                )}
+                {canEnterData && !sheet.open && sheet.canReopen && (
                     <button
                         type="button"
                         disabled={busy}

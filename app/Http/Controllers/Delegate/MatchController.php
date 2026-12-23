@@ -11,6 +11,7 @@ use App\League\Discipline;
 use App\League\MatchResult;
 use App\League\MatchSchedule;
 use App\League\MatchSheet;
+use App\League\RoundNames;
 use App\League\ScheduleRow;
 use App\League\TournamentSubmission;
 use App\Models\Card;
@@ -243,29 +244,28 @@ class MatchController extends Controller
     private function matches(Tournament $tournament): array
     {
         $groups = $tournament->groups()->pluck('name', 'id')->all();
+        $rounds = new RoundNames($tournament);
 
         $rows = [];
         foreach ((new MatchSchedule($tournament))->rows() as $row) {
-            $rows[] = $this->row($row, (string) ($groups[$row->match->group_id] ?? ''));
+            $match = $row->match;
+            $rows[] = $this->row($row, $match->stage === MatchStage::Group
+                ? 'Grupa '.($groups[$match->group_id] ?? '').", {$match->round}. kolo"
+                : $rounds->of($match));
         }
 
         return $rows;
     }
 
     /** @return MatchRow */
-    private function row(ScheduleRow $row, string $group): array
+    private function row(ScheduleRow $row, string $label): array
     {
         $match = $row->match;
 
         return [
             'id' => $match->id,
             'number' => $row->number,
-            'label' => match ($match->stage) {
-                MatchStage::Group => "Grupa {$group}, {$match->round}. kolo",
-                MatchStage::Knockout => "{$match->round}. krug",
-                MatchStage::ThirdPlace => 'Za 3. mjesto',
-                MatchStage::Final => 'Finale',
-            },
+            'label' => $label,
             'home' => (string) $match->homeEntry?->displayName(),
             'away' => (string) $match->awayEntry?->displayName(),
             'status' => $row->status->value,
@@ -299,6 +299,7 @@ class MatchController extends Controller
         return [
             'id' => $match->id,
             'open' => in_array($match->status, [MatchStatus::Scheduled, MatchStatus::InProgress], true),
+            'canReopen' => ! (new MatchResult)->isUsedLater($match),
             'problem' => $match->status === MatchStatus::Scheduled ? MatchSheet::startProblem($match) : null,
             'fines' => $this->fines($match),
             // What a team gets when it never came to the tournament (čl. 20.6).

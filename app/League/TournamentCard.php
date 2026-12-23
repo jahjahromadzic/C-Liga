@@ -27,6 +27,9 @@ use Illuminate\Database\Eloquent\Collection;
  */
 final class TournamentCard
 {
+    /** Teams that were registered but did not come: they and their players are not counted. */
+    private const array ABSENT = [RegistrationStatus::NoShow, RegistrationStatus::Withdrawn];
+
     /** @var Collection<int, GameMatch>|null */
     private ?Collection $finished = null;
 
@@ -36,6 +39,7 @@ final class TournamentCard
     public function data(): array
     {
         $tournament = $this->tournament;
+        $hasReentries = $tournament->registrations()->where('is_reentry', true)->exists();
 
         return [
             'number' => $tournament->ordinal,
@@ -53,7 +57,7 @@ final class TournamentCard
                 ['label' => 'Nagradni fond', 'value' => $this->money($tournament->prize_fund)],
                 ['label' => 'Prva nagrada', 'value' => $this->money($tournament->first_prize)],
                 ['label' => 'Kotizacija', 'value' => $this->money($tournament->entry_fee)],
-                ['label' => 'Dokup', 'value' => $this->money($tournament->reentry_fee) ?? 'nema'],
+                ['label' => 'Dokup', 'value' => $this->money($tournament->reentry_fee) ?? ($hasReentries ? null : 'nema')],
                 ['label' => 'C-Duga', 'value' => $this->money($tournament->charity_amount)],
             ],
             'people' => [
@@ -124,7 +128,10 @@ final class TournamentCard
     /** @return list<array{label: string, value: string}> */
     private function figures(): array
     {
-        $players = $this->tournament->rosterEntries()->distinct()->count('player_id');
+        $players = $this->tournament->rosterEntries()
+            ->whereHas('registration', fn ($query) => $query->whereNotIn('status', self::ABSENT))
+            ->distinct()
+            ->count('player_id');
 
         return [
             ['label' => 'ekipa', 'value' => (string) $this->entries()['came']],
@@ -202,7 +209,7 @@ final class TournamentCard
     {
         $entries = $this->tournament->registrations()->get();
         $teams = $entries->where('is_reentry', false);
-        $absent = $teams->filter(fn (TournamentTeam $entry): bool => in_array($entry->status, [RegistrationStatus::NoShow, RegistrationStatus::Withdrawn], true))->count();
+        $absent = $teams->filter(fn (TournamentTeam $entry): bool => in_array($entry->status, self::ABSENT, true))->count();
 
         return ['all' => $entries->count(), 'came' => $teams->count() - $absent, 'absent' => $absent];
     }

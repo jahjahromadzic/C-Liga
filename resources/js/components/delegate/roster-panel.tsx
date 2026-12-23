@@ -122,8 +122,12 @@ function Sponsor({
     /** After the draw a sponsor can be added, not changed (čl. 5.4). */
     drawn: boolean;
 }) {
-    const save = (sponsor: string | null) =>
-        router.patch(updateTeam(team), { sponsor }, { preserveScroll: true });
+    const save = (sponsor: string | null, restore?: () => void) =>
+        router.patch(
+            updateTeam(team),
+            { sponsor },
+            { preserveScroll: true, onFinish: restore },
+        );
 
     return (
         <div className="mt-3 shrink-0">
@@ -168,11 +172,22 @@ function PlayerRow({
 }) {
     const params = { ...team, player: player.id };
 
-    const saveNumber = (value: string) => {
-        const number = value.trim() === '' ? null : Number(value);
+    const saveNumber = (field: HTMLInputElement) => {
+        const value = field.value.trim();
+        const number = value === '' ? null : Number(value);
+        // A saved number gets a new field (key), so this only undoes what was not saved.
+        const restore = () => {
+            field.value = String(player.number ?? '');
+        };
 
-        if (number !== player.number) {
-            router.patch(update(params), { number }, { preserveScroll: true });
+        if (Number.isNaN(number)) {
+            restore();
+        } else if (number !== player.number) {
+            router.patch(
+                update(params),
+                { number },
+                { preserveScroll: true, onFinish: restore },
+            );
         }
     };
 
@@ -182,7 +197,7 @@ function PlayerRow({
                 <input
                     key={player.number}
                     defaultValue={player.number ?? ''}
-                    onBlur={(event) => saveNumber(event.target.value)}
+                    onBlur={(event) => saveNumber(event.target)}
                     onKeyDown={(event) => {
                         if (event.key === 'Enter') {
                             event.currentTarget.blur();

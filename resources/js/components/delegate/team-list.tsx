@@ -12,6 +12,8 @@ type Props = {
     selectedId: number | null;
     /** Teams can be changed only until the draw. */
     editable: boolean;
+    /** The Finale before the pairs are made. */
+    fromTable: boolean;
     /** Players can be changed until the tournament is submitted. */
     playersEditable: boolean;
     matches: string[];
@@ -24,6 +26,7 @@ export function TeamList({
     teams,
     selectedId,
     editable,
+    fromTable,
     playersEditable,
     matches,
     similar,
@@ -41,6 +44,12 @@ export function TeamList({
                     matches={matches}
                     similar={similar}
                 />
+            )}
+
+            {fromTable && (
+                <p className="mt-3 rounded-xl bg-league-mist px-4 py-3 font-semibold">
+                    Ekipe za Finale se uzimaju iz tabele lige, u dijelu Žrijeb.
+                </p>
             )}
 
             {teams.length === 0 && (

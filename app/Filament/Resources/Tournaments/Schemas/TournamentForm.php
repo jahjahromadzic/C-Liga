@@ -47,6 +47,9 @@ class TournamentForm
                             ->required()
                             ->minValue(1)
                             ->maxValue(99)
+                            ->default(fn (): int => 1 + (int) Tournament::query()
+                                ->where('season_id', Season::query()->orderByDesc('year')->value('id'))
+                                ->max('ordinal'))
                             // One number per season: "15. turnir" exists only once in 2027.
                             ->unique(
                                 ignoreRecord: true,
@@ -185,7 +188,8 @@ class TournamentForm
                             ->disabled(self::isLocked(...))
                             ->options(TournamentStatus::class)
                             // "Odobren" is set only by the Odobri button, which also stores the points.
-                            ->disableOptionWhen(fn (string $value): bool => $value === TournamentStatus::Approved->value)
+                            // On an approved tournament it stays allowed, or nothing else could be saved either.
+                            ->disableOptionWhen(fn (string $value, ?Tournament $record): bool => $value === TournamentStatus::Approved->value && ! self::isLocked($record))
                             ->required()
                             ->default(TournamentStatus::Planned)
                             ->helperText('Turnir se odobrava dugmetom "Odobri" kad je predan.'),

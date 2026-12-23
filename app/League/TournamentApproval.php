@@ -13,7 +13,8 @@ use InvalidArgumentException;
 /**
  * Approving a tournament stores each entry's placing, rounds won and points as a snapshot
  * (docs/LEAGUE_RULES.md, 1.8). Only approved tournaments count in the league table.
- * Reopening removes the snapshot so the tournament can be corrected and approved again.
+ * Reopening removes the snapshot; then the tournament can be returned to the delegate, corrected
+ * and approved again.
  */
 final class TournamentApproval
 {
@@ -74,10 +75,20 @@ final class TournamentApproval
         });
     }
 
+    /** Before approving: the delegate can enter data again and then sends the card once more. */
+    public function returnToDelegate(Tournament $tournament): void
+    {
+        if ($tournament->status !== TournamentStatus::Submitted) {
+            throw new ApprovalException('Delegatu se može vratiti samo turnir koji je poslao, a nije odobren.');
+        }
+
+        $tournament->forceFill(['status' => TournamentStatus::InProgress, 'submitted_at' => null])->save();
+    }
+
     public function reopen(Tournament $tournament): void
     {
         if ($tournament->status !== TournamentStatus::Approved) {
-            throw new ApprovalException('Na doradu se može vratiti samo odobren turnir.');
+            throw new ApprovalException('Odobrenje se može poništiti samo odobrenom turniru.');
         }
 
         DB::transaction(function () use ($tournament): void {

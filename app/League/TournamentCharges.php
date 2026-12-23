@@ -57,7 +57,7 @@ final readonly class TournamentCharges
         });
     }
 
-    /** "Plaćeno" was pressed by mistake. Only the one who recorded the payment takes it back. */
+    /** "Plaćeno" was pressed by mistake. Only the one who recorded the payment, or an admin, takes it back. */
     public function takeBack(int $chargeId, User $user): void
     {
         DB::transaction(function () use ($chargeId, $user): void {
@@ -73,7 +73,7 @@ final readonly class TournamentCharges
 
     public static function canTakeBack(Charge $charge, User $user): bool
     {
-        return $charge->status === ChargeStatus::Paid && $charge->received_by === $user->id;
+        return $charge->status === ChargeStatus::Paid && ($charge->received_by === $user->id || $user->isAdmin());
     }
 
     /**

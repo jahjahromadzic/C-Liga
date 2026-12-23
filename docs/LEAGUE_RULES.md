@@ -110,6 +110,8 @@ registration. Later rule changes never change an approved tournament.
 - The **Finale** never gives league points.
 - **Full attendance bonus**: +20 to a team that took part in every tournament of the season
   (čl. 9.6). Calculated, not stored.
+- A point adjustment from a tournament (a no-show) counts once that tournament is approved, like
+  its points. Adjustments without a tournament count at once.
 - **Points belong to the base team name** (čl. 3.4, 5.4): "Boss Star & Autoservis ASKO" at one
   tournament is still "Boss Star" in the league table.
 
@@ -201,7 +203,8 @@ Nomination for individual awards requires 33 % participation (čl. 19.6).
   withdrawn team is replaced by registering again (the 7th joins, seeds move up). Once the
   bracket exists the teams are fixed. The admin picks 3rd place when approving.
 - The delegate makes the teams and the pairs on the draw page; a team can withdraw until round 1
-  is made. Not checked yet: the Finale rules for players (next line).
+  is made. Teams are not added or removed by hand. Not checked yet: the Finale rules for players
+  (next line).
 - Squad: max 12, from players who played for the team at least once this season; max 3 new
   players at 100 KM each.
 - A team that does not turn up: match registered 3:0, those goals do not count for scorers.
@@ -379,7 +382,9 @@ Code: `app/League/TournamentSubmission.php`.
   organizing committee, C-Duga (0 when there was none) and the team fouls of every played match
   (dodatak 101, čl. 10.17). Fair play, medical staff and extras may stay empty; the delegate is told,
   also about unpaid red cards.
-- After submitting the delegate can only look at the tournament. The admin checks and approves it.
+- After submitting the delegate can only look at the tournament. The admin checks and approves it, or
+  returns it to the delegate ("Vrati delegatu"), who corrects it and sends it again. An approved
+  tournament first has its approval taken back ("Poništi odobrenje").
 - Third place without a match for it: the admin chooses when approving (Q5).
 
 ## 16. Fines and payments at a tournament — Decision (project owner)
@@ -390,7 +395,8 @@ Code: `app/League/TournamentCharges.php`.
   from earlier tournaments. Red cards, players over the limit and not coming are recorded
   automatically.
 - He confirms a payment with "Plaćeno"; his name and the day are stored. A payment confirmed by
-  mistake can be taken back by the one who recorded it, until the tournament is submitted.
+  mistake can be taken back by the one who recorded it or by an admin, until the tournament is
+  submitted.
 - Entry fees (kotizacija), code `app/League/EntryFees.php`: a list of the teams on the same page, where
   the delegate marks who paid (project owner, 23.12.2026). A re-entry has its own fee (dokup). The amounts
   are set by the admin on the tournament. An unpaid entry fee does not stop a team from playing. A

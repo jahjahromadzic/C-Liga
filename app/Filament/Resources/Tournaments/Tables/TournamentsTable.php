@@ -41,7 +41,8 @@ class TournamentsTable
                     ->placeholder('nije dodijeljen'),
                 TextColumn::make('registrations_count')
                     ->label('Ekipa')
-                    ->counts('registrations')
+                    // A re-entry is not another team.
+                    ->counts(['registrations' => fn ($query) => $query->where('is_reentry', false)])
                     ->sortable(),
                 TextColumn::make('status')
                     ->label('Status')

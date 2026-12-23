@@ -5,6 +5,7 @@ namespace Tests\Feature\Delegate;
 use App\Enums\ChargeStatus;
 use App\Enums\ChargeType;
 use App\Enums\TournamentStatus;
+use App\Enums\UserRole;
 use App\Models\Charge;
 use App\Models\Player;
 use App\Models\Team;
@@ -97,6 +98,21 @@ class ChargesTest extends TestCase
         $this->post(route('delegate.charges.take-back', $this->tournament), ['charge_id' => $charge->id]);
 
         $this->assertSame(ChargeStatus::Paid, $charge->refresh()->status);
+    }
+
+    public function test_an_admin_takes_back_any_payment(): void
+    {
+        $charge = $this->charge($this->tournament->id);
+        $charge->update(['status' => ChargeStatus::Paid, 'paid_at' => now(), 'received_by' => $this->delegate->id]);
+        $team = $this->entries['Tržac'];
+        $team->update(['entry_fee_paid_at' => now(), 'entry_fee_received_by' => $this->delegate->id]);
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
+
+        $this->post(route('delegate.charges.take-back', $this->tournament), ['charge_id' => $charge->id]);
+        $this->post(route('delegate.entry-fees.take-back', [$this->tournament, $team]));
+
+        $this->assertSame(ChargeStatus::Unpaid, $charge->refresh()->status);
+        $this->assertNull($team->refresh()->entry_fee_paid_at);
     }
 
     public function test_he_cannot_touch_fines_of_teams_that_are_not_here(): void

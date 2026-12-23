@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
  * Teams of a tournament, entered before the draw — docs/LEAGUE_RULES.md, section 12.
  *
  * The list of teams changes only until the draw. A sponsor may be added later too (čl. 5.4).
+ * The teams of the Finale come from the league table (FinalsDraw), so they are not entered here.
  */
 final class TeamRegistration
 {
@@ -137,6 +138,10 @@ final class TeamRegistration
     private function beforeDraw(callable $change): mixed
     {
         return $this->change(function () use ($change): mixed {
+            if ($this->tournament->isFinals()) {
+                throw new RegistrationException('Ekipe za Finale se uzimaju iz tabele lige, u dijelu Žrijeb.');
+            }
+
             if ($this->tournament->matches()->exists()) {
                 throw new RegistrationException('Žrijeb je već urađen, spisak ekipa se više ne može mijenjati.');
             }

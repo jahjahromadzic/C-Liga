@@ -67,7 +67,7 @@ final class KnockoutDraw
         $current = $matches->where('round', $round);
 
         if ($current->contains(fn (GameMatch $match): bool => $match->status !== MatchStatus::Finished || $match->winner_entry_id === null)) {
-            throw new DrawException("Prvo unesi rezultate svih utakmica {$round}. kruga.");
+            throw new DrawException('Prvo unesi rezultate svih izvučenih utakmica.');
         }
 
         // Only now is it known which teams lost and may enter again.

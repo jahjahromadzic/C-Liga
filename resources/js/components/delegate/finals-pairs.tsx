@@ -23,8 +23,8 @@ export function FinalsPairs({ tournamentId, finals, canEnterData }: Props) {
                 <div>
                     <h2 className="text-2xl font-bold">Finale lige</h2>
                     <p className="text-dim">
-                        Nema žrijeba. Ekipe i parovi se prave iz tabele lige: 1.
-                        krug igraju četvrta i peta, te treća i šesta. Prva i
+                        Nema žrijeba. Ekipe i parovi se prave iz tabele lige:
+                        predkolo igraju četvrta i peta, te treća i šesta. Prva i
                         druga čekaju u polufinalu.
                     </p>
                 </div>

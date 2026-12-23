@@ -3,6 +3,7 @@
 namespace App\League;
 
 use App\Enums\MatchStatus;
+use App\Enums\TournamentStatus;
 use App\Enums\TournamentType;
 use App\Models\GameMatch;
 use App\Models\PointAdjustment;
@@ -150,6 +151,10 @@ final class LeagueTable
     {
         $adjustments = PointAdjustment::query()
             ->where('season_id', $this->season->id)
+            // A penalty from a tournament counts with it, once the tournament is approved.
+            ->where(fn ($query) => $query
+                ->whereNull('tournament_id')
+                ->orWhereHas('tournament', fn ($query) => $query->where('status', TournamentStatus::Approved)))
             ->selectRaw('team_id, sum(points) as total')
             ->groupBy('team_id')
             ->pluck('total', 'team_id');

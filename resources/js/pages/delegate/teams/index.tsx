@@ -18,6 +18,8 @@ type Props = {
     tournament: { id: number; name: string };
     canEnterData: boolean;
     drawn: boolean;
+    /** The teams come from the league table and are not entered here. */
+    finals: boolean;
     teams: TeamRow[];
     selected: Roster | null;
     limits: { max: number; fee: number };
@@ -34,6 +36,7 @@ export default function TeamsIndex({
     tournament,
     canEnterData,
     drawn,
+    finals,
     teams,
     selected,
     limits,
@@ -42,7 +45,7 @@ export default function TeamsIndex({
     sameName,
     similarTeams,
 }: Props) {
-    const teamsEditable = canEnterData && !drawn;
+    const teamsEditable = canEnterData && !drawn && !finals;
 
     return (
         <Screen>
@@ -72,6 +75,7 @@ export default function TeamsIndex({
                         teams={teams}
                         selectedId={selected?.id ?? null}
                         editable={teamsEditable}
+                        fromTable={finals && !drawn}
                         playersEditable={canEnterData}
                         matches={teamMatches}
                         similar={similarTeams}
@@ -87,6 +91,7 @@ export default function TeamsIndex({
                             sameName={sameName}
                             canEdit={canEnterData}
                             canRemoveTeam={teamsEditable}
+                            drawn={drawn}
                         />
                     ) : (
                         <p className="text-lg text-dim">

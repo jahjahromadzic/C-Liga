@@ -165,6 +165,18 @@ class TeamsAndPlayersTest extends TestCase
         $this->assertSame('Autoservis ASKO', $sponsor('Autoservis ASKO'));
     }
 
+    public function test_teams_of_the_finale_are_not_entered_by_hand(): void
+    {
+        $this->tournament(TournamentType::Finals, status: TournamentStatus::Planned);
+        $this->tournament->update(['delegate_id' => $this->delegate->id]);
+        $this->entry('A');
+
+        $this->post(route('delegate.teams.store', $this->tournament), ['name' => 'B']);
+        $this->delete(route('delegate.teams.destroy', $this->params('A')));
+
+        $this->assertSame(['A'], $this->tournament->registrations()->with('team')->get()->pluck('team.name')->all());
+    }
+
     public function test_teams_are_fixed_after_the_draw_but_players_are_not(): void
     {
         $this->entry('A');

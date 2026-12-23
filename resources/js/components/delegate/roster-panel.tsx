@@ -20,6 +20,7 @@ type Props = {
     sameName: PlayerMatch[];
     canEdit: boolean;
     canRemoveTeam: boolean;
+    drawn: boolean;
 };
 
 export function RosterPanel({
@@ -30,6 +31,7 @@ export function RosterPanel({
     sameName,
     canEdit,
     canRemoveTeam,
+    drawn,
 }: Props) {
     const team = { tournament: tournamentId, registration: roster.id };
     const full = roster.players.length >= limits.max;
@@ -44,7 +46,7 @@ export function RosterPanel({
             </div>
 
             {canEdit ? (
-                <Sponsor team={team} roster={roster} drawn={!canRemoveTeam} />
+                <Sponsor team={team} roster={roster} drawn={drawn} />
             ) : (
                 roster.name !== roster.leagueName && (
                     <p className="mt-1 shrink-0 text-dim">

@@ -92,6 +92,24 @@ class LeagueTableTest extends TestCase
         $this->assertSame(1, $table['A']->rank);
     }
 
+    public function test_a_penalty_counts_only_when_its_tournament_is_approved(): void
+    {
+        $this->twoApprovedTournaments();
+        $this->tournament(status: TournamentStatus::InProgress);
+        PointAdjustment::create([
+            'season_id' => Season::firstOrFail()->id,
+            'team_id' => Team::where('name', 'C')->firstOrFail()->id,
+            'tournament_id' => $this->tournament->id,
+            'points' => -1,
+            'reason' => PointAdjustmentReason::NoShow,
+        ]);
+
+        $this->assertSame(0, $this->leagueTable()['C']->adjustmentPoints);
+
+        $this->tournament->update(['status' => TournamentStatus::Approved]);
+        $this->assertSame(-1, $this->leagueTable()['C']->adjustmentPoints);
+    }
+
     public function test_full_attendance_bonus_when_every_tournament_is_approved(): void
     {
         $this->twoApprovedTournaments();

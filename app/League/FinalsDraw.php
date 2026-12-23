@@ -100,7 +100,7 @@ final class FinalsDraw
             ->get();
 
         if ($knockout->isEmpty()) {
-            return 'parove 1. kruga';
+            return 'parove predkola';
         }
 
         $round = (int) $knockout->max('round');
@@ -110,7 +110,7 @@ final class FinalsDraw
         }
 
         if ($knockout->contains(fn (GameMatch $match): bool => $match->status !== MatchStatus::Finished)) {
-            throw new DrawException("Prvo unesi rezultate svih utakmica {$round}. kruga.");
+            throw new DrawException('Prvo unesi rezultate svih izvučenih utakmica.');
         }
 
         return $round === 1 ? 'parove polufinala' : 'finale';
@@ -136,7 +136,7 @@ final class FinalsDraw
         $current = $knockout->where('round', $round)->values();
 
         if ($current->contains(fn (GameMatch $match): bool => $match->status !== MatchStatus::Finished)) {
-            throw new DrawException("Prvo unesi rezultate svih utakmica {$round}. kruga.");
+            throw new DrawException('Prvo unesi rezultate svih izvučenih utakmica.');
         }
 
         $draw = new KnockoutDraw($this->finals);

@@ -57,14 +57,14 @@ final readonly class EntryFees
         });
     }
 
-    /** Marked by mistake. Only the one who recorded the payment takes it back. */
+    /** Marked by mistake. Only the one who recorded the payment, or an admin, takes it back. */
     public function takeBack(TournamentTeam $entry, User $user): void
     {
         DB::transaction(function () use ($entry, $user): void {
             $entry = $this->lock($entry);
 
             if (! self::canTakeBack($entry, $user)) {
-                throw new ChargeException('Ovu uplatu nisi ti upisao, pa je ne možeš vratiti.');
+                throw new ChargeException('Ovu uplatu nisi ti upisao, pa je može vratiti samo admin.');
             }
 
             $entry->update(['entry_fee_paid_at' => null, 'entry_fee_received_by' => null]);
@@ -73,7 +73,7 @@ final readonly class EntryFees
 
     public static function canTakeBack(TournamentTeam $entry, User $user): bool
     {
-        return $entry->entry_fee_paid_at !== null && $entry->entry_fee_received_by === $user->id;
+        return $entry->entry_fee_paid_at !== null && ($entry->entry_fee_received_by === $user->id || $user->isAdmin());
     }
 
     /** A registration cannot disappear together with the money that was paid for it. */

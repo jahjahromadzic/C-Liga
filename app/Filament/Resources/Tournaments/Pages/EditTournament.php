@@ -25,7 +25,9 @@ class EditTournament extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            $this->openAction(),
             $this->cardAction(),
+            $this->returnAction(),
             $this->approveAction(),
             $this->reopenAction(),
             // Only an empty tournament can be deleted: registrations and matches would be lost.
@@ -33,6 +35,16 @@ class EditTournament extends EditRecord
                 ->visible(fn (Tournament $record): bool => ! $record->registrations()->exists()
                     && ! $record->matches()->exists()),
         ];
+    }
+
+    /** Teams, matches and payments, as the delegate sees them. */
+    private function openAction(): Action
+    {
+        return Action::make('open')
+            ->label('Ekipe i utakmice')
+            ->icon(Heroicon::OutlinedClipboardDocumentList)
+            ->color('gray')
+            ->url(fn (Tournament $record): string => route('delegate.tournaments.show', $record), shouldOpenInNewTab: true);
     }
 
     /** Karton turnira (PDF), as the delegate sent it, with everything corrected since. */
@@ -46,6 +58,31 @@ class EditTournament extends EditRecord
             ->url(fn (Tournament $record): string => route('delegate.submission.card', $record), shouldOpenInNewTab: true);
     }
 
+    /** Something on the card is wrong: the delegate can enter data again and sends it once more. */
+    private function returnAction(): Action
+    {
+        return Action::make('return')
+            ->label('Vrati delegatu')
+            ->icon(Heroicon::OutlinedArrowUturnLeft)
+            ->color('warning')
+            ->visible(fn (Tournament $record): bool => $record->status === TournamentStatus::Submitted)
+            ->requiresConfirmation()
+            ->modalHeading('Vrati turnir delegatu')
+            ->modalDescription('Delegat opet može mijenjati podatke, a kad završi, ponovo šalje karton.')
+            ->modalSubmitActionLabel('Vrati delegatu')
+            ->action(function (Action $action, Tournament $record): void {
+                try {
+                    (new TournamentApproval)->returnToDelegate($record);
+                } catch (ApprovalException $e) {
+                    Notification::make()->title($e->getMessage())->danger()->send();
+                    $action->halt();
+                }
+
+                Notification::make()->title('Turnir je vraćen delegatu.')->warning()->send();
+                $this->refreshFormData(['status']);
+            });
+    }
+
     private function approveAction(): Action
     {
         return Action::make('approve')
@@ -54,7 +91,10 @@ class EditTournament extends EditRecord
             ->color('success')
             ->visible(fn (Tournament $record): bool => $record->status === TournamentStatus::Submitted)
             ->modalHeading('Odobri turnir')
-            ->modalDescription('Plasman i bodovi ispod ulaze u tabelu lige. Poslije toga se mogu mijenjati samo novac, organizator i napomena.')
+            ->modalDescription(fn (Tournament $record): string => ($record->isFinals()
+                ? 'Finale ne mijenja tabelu lige.'
+                : 'Plasman i bodovi ispod ulaze u tabelu lige.')
+                .' Poslije toga se ne mogu mijenjati rezultati, termin i delegat.')
             ->modalContent(fn (Tournament $record): View => view('filament.tournaments.approval-preview', [
                 'results' => (new TournamentResult($record))->calculate(),
             ]))
@@ -72,7 +112,10 @@ class EditTournament extends EditRecord
                     $action->halt();
                 }
 
-                Notification::make()->title('Turnir je odobren i ušao je u tabelu lige.')->success()->send();
+                Notification::make()
+                    ->title($record->isFinals() ? 'Finale je odobreno.' : 'Turnir je odobren i ušao je u tabelu lige.')
+                    ->success()
+                    ->send();
                 $this->refreshFormData(['status']);
             });
     }
@@ -80,14 +123,14 @@ class EditTournament extends EditRecord
     private function reopenAction(): Action
     {
         return Action::make('reopen')
-            ->label('Vrati na doradu')
+            ->label('Poništi odobrenje')
             ->icon(Heroicon::OutlinedArrowUturnLeft)
             ->color('warning')
             ->visible(fn (Tournament $record): bool => $record->isApproved())
             ->requiresConfirmation()
-            ->modalHeading('Vrati turnir na doradu')
-            ->modalDescription('Bodovi ovog turnira izlaze iz tabele lige dok ga ponovo ne odobrite.')
-            ->modalSubmitActionLabel('Vrati na doradu')
+            ->modalHeading('Poništi odobrenje')
+            ->modalDescription('Bodovi ovog turnira izlaze iz tabele lige dok ga ponovo ne odobrite. Ako treba ispraviti rezultat, poslije ovoga ga vratite delegatu.')
+            ->modalSubmitActionLabel('Poništi odobrenje')
             ->action(function (Action $action, Tournament $record): void {
                 try {
                     (new TournamentApproval)->reopen($record);
@@ -96,7 +139,7 @@ class EditTournament extends EditRecord
                     $action->halt();
                 }
 
-                Notification::make()->title('Turnir je vraćen na doradu.')->warning()->send();
+                Notification::make()->title('Odobrenje je poništeno.')->warning()->send();
                 $this->refreshFormData(['status']);
             });
     }

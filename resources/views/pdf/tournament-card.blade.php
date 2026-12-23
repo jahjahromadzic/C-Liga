@@ -75,7 +75,7 @@
                         <h1>{{ $card['name'] }}</h1>
                         <p>{{ $card['location'] }}, {{ $card['dates'] }}</p>
                     </td>
-                    <td class="number" style="width: 90pt;"><b>{{ $card['number'] }}. turnir</b>sezona {{ $card['season'] }}.</td>
+                    <td class="number" style="width: 90pt;"><b>{{ $card['title'] }}</b>sezona {{ $card['season'] }}.</td>
                 </tr>
             </table>
         </div>

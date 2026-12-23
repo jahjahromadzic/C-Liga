@@ -41,6 +41,31 @@ class TournamentFormTest extends TestCase
         $this->assertSame('350.00', $this->tournament->charity_amount);
     }
 
+    public function test_money_is_saved_on_an_approved_tournament(): void
+    {
+        $this->tournament(status: TournamentStatus::Approved);
+
+        Livewire::test(EditTournament::class, ['record' => $this->tournament->id])
+            ->fillForm(['entry_fee' => 200])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->tournament->refresh();
+        $this->assertSame('200.00', $this->tournament->entry_fee);
+        $this->assertSame(TournamentStatus::Approved, $this->tournament->status);
+    }
+
+    public function test_a_submitted_tournament_can_go_back_to_the_delegate(): void
+    {
+        $this->tournament(status: TournamentStatus::Submitted);
+
+        Livewire::test(EditTournament::class, ['record' => $this->tournament->id])
+            ->callAction('return')
+            ->assertActionHidden('return');
+
+        $this->assertSame(TournamentStatus::InProgress, $this->tournament->refresh()->status);
+    }
+
     public function test_a_submitted_tournament_can_still_be_changed(): void
     {
         $this->tournament(status: TournamentStatus::Submitted);

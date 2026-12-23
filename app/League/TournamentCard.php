@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Collection;
  * Everything is worked out from what was entered, so it always agrees with the results.
  *
  * @phpstan-type Row array{label: string, value: string|null}
- * @phpstan-type CardData array{number: int, season: int, name: string, location: string, dates: string, podium: list<string>, thirdPlaceOpen: list<string>, final: string|null, figures: list<array{label: string, value: string}>, awards: list<array{label: string, value: string|null, detail: string}>, matches: list<Row>, money: list<Row>, people: list<Row>, extras: string|null, status: string, draft: bool}
+ * @phpstan-type CardData array{title: string, season: int, name: string, location: string, dates: string, podium: list<string>, thirdPlaceOpen: list<string>, final: string|null, figures: list<array{label: string, value: string}>, awards: list<array{label: string, value: string|null, detail: string}>, matches: list<Row>, money: list<Row>, people: list<Row>, extras: string|null, status: string, draft: bool}
  */
 final class TournamentCard
 {
@@ -42,7 +42,7 @@ final class TournamentCard
         $hasReentries = $tournament->registrations()->where('is_reentry', true)->exists();
 
         return [
-            'number' => $tournament->ordinal,
+            'title' => $tournament->isFinals() ? 'Finale lige' : "{$tournament->ordinal}. turnir",
             'season' => (int) $tournament->season?->year,
             'name' => $tournament->name,
             'location' => $tournament->location,
@@ -309,7 +309,7 @@ final class TournamentCard
         }
 
         return trim("Poslao {$tournament->delegate?->name} {$this->moment($tournament->submitted_at)}").', '
-            .($tournament->isApproved() ? trim("liga potvrdila {$this->moment($tournament->approved_at)}").'.' : 'čeka potvrdu lige.');
+            .($tournament->isApproved() ? trim("liga potvrdila {$this->moment($tournament->approved_at)}") : 'čeka potvrdu lige.');
     }
 
     private function moment(?CarbonImmutable $time): string

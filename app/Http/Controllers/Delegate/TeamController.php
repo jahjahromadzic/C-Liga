@@ -105,6 +105,8 @@ class TeamController extends Controller
             'tournament' => ['id' => $tournament->id, 'name' => $tournament->name],
             'canEnterData' => Gate::allows('enterData', $tournament),
             'drawn' => $tournament->matches()->exists(),
+            // The teams of the Finale come from the league table, on the draw page.
+            'finals' => $tournament->isFinals(),
             'teams' => $this->teams($tournament),
             'selected' => $selected === null ? null : $this->roster($selected, $user),
             'limits' => $this->limits($season),

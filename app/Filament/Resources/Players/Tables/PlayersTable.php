@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Players\Tables;
 
+use App\Models\Player;
+use App\Models\TournamentPlayer;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -12,6 +14,7 @@ class PlayersTable
     {
         return $table
             ->defaultSort('last_name')
+            ->modifyQueryUsing(fn ($query) => $query->with('rosterEntries.registration.team'))
             ->columns([
                 TextColumn::make('last_name')
                     ->label('Prezime')
@@ -21,6 +24,16 @@ class PlayersTable
                     ->label('Ime')
                     ->searchable()
                     ->sortable(),
+                // Two players can have the same name; the teams tell them apart.
+                TextColumn::make('teams')
+                    ->label('Ekipe')
+                    ->state(fn (Player $record): string => $record->rosterEntries
+                        ->map(fn (TournamentPlayer $row): ?string => $row->registration?->team?->name)
+                        ->filter()
+                        ->unique()
+                        ->join(', '))
+                    ->placeholder('-')
+                    ->wrap(),
                 TextColumn::make('birth_year')
                     ->label('Godište')
                     ->sortable()

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Delegate\ChargeController;
 use App\Http\Controllers\Delegate\DrawController;
 use App\Http\Controllers\Delegate\FinalsController;
 use App\Http\Controllers\Delegate\MatchController;
@@ -40,12 +41,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('kup', [DrawController::class, 'knockout'])->name('draw.knockout');
             Route::post('grupe', [DrawController::class, 'groupStage'])->name('draw.groups');
             Route::post('unakrsno', [DrawController::class, 'crosswise'])->name('draw.crosswise');
+            Route::post('ponisti', [DrawController::class, 'undo'])->name('draw.undo');
             Route::post('grupa/{group}/poredak', [DrawController::class, 'decideTie'])->scopeBindings()->name('draw.tie');
             Route::post('dokup/{registration}', [ReentryController::class, 'store'])->scopeBindings()->name('reentries.store');
             Route::delete('dokup/{registration}', [ReentryController::class, 'destroy'])->scopeBindings()->name('reentries.destroy');
             Route::post('finale/ekipe', [FinalsController::class, 'teams'])->name('finals.teams');
             Route::post('finale/odustaje/{registration}', [FinalsController::class, 'withdraw'])->scopeBindings()->name('finals.withdraw');
             Route::post('finale/parovi', [FinalsController::class, 'pairs'])->name('finals.pairs');
+        });
+
+        Route::prefix('turniri/{tournament}/kazne')->group(function () {
+            Route::get('/', [ChargeController::class, 'index'])->name('charges.index');
+            Route::post('placeno', [ChargeController::class, 'pay'])->name('charges.pay');
+            Route::post('vrati', [ChargeController::class, 'takeBack'])->name('charges.take-back');
         });
 
         Route::prefix('turniri/{tournament}/predaja')->group(function () {

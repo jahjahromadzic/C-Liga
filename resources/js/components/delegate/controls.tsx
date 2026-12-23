@@ -56,6 +56,8 @@ type ConfirmProps = {
     disabled?: boolean;
     /** A side action: looks like a link. */
     quiet?: boolean;
+    /** In a row of a list. */
+    small?: boolean;
     onConfirm: () => void;
 };
 
@@ -67,6 +69,7 @@ export function ConfirmButton({
     confirmLabel,
     disabled,
     quiet,
+    small,
     onConfirm,
 }: ConfirmProps) {
     const [open, setOpen] = useState(false);
@@ -81,7 +84,11 @@ export function ConfirmButton({
                     'w-full cursor-pointer rounded-full outline-none focus-visible:ring-2 disabled:cursor-default disabled:opacity-50',
                     quiet
                         ? 'h-11 font-semibold text-dim underline focus-visible:ring-coal'
-                        : 'h-13 bg-league px-6 text-lg font-extrabold text-coal focus-visible:ring-coal',
+                        : 'bg-league text-coal focus-visible:ring-coal',
+                    !quiet &&
+                        (small
+                            ? 'h-11 px-4 font-bold'
+                            : 'h-13 px-6 text-lg font-extrabold'),
                 )}
             >
                 {children}

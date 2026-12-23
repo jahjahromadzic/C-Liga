@@ -2,11 +2,8 @@
 
 namespace App\League;
 
-use App\Enums\ChargeStatus;
-use App\Enums\ChargeType;
 use App\Enums\MatchPublicStatus;
 use App\Enums\RegistrationStatus;
-use App\Models\Charge;
 use App\Models\Tournament;
 use Illuminate\Support\Collection;
 
@@ -20,7 +17,7 @@ final readonly class TournamentDay
 {
     public function __construct(private Tournament $tournament) {}
 
-    /** @return array{teams: int, matches: int, played: int, unpaidFines: int, step: Step} */
+    /** @return array{teams: int, matches: int, played: int, unpaid: int, step: Step} */
     public function summary(): array
     {
         $rows = (new MatchSchedule($this->tournament))->rows();
@@ -29,11 +26,7 @@ final readonly class TournamentDay
             'teams' => $this->teamCount(),
             'matches' => $rows->where('status', '!==', MatchPublicStatus::Cancelled)->count(),
             'played' => $rows->where('status', MatchPublicStatus::Finished)->count(),
-            'unpaidFines' => Charge::query()
-                ->where('tournament_id', $this->tournament->id)
-                ->where('type', ChargeType::RedCard)
-                ->where('status', ChargeStatus::Unpaid)
-                ->count(),
+            'unpaid' => (new TournamentCharges($this->tournament))->unpaid()->count(),
             'step' => $this->step($rows),
         ];
     }

@@ -83,7 +83,7 @@ export function FinalsPairs({ tournamentId, finals, canEnterData }: Props) {
                         <ConfirmButton
                             disabled={busy}
                             question={`Napraviti ${finals.next}?`}
-                            detail="Poslije toga se ekipe i parovi ne mogu mijenjati."
+                            detail="Možeš ih poništiti dok ne počne prva utakmica."
                             confirmLabel="Napravi"
                             onConfirm={() => save(pairs(tournamentId))}
                         >

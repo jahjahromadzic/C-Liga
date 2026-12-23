@@ -109,7 +109,8 @@ Code: `pages/guest/*`, frame `components/guest/page.tsx`, data `app/League/Tourn
     2. Igrači (roster: "Preuzmi spisak s prošlog turnira", search, add)
     3. Žrijeb (random or physical, one round at a time)
     4. Utakmice (next match on top, enter result and scorers)
-    5. Predaj turnir
+    5. Kazne (fines and payments, any time)
+    6. Predaj turnir
 - The current step is highlighted; finished steps show a tick.
 - Result entry: two score counters (+ / −, or type the number), scorers chosen by clicking the
   player's name.

@@ -107,7 +107,7 @@ export function PairsDraw({
                             detail={
                                 isFinal
                                     ? `${teams[0].name} – ${teams[1].name}`
-                                    : `Ekipa: ${teams.length}, utakmica: ${pairCount}.${byeText} Žrijeb se ne može ponoviti.`
+                                    : `Ekipa: ${teams.length}, utakmica: ${pairCount}.${byeText} Žrijeb možeš ponoviti dok ne počne prva utakmica.`
                             }
                             confirmLabel={isFinal ? 'Napravi finale' : 'Izvuci'}
                             onConfirm={save}
@@ -202,7 +202,7 @@ export function PairsDraw({
                             <ConfirmButton
                                 disabled={!pairsDone || bye?.hadBye}
                                 question="Sačuvati ove parove?"
-                                detail="Provjeri još jednom. Poslije toga se parovi ne mogu mijenjati."
+                                detail="Provjeri još jednom. Parove možeš promijeniti dok ne počne prva utakmica."
                                 confirmLabel="Sačuvaj"
                                 onConfirm={save}
                             >

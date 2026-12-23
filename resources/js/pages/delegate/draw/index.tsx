@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useState } from 'react';
-import { Choice } from '@/components/delegate/controls';
+import { Choice, ConfirmButton } from '@/components/delegate/controls';
 import { DelegateHeader } from '@/components/delegate/delegate-header';
 import { DrawnRounds } from '@/components/delegate/drawn-rounds';
 import { FinalsPairs } from '@/components/delegate/finals-pairs';
@@ -9,12 +9,15 @@ import { GroupsDraw } from '@/components/delegate/groups-draw';
 import { PairsDraw } from '@/components/delegate/pairs-draw';
 import { Reentries } from '@/components/delegate/reentries';
 import {
+    BottomBar,
     Screen,
     ScreenMain,
     ScrollArea,
     Tabs,
 } from '@/components/delegate/screen';
 import { TournamentNav } from '@/components/delegate/tournament-nav';
+import { useSave } from '@/hooks/use-save';
+import { undo as undoDraw } from '@/routes/delegate/draw';
 import { show as showTournament } from '@/routes/delegate/tournaments';
 import type {
     DrawnRound,
@@ -22,6 +25,7 @@ import type {
     GroupTable,
     NamedTeam,
     NextDraw,
+    UndoableDraw,
 } from '@/types/delegate';
 
 type Props = {
@@ -32,6 +36,7 @@ type Props = {
     reentries: { eligible: NamedTeam[]; waiting: NamedTeam[] };
     groups: GroupTable[];
     rounds: DrawnRound[];
+    undo: UndoableDraw | null;
 };
 
 type View = 'draw' | 'reentry' | 'pairs' | 'groups';
@@ -68,6 +73,7 @@ function Views({
     reentries,
     groups,
     rounds,
+    undo,
 }: Props) {
     const canDraw = finals
         ? !finals.drawn || (canEnterData && finals.next !== null)
@@ -150,7 +156,36 @@ function Views({
                     />
                 </ScrollArea>
             )}
+            {undo && view === (undo.groups ? 'groups' : 'pairs') && (
+                <RepeatDraw tournamentId={tournament.id} undo={undo} />
+            )}
         </>
+    );
+}
+
+/** Until the first match of the last draw starts. */
+function RepeatDraw({
+    tournamentId,
+    undo,
+}: {
+    tournamentId: number;
+    undo: UndoableDraw;
+}) {
+    const { busy, save } = useSave();
+
+    return (
+        <BottomBar>
+            <ConfirmButton
+                quiet
+                disabled={busy}
+                question={`Ponoviti žrijeb: ${undo.title}?`}
+                detail={`Briše se ovaj žrijeb i njegov raspored (utakmica: ${undo.matches}). Raniji rezultati i igrači ostaju. Poslije toga izvučeš ponovo.`}
+                confirmLabel="Da, ponovi"
+                onConfirm={() => save(undoDraw(tournamentId))}
+            >
+                Ponovi žrijeb ({undo.title})
+            </ConfirmButton>
+        </BottomBar>
     );
 }
 

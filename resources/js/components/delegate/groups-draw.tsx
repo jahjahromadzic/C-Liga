@@ -202,8 +202,8 @@ export function GroupsDraw({
                     }
                     detail={
                         mode === 'random'
-                            ? 'Žrijeb se ne može ponoviti. Raspored utakmica se pravi sam.'
-                            : 'Provjeri još jednom. Poslije toga se grupe ne mogu mijenjati. Raspored utakmica se pravi sam.'
+                            ? 'Žrijeb možeš ponoviti dok ne počne prva utakmica. Raspored utakmica se pravi sam.'
+                            : 'Provjeri još jednom. Grupe možeš promijeniti dok ne počne prva utakmica. Raspored utakmica se pravi sam.'
                     }
                     confirmLabel={mode === 'random' ? 'Izvuci' : 'Sačuvaj'}
                     onConfirm={save}

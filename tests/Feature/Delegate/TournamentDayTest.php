@@ -116,7 +116,7 @@ class TournamentDayTest extends TestCase
 
         $day = (new TournamentDay($this->tournament))->summary();
 
-        $this->assertSame([3, 1, 1, 1], [$day['teams'], $day['matches'], $day['played'], $day['unpaidFines']]);
+        $this->assertSame([3, 1, 1, 1], [$day['teams'], $day['matches'], $day['played'], $day['unpaid']]);
     }
 
     public function test_the_first_screen_shows_what_is_played_now_or_what_comes_first(): void

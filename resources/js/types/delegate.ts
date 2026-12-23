@@ -25,8 +25,8 @@ export type TournamentDay = {
     teams: number;
     matches: number;
     played: number;
-    /** Unpaid red card fines. */
-    unpaidFines: number;
+    /** Unpaid fines and fees, older debts of the teams here included. */
+    unpaid: number;
     step: {
         kind: 'teams' | 'draw' | 'start' | 'match' | 'submission';
         label: string;
@@ -114,6 +114,13 @@ export type FinalsState = {
 export type DrawnRound = {
     title: string;
     matches: { home: string; away: string | null }[];
+};
+
+/** The last draw, when it can still be made again. */
+export type UndoableDraw = {
+    title: string;
+    groups: boolean;
+    matches: number;
 };
 
 export type MatchRow = {

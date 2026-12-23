@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { index as charges } from '@/routes/delegate/charges';
 import { show as draw } from '@/routes/delegate/draw';
 import { show as match, start } from '@/routes/delegate/matches';
 import { show as submission } from '@/routes/delegate/submission';
@@ -54,9 +55,10 @@ export function TodayCard({
                             label="odigrano"
                         />
                         <Count
-                            value={day.unpaidFines}
-                            label="neplaćenih kazni"
-                            alert={day.unpaidFines > 0}
+                            value={day.unpaid}
+                            label="neplaćeno"
+                            href={charges(tournament.id).url}
+                            alert={day.unpaid > 0}
                         />
                     </>
                 )}
@@ -119,14 +121,27 @@ function Count({
     value,
     label,
     alert = false,
+    href,
 }: {
     value: number | string;
     label: string;
     alert?: boolean;
+    href?: string;
 }) {
     return (
-        <div className="flex flex-col-reverse justify-end px-1 py-3">
-            <dt className="text-sm leading-5 text-dim">{label}</dt>
+        <div className="relative flex flex-col-reverse justify-end px-1 py-3">
+            <dt className="text-sm leading-5 text-dim">
+                {href ? (
+                    <Link
+                        href={href}
+                        className="underline outline-none after:absolute after:inset-0 focus-visible:after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-coal"
+                    >
+                        {label}
+                    </Link>
+                ) : (
+                    label
+                )}
+            </dt>
             <dd
                 className={
                     alert

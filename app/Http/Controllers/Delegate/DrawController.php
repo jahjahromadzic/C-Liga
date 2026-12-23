@@ -8,6 +8,7 @@ use App\Enums\RegistrationStatus;
 use App\Enums\TournamentFormat;
 use App\Http\Controllers\Controller;
 use App\League\DrawException;
+use App\League\DrawUndo;
 use App\League\FinalsDraw;
 use App\League\GroupDraw;
 use App\League\GroupStage;
@@ -30,7 +31,7 @@ use Inertia\Response;
 
 /**
  * The draw. The delegate decides how the tournament is played (knockout, or groups and then
- * knockout) when he makes the first draw; after it the system cannot be changed.
+ * knockout) when he makes the first draw; to change it, he takes that draw back.
  * Rules: docs/LEAGUE_RULES.md, sections 7, 9, 10 and 13.
  *
  * @phpstan-type Named array{id: int, name: string}
@@ -50,6 +51,7 @@ class DrawController extends Controller
             'reentries' => $this->reentries(new ReentryRegistration($tournament, $user)),
             'groups' => $this->groups($tournament),
             'rounds' => $this->rounds($tournament),
+            'undo' => Gate::allows('enterData', $tournament) ? (new DrawUndo($tournament))->available() : null,
         ]);
     }
 
@@ -135,6 +137,16 @@ class DrawController extends Controller
         Gate::authorize('enterData', $tournament);
 
         (new KnockoutDraw($tournament))->drawCrossGroups();
+
+        return back();
+    }
+
+    /** Takes back the last draw, so it can be made again. */
+    public function undo(Tournament $tournament): RedirectResponse
+    {
+        Gate::authorize('enterData', $tournament);
+
+        (new DrawUndo($tournament))->undo();
 
         return back();
     }

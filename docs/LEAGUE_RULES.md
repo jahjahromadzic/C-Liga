@@ -332,9 +332,12 @@ Code: `app/League/TeamRegistration.php`, `Roster.php`.
 
 - The delegate, not the admin, decides whether the tournament is a knockout or groups and then a
   knockout, because it depends on how many teams come. He chooses it with the first draw; after
-  that it cannot be changed. For groups he also chooses how many groups and how many go through.
+  that it changes only by repeating that draw. For groups he also chooses how many groups and how many go through.
 - The Finale has no draw (section 7).
-- Undoing a draw (a wrongly entered physical draw): not implemented yet, for the admin.
+- Repeating a draw, code `app/League/DrawUndo.php`: the delegate can take back the last draw and make
+  it again until the first match of that draw starts (project owner, 23.12.2026). It is always the last
+  draw: a knockout round, the matches of re-entries, or the groups. Earlier results and players stay.
+  After the first draw is taken back, the system is chosen again and teams can be changed.
 
 ## 14. Teams registering themselves — Decision (project owner), not built yet
 
@@ -360,6 +363,18 @@ Code: `app/League/TournamentSubmission.php`.
   the delegate sees what is missing and how many red cards are unpaid.
 - After submitting the delegate can only look at the tournament. The admin checks and approves it.
 - Third place without a match for it: the admin chooses when approving (Q5).
+
+## 16. Fines and payments at a tournament — Decision (project owner)
+
+Code: `app/League/TournamentCharges.php`.
+
+- The delegate sees every fine and fee of his tournament, and what its teams and players still owe
+  from earlier tournaments. Red cards, players over the limit and not coming are recorded
+  automatically.
+- He confirms a payment with "Plaćeno"; his name and the day are stored. A payment confirmed by
+  mistake can be taken back by the one who recorded it, until the tournament is submitted.
+- Entry fees (kotizacija) are not recorded yet.
+- Never shown to guests.
 
 ## Open questions for the league
 

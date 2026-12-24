@@ -78,6 +78,18 @@ class TournamentFormTest extends TestCase
         $this->assertSame('Novi naziv', $this->tournament->refresh()->name);
     }
 
+    public function test_the_admin_cannot_skip_the_check_of_the_delegate(): void
+    {
+        $this->tournament(status: TournamentStatus::InProgress);
+
+        Livewire::test(EditTournament::class, ['record' => $this->tournament->id])
+            ->fillForm(['status' => TournamentStatus::Submitted->value])
+            ->call('save')
+            ->assertHasFormErrors(['status']);
+
+        $this->assertSame(TournamentStatus::InProgress, $this->tournament->refresh()->status);
+    }
+
     public function test_the_charity_amount_is_not_asked_for_a_new_tournament(): void
     {
         Livewire::test(CreateTournament::class)

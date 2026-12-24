@@ -17,6 +17,7 @@ use Illuminate\Support\Collection;
  * (čl. 10.13) → goal difference → goals scored. Still equal: marked as tied, the admin decides
  * (earlier years, lots). A disqualified team and all its matches are left out. A team that lost a
  * match by an awarded result stays in the table, last, but none of its matches count (čl. 6.13).
+ * A team that never came is behind everybody else.
  */
 final class GroupStandings
 {
@@ -38,7 +39,10 @@ final class GroupStandings
 
         $matches = GameMatch::query()
             ->where('group_id', $this->group->id)
-            ->where('status', MatchStatus::Finished)
+            // Also a match that is being corrected: until then its old result counts.
+            ->where(fn ($query) => $query
+                ->where('status', MatchStatus::Finished)
+                ->orWhere(fn ($query) => $query->where('status', MatchStatus::InProgress)->whereNotNull('winner_entry_id')))
             ->whereIn('home_entry_id', $entries->keys())
             ->whereIn('away_entry_id', $entries->keys())
             ->get();
@@ -65,6 +69,7 @@ final class GroupStandings
 
             foreach ($block as $id) {
                 $keys[$id] = [
+                    $entries->get($id)?->status->tookPart() ? 1 : 0,
                     in_array($id, $annulled, true) ? 0 : 1,
                     $stats[$id]['points'],
                     $mini[$id]['points'],

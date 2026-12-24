@@ -12,6 +12,7 @@ use App\Enums\TournamentType;
 use App\Enums\UserRole;
 use App\League\EntryResult;
 use App\League\TournamentApproval;
+use App\League\TournamentSubmission;
 use App\Models\GameMatch;
 use App\Models\Season;
 use App\Models\Team;
@@ -61,10 +62,30 @@ trait BuildsTournaments
         $this->matchNo = 0;
     }
 
+    /** What the delegate enters before sending. */
+    private function completeCard(): void
+    {
+        $player = $this->tournament->rosterEntries()->value('player_id');
+
+        $this->tournament->update([
+            'organizer_president' => 'Neko Nekić',
+            'leader' => 'Neko Nekić',
+            'referees' => 'Neko Nekić',
+            'timekeeper' => 'Neko Nekić',
+            'charity_amount' => 0,
+            'top_scorer_id' => (new TournamentSubmission($this->tournament))->leadingScorers()['playerIds'][0] ?? null,
+            'best_player_id' => $player,
+            'best_goalkeeper_id' => $player,
+        ]);
+        $this->tournament->matches()->reorder()->whereNotNull('away_entry_id')->update(['home_fouls' => 0, 'away_fouls' => 0]);
+    }
+
     /** Approves the current tournament as an admin. */
     private function approve(?string $thirdPlace = null): void
     {
         $admin = User::query()->where('role', UserRole::Admin)->first() ?? User::factory()->create(['role' => UserRole::Admin]);
+
+        $this->completeCard();
 
         (new TournamentApproval)->approve(
             $this->tournament,

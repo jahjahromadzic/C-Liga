@@ -16,6 +16,8 @@ const TEAMS = 6;
 export function FinalsPairs({ tournamentId, finals, canEnterData }: Props) {
     const { busy, save } = useSave();
     const complete = finals.teams.length === TEAMS;
+    // Also when the league table changed after the teams were taken.
+    const takeTeams = !finals.drawn && (!complete || finals.next === null);
 
     return (
         <>
@@ -67,9 +69,9 @@ export function FinalsPairs({ tournamentId, finals, canEnterData }: Props) {
                     </p>
                 )}
             </ScrollArea>
-            {canEnterData && (complete ? finals.next : !finals.drawn) && (
+            {canEnterData && (takeTeams || finals.next) && (
                 <BottomBar>
-                    {canEnterData && !finals.drawn && !complete && (
+                    {takeTeams && (
                         <button
                             type="button"
                             disabled={busy}
@@ -79,7 +81,7 @@ export function FinalsPairs({ tournamentId, finals, canEnterData }: Props) {
                             Uzmi ekipe iz tabele lige
                         </button>
                     )}
-                    {canEnterData && complete && finals.next && (
+                    {!takeTeams && finals.next && (
                         <ConfirmButton
                             disabled={busy}
                             question={`Napraviti ${finals.next}?`}

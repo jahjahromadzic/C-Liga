@@ -23,11 +23,12 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  * @property int|null $reentry_of_id
  * @property CarbonImmutable|null $entry_fee_paid_at
  * @property int|null $entry_fee_received_by
+ * @property string|null $entry_fee_paid_amount
  * @property-read int $roster_entry_id
  */
 #[Fillable([
     'tournament_id', 'team_id', 'sponsor', 'group_id', 'group_position', 'is_reentry', 'reentry_of_id', 'seed', 'status',
-    'placement', 'round_reached', 'points', 'registered_by', 'entry_fee_paid_at', 'entry_fee_received_by',
+    'placement', 'round_reached', 'points', 'registered_by', 'entry_fee_paid_at', 'entry_fee_received_by', 'entry_fee_paid_amount',
 ])]
 class TournamentTeam extends Pivot
 {
@@ -46,6 +47,7 @@ class TournamentTeam extends Pivot
             'round_reached' => 'integer',
             'points' => 'integer',
             'entry_fee_paid_at' => 'datetime',
+            'entry_fee_paid_amount' => 'decimal:2',
         ];
     }
 

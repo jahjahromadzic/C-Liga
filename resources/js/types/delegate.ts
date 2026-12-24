@@ -78,6 +78,8 @@ export type Roster = {
     /** From another tournament, to offer it again. */
     lastSponsor: string | null;
     canCopy: boolean;
+    /** False once the team has played. */
+    canRemovePlayers: boolean;
     players: RosterPlayer[];
 };
 

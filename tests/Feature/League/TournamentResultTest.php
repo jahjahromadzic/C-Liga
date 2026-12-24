@@ -161,6 +161,96 @@ class TournamentResultTest extends TestCase
         }
     }
 
+    /**
+     * Gata 2026: 20 teams, six groups of three and one of two, two from each group go through,
+     * 19 group and 13 knockout matches. Points as published by the league.
+     */
+    public function test_group_winners_count_two_rounds_and_runners_up_one_as_in_gata_2026(): void
+    {
+        $this->groupTournament(['A' => 3, 'B' => 3, 'C' => 3, 'D' => 3, 'E' => 3, 'F' => 3, 'G' => 2]);
+
+        foreach ([['A1', 'B2'], ['B1', 'A2'], ['C1', 'D2'], ['D1', 'C2'], ['E1', 'F2'], ['F1', 'G2'], ['G1', 'E2']] as [$winner, $loser]) {
+            $this->win($winner, $loser, 2);
+        }
+        $this->win('A1', 'E1', 3);
+        $this->win('B1', 'F1', 3);
+        $this->win('C1', 'G1', 3);
+        $this->bye('D1', 3);
+        $this->win('A1', 'C1', 4);
+        $this->win('B1', 'D1', 4);
+        $this->win('A1', 'B1', 5, MatchStage::Final);
+
+        $table = $this->table((new TournamentResult($this->tournament))->calculate($this->entries['C1']->id));
+
+        $this->assertSame([
+            127, 63, 39, 31, 15, 15, 15, 3, 3, 3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1,
+        ], $this->pointsByPlace($table));
+        $this->assertSame([1, 127], $table['A1']);
+    }
+
+    /** Brekovica 2026: 24 teams, eight groups of three; three runners-up reach the quarter-finals. */
+    public function test_runners_up_who_go_on_stay_one_step_behind_as_in_brekovica_2026(): void
+    {
+        $this->groupTournament(array_fill_keys(range('A', 'H'), 3));
+
+        foreach ([['A1', 'B1'], ['C1', 'D2'], ['D1', 'C2'], ['E1', 'F2'], ['F1', 'E2'], ['B2', 'G1'], ['G2', 'H1'], ['H2', 'A2']] as [$winner, $loser]) {
+            $this->win($winner, $loser, 2);
+        }
+        foreach ([['A1', 'B2'], ['C1', 'G2'], ['D1', 'H2'], ['E1', 'F1']] as [$winner, $loser]) {
+            $this->win($winner, $loser, 3);
+        }
+        $this->win('A1', 'C1', 4);
+        $this->win('D1', 'E1', 4);
+        $this->win('A1', 'D1', 5, MatchStage::Final);
+
+        $table = $this->table((new TournamentResult($this->tournament))->calculate($this->entries['C1']->id));
+        $points = array_column($table, 1);
+        rsort($points);
+
+        // The league gave 35 to the third team; by čl. 3.6 it is 39 (Q1).
+        $this->assertSame([
+            127, 63, 39, 31, 15, 7, 7, 7, 7, 7, 7, 3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, 1,
+        ], $points);
+        // Who came further is placed better, also with equal points.
+        $this->assertLessThan($table['B1'][0], $table['B2'][0]);
+        $this->assertSame([7, 7], [$table['B1'][1], $table['B2'][1]]);
+    }
+
+    /**
+     * Groups A, B … in which 1 beats everybody and 2 beats the rest; two go through.
+     *
+     * @param  array<string, int>  $sizes  group → number of teams
+     */
+    private function groupTournament(array $sizes): void
+    {
+        $this->tournament(format: TournamentFormat::GroupsKnockout);
+
+        foreach ($sizes as $name => $size) {
+            $group = TournamentGroup::create(['tournament_id' => $this->tournament->id, 'name' => $name, 'advance_count' => 2]);
+
+            foreach (range(1, $size) as $n) {
+                $this->entry("{$name}{$n}", group: $group);
+            }
+
+            foreach (range(1, $size) as $winner) {
+                for ($loser = $winner + 1; $loser <= $size; $loser++) {
+                    $this->win("{$name}{$winner}", "{$name}{$loser}", 1, MatchStage::Group, group: $group);
+                }
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, array{int, int}>  $table
+     * @return list<int>
+     */
+    private function pointsByPlace(array $table): array
+    {
+        usort($table, fn (array $a, array $b): int => $a[0] <=> $b[0]);
+
+        return array_column($table, 1);
+    }
+
     public function test_disqualified_team_earns_no_points_and_is_placed_last(): void
     {
         $this->tournament();

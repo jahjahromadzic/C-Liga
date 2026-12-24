@@ -11,6 +11,7 @@ use App\Enums\TournamentStatus;
 use App\Enums\TournamentType;
 use App\Models\GameMatch;
 use App\Models\Season;
+use App\Models\Team;
 use App\Models\Tournament;
 use App\Models\TournamentTeam;
 use Illuminate\Support\Collection;
@@ -43,18 +44,51 @@ final class FinalsDraw
         $season = $this->season();
         $this->ensureSeasonFinished($season);
 
-        $out = $this->finals->registrations()
+        [$rows, $tie] = self::candidates($season);
+
+        if ($tie !== []) {
+            $names = implode(', ', array_map(fn (Team $team): string => $team->name, $tie));
+
+            throw new DrawException("Ove ekipe su u tabeli potpuno izjednačene: {$names}. Admin prvo u sezoni upiše koja je bolja (čl. 5.6).");
+        }
+
+        return $rows->take((int) $season->rule('finals_team_count'))->values();
+    }
+
+    /**
+     * Teams the league has to put in order before anybody can go to the Finale: equal on every rule
+     * and fighting for a place, also for the place of a team that withdrew. Empty while the season
+     * is still played.
+     *
+     * @return list<Team>
+     */
+    public static function undecided(Season $season): array
+    {
+        $regular = $season->tournaments()->reorder()->where('type', TournamentType::Regular)->get();
+
+        if ($regular->isEmpty() || $regular->contains(fn (Tournament $tournament): bool => ! $tournament->isApproved())) {
+            return [];
+        }
+
+        return self::candidates($season)[1];
+    }
+
+    /** @return array{Collection<int, LeagueTableRow>, list<Team>} qualified teams that did not withdraw, best first, and the undecided ones */
+    private static function candidates(Season $season): array
+    {
+        $out = TournamentTeam::query()
+            ->whereIn('tournament_id', $season->tournaments()->reorder()->where('type', TournamentType::Finals)->select('id'))
             ->whereIn('status', [RegistrationStatus::Withdrawn, RegistrationStatus::NoShow])
             ->pluck('team_id')
             ->map(fn ($id): int => (int) $id)
             ->all();
 
-        $count = (int) $season->rule('finals_team_count');
-
-        return (new LeagueTable($season))->rows()
+        $table = new LeagueTable($season);
+        $rows = $table->rows()
             ->filter(fn (LeagueTableRow $row): bool => $row->qualifiesForFinals && ! in_array($row->team->id, $out, true))
-            ->take($count)
             ->values();
+
+        return [$rows, $table->tie($rows, (int) $season->rule('finals_team_count'))];
     }
 
     /**
@@ -100,6 +134,10 @@ final class FinalsDraw
             ->get();
 
         if ($knockout->isEmpty()) {
+            if ($this->seeded()->count() === self::TEAMS) {
+                $this->ensureTeamsFollowTheTable();
+            }
+
             return 'parove predkola';
         }
 
@@ -175,6 +213,8 @@ final class FinalsDraw
                 throw new DrawException('Za Finale treba potvrditi tačno šest ekipa (nosioci 1–6).');
             }
 
+            $this->ensureTeamsFollowTheTable();
+
             $id = fn (int $seed): int => (int) $seeds->get($seed)?->id;
 
             /** @var Collection<int, GameMatch> $matches */
@@ -245,6 +285,17 @@ final class FinalsDraw
             ->whereNotNull('seed')
             ->orderBy('seed')
             ->get();
+    }
+
+    /** After the teams were taken an approval may be taken back, or a tournament approved again. */
+    private function ensureTeamsFollowTheTable(): void
+    {
+        $now = $this->qualified()->map(fn (LeagueTableRow $row): int => $row->team->id)->all();
+        $taken = $this->seeded()->map(fn (TournamentTeam $entry): int => $entry->team_id)->values()->all();
+
+        if ($now !== $taken) {
+            throw new DrawException('Tabela lige se promijenila. Ponovo uzmi ekipe iz tabele.');
+        }
     }
 
     private function season(): Season

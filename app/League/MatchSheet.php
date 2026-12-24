@@ -168,6 +168,7 @@ final class MatchSheet
         $this->locked($this->match, function (GameMatch $match) use ($homePenalties, $awayPenalties, $seen): void {
             $this->ensureCurrent($match, $seen);
             $this->ensureCanStart($match);
+            $this->ensureEnoughPlayers($match);
             [$home, $away] = self::score($match);
 
             (new MatchResult)->finish($match, $home, $away, $homePenalties, $awayPenalties);
@@ -254,6 +255,18 @@ final class MatchSheet
 
         if ($problem !== null) {
             throw new MatchException($problem);
+        }
+    }
+
+    /** A match that was reopened (e.g. a team did come after all) is not checked by ensureCanStart(). */
+    private function ensureEnoughPlayers(GameMatch $match): void
+    {
+        $minimum = (int) $match->tournament()->firstOrFail()->season()->firstOrFail()->rule('min_players_to_start');
+
+        foreach ([$match->homeEntry, $match->awayEntry] as $entry) {
+            if ($entry !== null && $entry->roster()->count() < $minimum) {
+                throw new MatchException("{$entry->displayName()} nema na spisku najmanje {$minimum} igrača, pa utakmica nije mogla biti odigrana. Prvo unesi igrače.");
+            }
         }
     }
 

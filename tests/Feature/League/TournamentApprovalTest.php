@@ -39,6 +39,16 @@ class TournamentApprovalTest extends TestCase
         $this->win('C', 'D', 1);
         $this->win('B', 'D', 2, MatchStage::ThirdPlace);
         $this->win('A', 'C', 2, MatchStage::Final);
+        $this->completeCard();
+    }
+
+    public function test_a_card_with_missing_data_cannot_be_approved(): void
+    {
+        $this->finishedTournament();
+        $this->tournament->update(['charity_amount' => null]); // cleared by the admin after it was sent
+
+        $this->assertThrows(fn () => (new TournamentApproval)->approve($this->tournament, $this->admin), ApprovalException::class, 'C-Duga');
+        $this->assertSame(TournamentStatus::Submitted, $this->tournament->refresh()->status);
     }
 
     public function test_approving_stores_placing_and_points_and_locks_the_tournament(): void
@@ -116,6 +126,8 @@ class TournamentApprovalTest extends TestCase
         $this->win('A', 'B', 1);
         $this->win('C', 'D', 1);
         $this->win('A', 'C', 2, MatchStage::Final);
+
+        $this->completeCard();
 
         $approval = new TournamentApproval;
 

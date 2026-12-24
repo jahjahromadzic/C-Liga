@@ -152,6 +152,30 @@ class ChargesTest extends TestCase
         $this->assertNull($team->refresh()->entry_fee_paid_at);
     }
 
+    public function test_a_new_price_does_not_change_what_was_paid(): void
+    {
+        $this->tournament->update(['entry_fee' => 200]);
+        $this->entry('Gata');
+        $this->post(route('delegate.entry-fees.pay', [$this->tournament, $this->entries['Tržac']]));
+
+        $this->tournament->refresh()->update(['entry_fee' => 250]);
+
+        $this->get(route('delegate.charges.index', $this->tournament))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('entryFees.0.amount', 250)
+                ->where('entryFees.1.paid', true)
+                ->where('entryFees.1.amount', 200));
+    }
+
+    public function test_a_payment_without_a_price_does_not_get_a_later_one(): void
+    {
+        $this->post(route('delegate.entry-fees.pay', [$this->tournament, $this->entries['Tržac']]));
+        $this->tournament->refresh()->update(['entry_fee' => 250]);
+
+        $this->get(route('delegate.charges.index', $this->tournament))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('entryFees.0.paid', true)->where('entryFees.0.amount', null));
+    }
+
     public function test_an_entry_fee_somebody_else_recorded_stays(): void
     {
         $team = $this->entries['Tržac'];

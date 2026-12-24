@@ -54,6 +54,7 @@ final class TeamPage
             ->where('status', MatchStatus::Finished)
             ->whereNotNull('away_entry_id')
             ->where(fn (Builder $query) => $query->whereIn('home_entry_id', $entries)->orWhereIn('away_entry_id', $entries))
+            ->with('tournament')
             ->get();
 
         $totals = [
@@ -69,7 +70,8 @@ final class TeamPage
         foreach ($matches as $match) {
             $home = in_array($match->home_entry_id, $entries, true);
             $totals['wins'] += in_array($match->winner_entry_id, $entries, true) ? 1 : 0;
-            $totals['goals'] += (int) ($home ? $match->home_score : $match->away_score);
+            // An awarded 3:0 at the Finale is not counted (čl. 5.9).
+            $totals['goals'] += $match->isForfeit() && $match->tournament?->isFinals() ? 0 : (int) ($home ? $match->home_score : $match->away_score);
         }
 
         return $totals;

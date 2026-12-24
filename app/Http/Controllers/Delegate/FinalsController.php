@@ -9,7 +9,6 @@ use App\League\FinalsDraw;
 use App\Models\Tournament;
 use App\Models\TournamentTeam;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /** The Finale has no draw: teams and pairs come from the league table (docs/LEAGUE_RULES.md, section 7). */
@@ -33,10 +32,13 @@ class FinalsController extends Controller
             throw new DrawException('Ovo nije Finale sezone.');
         }
 
-        DB::transaction(function () use ($tournament, $registration): void {
-            $registration->update(['status' => RegistrationStatus::Withdrawn, 'seed' => null]);
-            (new FinalsDraw($tournament))->register();
-        });
+        if ($tournament->matches()->exists()) {
+            throw new DrawException('Kostur Finala je već napravljen, ekipe se više ne mijenjaju.');
+        }
+
+        // Saved even when the league first has to decide who takes the place.
+        $registration->update(['status' => RegistrationStatus::Withdrawn, 'seed' => null]);
+        (new FinalsDraw($tournament))->register();
 
         return back();
     }

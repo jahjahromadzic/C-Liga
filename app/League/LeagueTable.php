@@ -21,7 +21,8 @@ use Illuminate\Support\Collection;
  *       + full attendance bonus (+20) once every tournament of the season is approved
  *
  * Order (čl. 5.6): points → more better placings → more tournaments played
- *                  → head-to-head → goal difference → name.
+ *                  → head-to-head → goal difference. Still equal: a play-off or the Radna grupa
+ *                  decides (Season::$tie_order); until then by name, and the Finale waits.
  */
 final class LeagueTable
 {
@@ -31,6 +32,10 @@ final class LeagueTable
     /** @var array<int, array<int, int>> winner team id → loser team id → wins */
     private array $headToHead = [];
 
+    private bool $seasonComplete = false;
+
+    private int $calendarSize = 0;
+
     public function __construct(private readonly Season $season) {}
 
     /** @return Collection<int, LeagueTableRow> ordered by rank */
@@ -39,25 +44,23 @@ final class LeagueTable
         $calendar = $this->season->tournaments()->where('type', TournamentType::Regular)->get();
         $approved = $calendar->filter(fn (Tournament $tournament): bool => $tournament->isApproved());
         $approvedIds = $approved->pluck('id')->all();
-        $seasonComplete = $calendar->isNotEmpty() && $approved->count() === $calendar->count();
+        $this->seasonComplete = $calendar->isNotEmpty() && $approved->count() === $calendar->count();
+        $this->calendarSize = $calendar->count();
 
         $this->collectEntries($approvedIds);
         $this->collectMatches($approvedIds);
         $this->collectAdjustments();
 
-        $bonusPoints = (int) $this->season->rule('full_attendance_bonus');
         $finalsPct = (float) $this->season->rule('finals_min_attendance_pct');
-        $calendarSize = $calendar->count();
-
         $teamIds = array_keys($this->teams);
-        usort($teamIds, fn (int $a, int $b): int => $this->compare($a, $b, $seasonComplete, $calendarSize, $bonusPoints));
+        usort($teamIds, fn (int $a, int $b): int => $this->compare($a, $b));
 
         $rows = collect();
 
         foreach ($teamIds as $index => $teamId) {
             $data = $this->teams[$teamId];
             $participations = count($data['tournaments']);
-            $bonus = $this->bonus($participations, $seasonComplete, $calendarSize, $bonusPoints);
+            $bonus = $this->bonus($participations);
 
             $team = $data['team'] ?? Team::query()->findOrFail($teamId);
             $perTournament = $data['tournaments'];
@@ -75,7 +78,7 @@ final class LeagueTable
                 perTournament: $perTournament,
                 goalsFor: $data['for'],
                 goalsAgainst: $data['against'],
-                qualifiesForFinals: $calendarSize > 0 && $participations / $calendarSize * 100 >= $finalsPct,
+                qualifiesForFinals: $this->calendarSize > 0 && $participations / $this->calendarSize * 100 >= $finalsPct,
             ));
         }
 
@@ -193,18 +196,65 @@ final class LeagueTable
         ];
     }
 
-    private function bonus(int $participations, bool $seasonComplete, int $calendarSize, int $bonusPoints): int
+    private function bonus(int $participations): int
     {
-        return $seasonComplete && $participations === $calendarSize ? $bonusPoints : 0;
+        return $this->seasonComplete && $participations === $this->calendarSize
+            ? (int) $this->season->rule('full_attendance_bonus')
+            : 0;
     }
 
-    private function compare(int $a, int $b, bool $seasonComplete, int $calendarSize, int $bonusPoints): int
+    /**
+     * Teams among the first $places (or the last of them and the next one) that are equal on every
+     * rule and nobody has decided yet. Empty when the order is clear.
+     *
+     * @param  Collection<int, LeagueTableRow>  $rows  from rows(), best first; some may be left out
+     * @return list<Team>
+     */
+    public function tie(Collection $rows, int $places): array
+    {
+        $teams = array_values($rows->map(fn (LeagueTableRow $row): Team => $row->team)->all());
+        $equal = fn (int $index): bool => isset($teams[$index], $teams[$index + 1])
+            && $this->byRules($teams[$index]->id, $teams[$index + 1]->id) === 0
+            && $this->byDecision($teams[$index]->id, $teams[$index + 1]->id) === 0;
+
+        for ($first = 0; $first < $places; $first++) {
+            if (! $equal($first)) {
+                continue;
+            }
+
+            $last = $first + 1;
+            while ($equal($last)) {
+                $last++;
+            }
+
+            return array_slice($teams, $first, $last - $first + 1);
+        }
+
+        return [];
+    }
+
+    private function compare(int $a, int $b): int
+    {
+        return $this->byRules($a, $b)
+            ?: $this->byDecision($a, $b)
+            ?: strcmp((string) $this->teams[$a]['team']?->name, (string) $this->teams[$b]['team']?->name);
+    }
+
+    /** What a play-off or the Radna grupa decided; a team that is not in the list is behind. */
+    private function byDecision(int $a, int $b): int
+    {
+        $order = array_flip($this->season->tie_order ?? []);
+
+        return ($order[$a] ?? PHP_INT_MAX) <=> ($order[$b] ?? PHP_INT_MAX);
+    }
+
+    private function byRules(int $a, int $b): int
     {
         $teamA = $this->teams[$a];
         $teamB = $this->teams[$b];
 
         $total = fn (array $team): int => $team['points'] + $team['adjustments']
-            + $this->bonus(count($team['tournaments']), $seasonComplete, $calendarSize, $bonusPoints);
+            + $this->bonus(count($team['tournaments']));
 
         // 1. points
         if (($cmp = $total($teamB) <=> $total($teamA)) !== 0) {
@@ -236,11 +286,7 @@ final class LeagueTable
         // 5. goal difference
         $diffA = $teamA['for'] - $teamA['against'];
         $diffB = $teamB['for'] - $teamB['against'];
-        if (($cmp = $diffB <=> $diffA) !== 0) {
-            return $cmp;
-        }
 
-        // 6. otherwise a play-off decides (čl. 5.6); until then: alphabetical
-        return strcmp((string) $teamA['team']?->name, (string) $teamB['team']?->name);
+        return $diffB <=> $diffA;
     }
 }

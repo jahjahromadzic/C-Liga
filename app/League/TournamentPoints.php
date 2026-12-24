@@ -14,8 +14,8 @@ use InvalidArgumentException;
  *   rounds won  0  1  2   3   4   5    6
  *   points      1  3  7  15  31  63  127
  *
- * A bye counts as a round won. A group stage where only one team per group goes through
- * counts as two rounds won for the group winner; the caller passes the total.
+ * A bye counts as a round won. Going through a group counts as two rounds won for the group
+ * winner and as one for the runner-up; the caller passes the total.
  */
 final class TournamentPoints
 {

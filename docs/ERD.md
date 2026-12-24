@@ -149,6 +149,7 @@ erDiagram
         int away_penalties
         string result_type "played | forfeit | bye"
         bigint winner_entry_id FK "tournament_teams, nullable"
+        bigint absent_entry_id FK "tournament_teams, nullable: did not come"
         string status "scheduled | finished | cancelled"
     }
 

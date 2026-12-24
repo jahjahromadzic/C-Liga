@@ -8,6 +8,8 @@ use App\Enums\RegistrationStatus;
 use App\Enums\TournamentFormat;
 use App\Enums\TournamentStatus;
 use App\Enums\TournamentType;
+use App\League\GroupDraw;
+use App\League\GroupStage;
 use App\League\KnockoutDraw;
 use App\League\MatchException;
 use App\League\MatchResult;
@@ -143,6 +145,145 @@ class MatchDayTest extends TestCase
         $this->result->reopen($this->match(1));
         $this->assertSame(RegistrationStatus::Registered, $this->entries['A']->refresh()->status);
         $this->assertSame(0, PointAdjustment::count() + Charge::count());
+    }
+
+    /** A, B and C everybody with everybody, and D, E and F too; two go through. */
+    private function drawGroups(): User
+    {
+        $this->tournament(TournamentType::Regular, TournamentFormat::GroupsKnockout, TournamentStatus::Planned);
+        foreach (['A', 'B', 'C', 'D', 'E', 'F'] as $team) {
+            $this->entry($team);
+        }
+        (new GroupDraw($this->tournament))->drawManual([
+            'A' => array_map(fn (string $team): int => $this->entries[$team]->id, ['A', 'B', 'C']),
+            'B' => array_map(fn (string $team): int => $this->entries[$team]->id, ['D', 'E', 'F']),
+        ], 2);
+
+        return User::factory()->create();
+    }
+
+    private function groupWithoutA(): User
+    {
+        $user = $this->drawGroups();
+
+        foreach ($this->matchesOf('A') as $match) {
+            $this->result->noShow($match, $this->entries['A']->id, $user);
+        }
+
+        return $user;
+    }
+
+    /** @return list<GameMatch> */
+    private function matchesOf(string $team): array
+    {
+        $id = $this->entries[$team]->id;
+
+        return array_values(GameMatch::query()
+            ->where(fn ($query) => $query->where('home_entry_id', $id)->orWhere('away_entry_id', $id))
+            ->orderBy('match_no')->get()->all());
+    }
+
+    public function test_entering_the_same_absence_again_keeps_the_penalties(): void
+    {
+        $user = $this->groupWithoutA();
+        [$first, $second] = $this->matchesOf('A');
+        $this->assertSame([1, 1], [PointAdjustment::count(), Charge::count()]);
+
+        $this->result->reopen($first);
+        $this->assertSame($second->id, (int) Charge::firstOrFail()->match_id);
+        $this->result->noShow($first, $this->entries['A']->id, $user);
+
+        $this->assertSame([1, 1], [PointAdjustment::count(), Charge::count()]);
+        $this->assertSame(RegistrationStatus::NoShow, $this->entries['A']->refresh()->status);
+
+        // Both are open: only then is nothing left to pay.
+        $this->result->reopen($first);
+        $this->result->reopen($second);
+        $this->assertSame([0, 0], [PointAdjustment::count(), Charge::count()]);
+        $this->assertSame(RegistrationStatus::Registered, $this->entries['A']->refresh()->status);
+    }
+
+    /** A–C is given to C, although C did not come to B–C either. */
+    public function test_the_same_absences_always_give_the_same_penalties(): void
+    {
+        $user = $this->drawGroups();
+        $between = fn (string $one, string $two): GameMatch => array_values(array_uintersect(
+            $this->matchesOf($one), $this->matchesOf($two), fn (GameMatch $a, GameMatch $b): int => $a->id <=> $b->id,
+        ))[0];
+        $matches = [[$between('B', 'C'), 'C'], [$between('A', 'B'), 'A'], [$between('A', 'C'), 'A']];
+        usort($matches, fn (array $a, array $b): int => $a[0]->match_no <=> $b[0]->match_no);
+
+        foreach ($matches as [$match, $absent]) {
+            $this->result->noShow($match, $this->entries[$absent]->id, $user);
+        }
+        $state = fn (): array => [Charge::count(), (int) PointAdjustment::sum('points'), $this->entries['A']->refresh()->status, $this->entries['C']->refresh()->status];
+        $before = $state();
+
+        foreach ($matches as [$match, $absent]) {
+            $this->result->reopen($match->refresh());
+            $this->result->noShow($match, $this->entries[$absent]->id, $user);
+            $this->assertSame($before, $state());
+        }
+    }
+
+    public function test_a_team_that_missed_its_first_match_and_came_later_keeps_the_fine(): void
+    {
+        $user = $this->drawGroups();
+        [$first, $second] = $this->matchesOf('A');
+        $this->result->noShow($first, $this->entries['A']->id, $user);
+        $this->result->finish($second, 1, 0);
+
+        $this->result->reopen($first);
+        $this->result->noShow($first, $this->entries['A']->id, $user);
+
+        $this->assertSame([1, 1], [Charge::count(), PointAdjustment::count()]);
+    }
+
+    public function test_a_team_that_did_play_first_and_then_left_is_not_fined_after_a_correction(): void
+    {
+        $this->groupWithoutA();
+        [$first] = $this->matchesOf('A');
+
+        $this->result->reopen($first);
+        $this->result->finish($first, 2, 1);
+
+        $this->assertSame([0, 0], [PointAdjustment::count(), Charge::count()]);
+        $this->assertSame(RegistrationStatus::Registered, $this->entries['A']->refresh()->status);
+    }
+
+    public function test_a_team_that_never_came_does_not_go_through_its_group(): void
+    {
+        $user = $this->drawGroups();
+        $between = fn (string $one, string $two): GameMatch => array_values(array_uintersect(
+            $this->matchesOf($one), $this->matchesOf($two), fn (GameMatch $a, GameMatch $b): int => $a->id <=> $b->id,
+        ))[0];
+        // Only B is here. The match of the two absent teams has to be given to one of them.
+        $this->result->noShow($between('A', 'B'), $this->entries['A']->id, $user);
+        $this->result->noShow($between('B', 'C'), $this->entries['C']->id, $user);
+        $this->result->noShow($between('A', 'C'), $this->entries['A']->id, $user);
+        foreach ($this->matchesOf('D') as $match) {
+            $this->result->finish($match, $match->home_entry_id === $this->entries['D']->id ? 1 : 0, $match->home_entry_id === $this->entries['D']->id ? 0 : 1);
+        }
+        foreach ($this->matchesOf('E') as $match) {
+            if ($match->status !== MatchStatus::Finished) {
+                $this->result->finish($match, 2, 0);
+            }
+        }
+
+        $through = (new GroupStage($this->tournament))->qualifiers()->pluck('id')->all();
+        $this->assertCount(3, $through);
+        $this->assertSame($this->entries['B']->id, $through[0]);
+        $this->assertFalse((new KnockoutDraw($this->tournament))->canDrawCrosswise());
+    }
+
+    public function test_penalties_after_the_third_series_are_decided_by_one(): void
+    {
+        $this->roundOne();
+        $this->result->finish($this->match(1), 1, 1, 3, 1);
+        $this->result->finish($this->match(2), 1, 1, 7, 6);
+
+        $this->expectException(MatchException::class);
+        $this->result->finish($this->match(3), 1, 1, 7, 0);
     }
 
     public function test_a_team_that_leaves_after_playing_only_loses_the_match(): void

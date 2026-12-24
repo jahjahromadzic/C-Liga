@@ -8,9 +8,12 @@ use App\Enums\RegistrationStatus;
 use App\Enums\TournamentFormat;
 use App\Enums\TournamentStatus;
 use App\Enums\TournamentType;
+use App\Enums\UserRole;
+use App\Filament\Resources\Seasons\Pages\EditSeason;
 use App\League\DrawException;
 use App\League\FinalsDraw;
 use App\League\MatchResult;
+use App\League\TournamentApproval;
 use App\Models\GameMatch;
 use App\Models\PointAdjustment;
 use App\Models\Season;
@@ -19,6 +22,7 @@ use App\Models\Tournament;
 use App\Models\TournamentTeam;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -179,6 +183,79 @@ class FinalsDrawTest extends TestCase
 
         $this->expectException(DrawException::class);
         $this->draw()->drawNextRound(); // nobody registered yet
+    }
+
+    /** Two teams with the same points, placings, tournaments and goals, that never met. */
+    private function tie(string $better, string $worse): void
+    {
+        PointAdjustment::create([
+            'season_id' => Season::firstOrFail()->id,
+            'team_id' => Team::where('name', $worse)->firstOrFail()->id,
+            'points' => 1,
+            'reason' => PointAdjustmentReason::Manual,
+        ]);
+        // A placing cannot be shared at one tournament, so the same one is written for both.
+        $place = TournamentTeam::query()->where('team_id', Team::where('name', $better)->firstOrFail()->id)->whereNotNull('placement')->value('placement');
+        TournamentTeam::query()->where('team_id', Team::where('name', $worse)->firstOrFail()->id)->whereNotNull('placement')->update(['placement' => $place]);
+    }
+
+    public function test_the_alphabet_does_not_decide_who_plays_the_finale(): void
+    {
+        $this->season();
+        $this->tie('T6', 'T7'); // both 20 points
+
+        $this->assertThrows(fn () => $this->draw()->register(), DrawException::class, 'T6, T7');
+
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
+        $season = Season::firstOrFail();
+        $seventh = Team::where('name', 'T7')->firstOrFail();
+        Livewire::test(EditSeason::class, ['record' => $season->id])
+            ->callAction('tie', ['team_id' => $seventh->id])
+            ->assertHasNoActionErrors()
+            ->assertActionHidden('tie');
+
+        $this->assertSame(['T1', 'T2', 'T3', 'T4', 'T5', 'T7'], $this->seeds());
+    }
+
+    public function test_a_withdrawal_stays_while_the_league_decides_who_comes_in(): void
+    {
+        $this->season();
+        $this->tie('T7', 'T8');
+        $this->seeds();
+        $delegate = User::factory()->create();
+        $this->finals->update(['delegate_id' => $delegate->id]);
+
+        $this->actingAs($delegate)->post(route('delegate.finals.withdraw', [$this->finals, $this->entryId('T2')]));
+        $this->assertSame(RegistrationStatus::Withdrawn, TournamentTeam::findOrFail($this->entryId('T2'))->status);
+
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
+        Livewire::test(EditSeason::class, ['record' => Season::firstOrFail()->id])
+            ->callAction('tie', ['team_id' => Team::where('name', 'T8')->firstOrFail()->id])
+            ->assertHasNoActionErrors();
+
+        $this->assertSame(['T1', 'T3', 'T4', 'T5', 'T6', 'T8'], $this->seeds());
+    }
+
+    public function test_the_pairs_wait_when_the_table_changes_after_the_teams_were_taken(): void
+    {
+        $this->season();
+        $this->seeds();
+        $regular = Tournament::query()->where('type', TournamentType::Regular)->firstOrFail();
+        (new TournamentApproval)->reopen($regular);
+
+        $this->assertThrows(fn () => $this->draw()->drawNextRound(), DrawException::class, 'odobreni svi turniri');
+
+        (new TournamentApproval)->approve($regular, User::firstOrFail(), (int) $regular->registrations()->whereRelation('team', 'name', 'T4')->value('id'));
+        PointAdjustment::create([
+            'season_id' => $regular->season_id,
+            'team_id' => Team::where('name', 'T8')->firstOrFail()->id,
+            'points' => 50,
+            'reason' => PointAdjustmentReason::Manual,
+        ]);
+        $this->assertThrows(fn () => $this->draw()->drawNextRound(), DrawException::class, 'Tabela lige se promijenila');
+
+        $this->assertSame('T8', $this->seeds()[0]);
+        $this->assertCount(4, $this->draw()->drawNextRound());
     }
 
     public function test_the_season_must_be_finished_first(): void

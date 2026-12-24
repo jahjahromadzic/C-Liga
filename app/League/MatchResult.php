@@ -36,6 +36,9 @@ final class MatchResult
 
     private const int MAX_GOALS = 99;
 
+    /** Kickers of each team in the first series of penalties; then one by one (čl. 4.13). */
+    private const int PENALTY_SERIES = 3;
+
     public function start(GameMatch $match): void
     {
         $this->locked($match, function (GameMatch $match): void {
@@ -66,6 +69,10 @@ final class MatchResult
 
             if ($draw && $homePenalties === $awayPenalties) {
                 throw new MatchException('Penali se izvode dok jedna ekipa ne pobijedi.');
+            }
+
+            if ($draw && max($homePenalties, $awayPenalties) > self::PENALTY_SERIES && abs($homePenalties - $awayPenalties) !== 1) {
+                throw new MatchException('Provjeri penale: poslije prve tri serije šutira se jedan po jedan, pa je razlika samo jedan gol.');
             }
 
             if (! $draw && ($homePenalties !== null || $awayPenalties !== null)) {
@@ -146,7 +153,7 @@ final class MatchResult
             }
 
             $winner = $absentEntryId === $match->home_entry_id ? $match->away_entry_id : $match->home_entry_id;
-            $this->recordForfeit($match, (int) $winner);
+            $this->recordForfeit($match, (int) $winner, $absentEntryId);
 
             $entry = TournamentTeam::query()->whereKey($absentEntryId)->firstOrFail();
             $tournament = $match->tournament()->firstOrFail();
@@ -225,6 +232,7 @@ final class MatchResult
             }
 
             $this->cancelNoShow($match);
+            $match->absent_entry_id = null;
 
             // GameMatch::isBeingCorrected(): the winner stays.
             if ($this->isUsedLater($match)) {
@@ -237,15 +245,20 @@ final class MatchResult
                 $this->forgetGroupOrder($match);
             }
 
+            // An awarded result without a single entry: the match was never played, so everything is
+            // checked again when it starts (players, unpaid fines, another match on the pitch).
+            $neverPlayed = $match->isForfeit() && ! $match->goals()->exists() && ! $match->cards()->exists();
+
             $match->update([
                 'result_type' => MatchResultType::Played,
                 'winner_entry_id' => null,
-                'status' => MatchStatus::InProgress,
+                'status' => $neverPlayed ? MatchStatus::Scheduled : MatchStatus::InProgress,
+                ...($neverPlayed ? ['home_score' => null, 'away_score' => null] : []),
             ]);
         });
     }
 
-    private function recordForfeit(GameMatch $match, int $winnerEntryId): void
+    private function recordForfeit(GameMatch $match, int $winnerEntryId, ?int $absentEntryId = null): void
     {
         $homeWins = $winnerEntryId === $match->home_entry_id;
 
@@ -256,6 +269,7 @@ final class MatchResult
             'away_penalties' => null,
             'result_type' => MatchResultType::Forfeit,
             'winner_entry_id' => $winnerEntryId,
+            'absent_entry_id' => $absentEntryId,
         ]);
     }
 
@@ -267,7 +281,8 @@ final class MatchResult
     private function record(GameMatch $match, array $result): void
     {
         $before = $match->winner_entry_id;
-        $match->update([...$result, 'status' => MatchStatus::Finished]);
+        $match->update(['absent_entry_id' => null, ...$result, 'status' => MatchStatus::Finished]);
+        $this->forgiveLaterAbsence($match);
 
         if ($before === null) {
             return; // not a correction, nothing depends on it yet
@@ -299,9 +314,9 @@ final class MatchResult
     }
 
     /**
-     * Whether the team (first entry or re-entry) has another finished match at this tournament.
-     * A win because the opponent did not come counts too; a bye does not. If the team itself had
-     * not come to that match, it would already be marked as absent.
+     * Whether the team (first entry or re-entry) came to an earlier match of this tournament. A win
+     * because the opponent did not come counts too; a bye does not. Only earlier ones, so entering
+     * the same absence again later always ends the same.
      */
     private function wasPresent(GameMatch $match, TournamentTeam $entry): bool
     {
@@ -313,12 +328,16 @@ final class MatchResult
         return GameMatch::query()
             ->where('status', MatchStatus::Finished)
             ->whereNotNull('away_entry_id')
-            ->whereKeyNot($match->id)
+            ->where('match_no', '<', $match->match_no)
             ->where(fn ($query) => $query->whereIn('home_entry_id', $entries)->orWhereIn('away_entry_id', $entries))
+            ->where(fn ($query) => $query->whereNull('absent_entry_id')->orWhereNotIn('absent_entry_id', $entries))
             ->exists();
     }
 
-    /** The team did come after all: takes back everything noShow() recorded for this match. */
+    /**
+     * The match of the absence is open again. When the team did not come to another match either,
+     * the penalties stay and belong to that one; otherwise everything noShow() recorded is taken back.
+     */
     private function cancelNoShow(GameMatch $match): void
     {
         $charge = Charge::query()->where('match_id', $match->id)->where('type', ChargeType::NoShow)->first();
@@ -327,6 +346,48 @@ final class MatchResult
             return;
         }
 
+        $other = GameMatch::query()
+            ->where('status', MatchStatus::Finished)
+            ->whereKeyNot($match->id)
+            ->whereIn('absent_entry_id', TournamentTeam::query()
+                ->where('tournament_id', $match->tournament_id)
+                ->where('team_id', $charge->team_id)
+                ->select('id'))
+            ->orderBy('match_no')
+            ->first();
+        $entry = TournamentTeam::query()->find($other?->absent_entry_id);
+
+        if ($other !== null && $entry !== null && ! $this->wasPresent($other, $entry)) {
+            $charge->update(['match_id' => $other->id]);
+
+            return;
+        }
+
+        $this->takeBackPenalties($match, $charge);
+    }
+
+    /** A corrected match shows that a team was here before the match it did not come to: it only left (Q15). */
+    private function forgiveLaterAbsence(GameMatch $match): void
+    {
+        $here = array_filter([$match->homeEntry, $match->awayEntry], fn (?TournamentTeam $entry): bool => $entry !== null && $entry->id !== $match->absent_entry_id);
+
+        $charge = Charge::query()
+            ->where('tournament_id', $match->tournament_id)
+            ->where('type', ChargeType::NoShow)
+            ->whereIn('team_id', array_map(fn (TournamentTeam $entry): int => $entry->team_id, $here))
+            ->whereIn('match_id', GameMatch::query()
+                ->where('tournament_id', $match->tournament_id)
+                ->where('match_no', '>', $match->match_no)
+                ->select('id'))
+            ->first();
+
+        if ($charge !== null) {
+            $this->takeBackPenalties($match, $charge);
+        }
+    }
+
+    private function takeBackPenalties(GameMatch $match, Charge $charge): void
+    {
         if ($charge->status !== ChargeStatus::Unpaid) {
             throw new MatchException('Kazna za nedolazak je već plaćena. Prvo u dijelu Uplate označi da nije plaćena.');
         }

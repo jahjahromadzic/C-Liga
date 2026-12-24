@@ -16,8 +16,8 @@ use InvalidArgumentException;
  *
  * Rules: docs/LEAGUE_RULES.md, section 1.
  *  - Every knockout or final match won is one round won; a bye counts as a won round.
- *  - Going through a group counts as two rounds when only one team per group goes through,
- *    otherwise as one.
+ *  - Going through a group counts as two rounds for its winner and as one for the runner-up,
+ *    as the league counted at every group tournament of 2026.
  *  - The match for 3rd place is not a round: its winner is third and gets the third-place bonus.
  *  - Without that match, the only loser of the semi-final round is third; if there are two,
  *    the admin chooses ($thirdPlaceEntryId), otherwise nobody gets the bonus.
@@ -47,7 +47,8 @@ final class TournamentResult
      */
     public function calculate(?int $thirdPlaceEntryId = null): Collection
     {
-        $roundsWon = $this->roundsWon();
+        $knockoutWins = $this->knockoutWins();
+        $roundsWon = $this->roundsWon($knockoutWins);
         [$goalsFor, $goalsAgainst] = $this->goals();
         $podium = $this->podium($thirdPlaceEntryId);
         $calculator = TournamentPoints::forSeason($this->tournament->season);
@@ -55,7 +56,8 @@ final class TournamentResult
         $ordered = $this->entries->sortBy(fn (TournamentTeam $entry): array => [
             $podium[$entry->id] ?? 99,                                   // 1st, 2nd, 3rd, 4th first
             $this->groupOf($entry),                                      // then regular entries,
-            -($roundsWon[$entry->id] ?? 0),                              // further = better
+            -($knockoutWins[$entry->id] ?? 0),                           // further = better
+            -($roundsWon[$entry->id] ?? 0),
             -(($goalsFor[$entry->id] ?? 0) - ($goalsAgainst[$entry->id] ?? 0)),
             -($goalsFor[$entry->id] ?? 0),
             $entry->id,
@@ -123,8 +125,8 @@ final class TournamentResult
         return $candidates;
     }
 
-    /** @return array<int, int> entry id → rounds won */
-    private function roundsWon(): array
+    /** @return array<int, int> entry id → knockout rounds won, byes included */
+    private function knockoutWins(): array
     {
         $rounds = [];
 
@@ -140,13 +142,26 @@ final class TournamentResult
             }
         }
 
+        return $rounds;
+    }
+
+    /**
+     * Knockout rounds and the group stage together.
+     *
+     * @param  array<int, int>  $rounds
+     * @return array<int, int> entry id → rounds won
+     */
+    private function roundsWon(array $rounds): array
+    {
+        $stage = new GroupStage($this->tournament);
+
         foreach ($this->tournament->groups()->get() as $group) {
-            // A team "went through" its group if it played a knockout or final match afterwards.
-            $bonus = $group->advance_count === 1 ? 2 : 1;
+            $winner = ($stage->table($group)[0] ?? null)?->entry->id;
 
             foreach ($this->entries->where('group_id', $group->id) as $entry) {
+                // A team "went through" its group if it played a knockout or final match afterwards.
                 if ($this->playedAfterGroups($entry->id)) {
-                    $rounds[$entry->id] = ($rounds[$entry->id] ?? 0) + $bonus;
+                    $rounds[$entry->id] = ($rounds[$entry->id] ?? 0) + ($entry->id === $winner ? 2 : 1);
                 }
             }
         }
@@ -220,6 +235,10 @@ final class TournamentResult
         foreach ($this->matches as $match) {
             if ($match->isBye() || $match->home_score === null || $match->away_score === null) {
                 continue;
+            }
+
+            if ($match->isForfeit() && $this->tournament->isFinals()) {
+                continue; // čl. 5.9
             }
 
             $home = $match->home_entry_id;

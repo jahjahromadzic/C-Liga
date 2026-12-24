@@ -12,8 +12,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $name
  * @property SeasonStatus $status
  * @property array<string, int|float>|null $rules
+ * @property list<int>|null $tie_order team ids, better first, when every rule of the table is equal
  */
-#[Fillable(['year', 'name', 'status', 'rules'])]
+#[Fillable(['year', 'name', 'status', 'rules', 'tie_order'])]
 class Season extends Model
 {
     /**
@@ -50,6 +51,7 @@ class Season extends Model
             'year' => 'integer',
             'status' => SeasonStatus::class,
             'rules' => 'array',
+            'tie_order' => 'array',
         ];
     }
 

@@ -200,7 +200,18 @@ final class KnockoutDraw
         return $groups->count() >= 2
             && $groups->count() % 2 === 0
             && $advance <= 2
-            && $groups->every(fn (TournamentGroup $group): bool => $group->advance_count === $advance);
+            && $groups->every(fn (TournamentGroup $group): bool => $group->advance_count === $advance)
+            && $this->placesTaken($groups->count() * $advance);
+    }
+
+    /** A team that never came leaves its place in the knockout empty, and then there are no pairs 1A–2B. */
+    private function placesTaken(int $places): bool
+    {
+        try {
+            return (new GroupStage($this->tournament))->qualifiers()->count() === $places;
+        } catch (DrawException) {
+            return false;
+        }
     }
 
     /** With the final, when two matches were played in the round before it. */

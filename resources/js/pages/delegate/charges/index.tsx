@@ -297,8 +297,9 @@ function EntryFees({
                                 <p className="text-[0.9375rem] leading-5 text-dim">
                                     {[
                                         row.reentry && 'Dokup',
-                                        row.amount !== null &&
-                                            money(row.amount),
+                                        row.amount !== null
+                                            ? money(row.amount)
+                                            : row.paid && 'iznos nije upisan',
                                     ]
                                         .filter(Boolean)
                                         .join(', ')}

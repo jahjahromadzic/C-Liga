@@ -188,8 +188,10 @@ class TournamentForm
                             ->disabled(self::isLocked(...))
                             ->options(TournamentStatus::class)
                             // "Odobren" is set only by the Odobri button, which also stores the points.
-                            // On an approved tournament it stays allowed, or nothing else could be saved either.
-                            ->disableOptionWhen(fn (string $value, ?Tournament $record): bool => $value === TournamentStatus::Approved->value && ! self::isLocked($record))
+                            // "Predan" is set when the delegate sends it, which checks that nothing is missing.
+                            // The status a tournament already has stays allowed, or nothing else could be saved either.
+                            ->disableOptionWhen(fn (string $value, ?Tournament $record): bool => in_array($value, [TournamentStatus::Approved->value, TournamentStatus::Submitted->value], true)
+                                && $record?->status->value !== $value)
                             ->required()
                             ->default(TournamentStatus::Planned)
                             ->helperText('Turnir se odobrava dugmetom "Odobri" kad je predan.'),

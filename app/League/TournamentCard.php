@@ -337,7 +337,10 @@ final class TournamentCard
 
     private function goals(): int
     {
-        return (int) $this->finished()->sum(fn (GameMatch $match): int => (int) $match->home_score + (int) $match->away_score);
+        return (int) $this->finished()
+            // At the Finale the 3:0 of an awarded match is not in the total (čl. 5.9), elsewhere it is (čl. 5.13).
+            ->reject(fn (GameMatch $match): bool => $match->isForfeit() && $this->tournament->isFinals())
+            ->sum(fn (GameMatch $match): int => (int) $match->home_score + (int) $match->away_score);
     }
 
     /** @return Builder<Goal> goals that count for scorers (čl. 5.13) */

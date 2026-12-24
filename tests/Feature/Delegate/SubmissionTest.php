@@ -4,6 +4,7 @@ namespace Tests\Feature\Delegate;
 
 use App\Enums\ChargeStatus;
 use App\Enums\ChargeType;
+use App\Enums\MatchResultType;
 use App\Enums\MatchStage;
 use App\Enums\RegistrationStatus;
 use App\Enums\TournamentStatus;
@@ -312,6 +313,17 @@ class SubmissionTest extends TestCase
         $card = (new TournamentCard($this->tournament->refresh()))->data();
         $this->assertSame([[1, 'A', ''], [2, 'C', ''], [3, 'B', '']], $this->standings($card['standings']));
         $this->assertSame(['Finale ne nosi bodove za tabelu lige.'], $card['standingsNotes']);
+    }
+
+    public function test_an_awarded_match_at_the_finale_adds_no_goals(): void
+    {
+        $this->tournament(TournamentType::Finals);
+        $this->entry('A');
+        $this->entry('B');
+        $this->win('A', 'B', 1, MatchStage::Final, '3:0')->update(['result_type' => MatchResultType::Forfeit]);
+
+        $card = (new TournamentCard($this->tournament))->data();
+        $this->assertSame('0', array_column($card['figures'], 'value', 'label')['golova']);
     }
 
     /**

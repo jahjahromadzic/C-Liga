@@ -223,6 +223,7 @@ final class SeasonPage
             $this->season->tournaments()->reorder()->count(),
             $this->season->pointAdjustments()->count(),
             (string) $this->season->pointAdjustments()->max('updated_at'),
+            implode('.', $this->season->tie_order ?? []),
         ]);
 
         return "guest:{$part}:{$this->season->id}:".md5($version);

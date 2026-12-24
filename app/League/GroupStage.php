@@ -22,7 +22,8 @@ final class GroupStage
     public function __construct(private readonly Tournament $tournament) {}
 
     /**
-     * Teams that go through, group by group: A1, A2, B1, B2...
+     * Teams that go through, group by group: A1, A2, B1, B2... A team that never came does not, so a
+     * group may send fewer.
      *
      * @return Collection<int, TournamentTeam>
      */
@@ -35,7 +36,9 @@ final class GroupStage
 
         foreach ($this->tournament->groups()->get() as $group) {
             foreach (array_slice($this->order($group), 0, $group->advance_count) as $entry) {
-                $qualifiers->push($entry);
+                if ($entry->status->tookPart()) {
+                    $qualifiers->push($entry);
+                }
             }
         }
 
@@ -76,7 +79,7 @@ final class GroupStage
         $rows = (new GroupStandings($group))->rows()->values();
         $line = $group->advance_count - 1;
 
-        if (! $this->finished() || ! ($rows->get($line)->tiedWithNext ?? false)) {
+        if (! $this->finished() || ! $this->tiedAtLine($rows->get($line))) {
             return [];
         }
 
@@ -116,6 +119,12 @@ final class GroupStage
         }
 
         $this->decide($group, $order);
+    }
+
+    /** Among teams that never came there is nothing to decide. */
+    private function tiedAtLine(?GroupStandingRow $lastIn): bool
+    {
+        return $lastIn !== null && $lastIn->tiedWithNext && $lastIn->entry->status->tookPart();
     }
 
     /** @param  Collection<int, GroupStandingRow>  $rows */
@@ -231,7 +240,7 @@ final class GroupStage
         $line = $group->advance_count - 1;
         $lastIn = $rows[$line] ?? null;
 
-        if ($lastIn instanceof GroupStandingRow && $lastIn->tiedWithNext) {
+        if ($this->tiedAtLine($lastIn)) {
             throw new DrawException("U grupi {$group->name} su ekipe potpuno izjednačene na mjestu za prolaz. Prvo odredi ko je bolji.");
         }
 

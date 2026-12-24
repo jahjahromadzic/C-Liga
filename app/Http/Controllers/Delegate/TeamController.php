@@ -138,7 +138,7 @@ class TeamController extends Controller
         return array_values($entries->all());
     }
 
-    /** @return array{id: int, name: string, leagueName: string, sponsor: string|null, lastSponsor: string|null, canCopy: bool, players: list<array{id: int, number: int|null, name: string, extra: bool}>} */
+    /** @return array{id: int, name: string, leagueName: string, sponsor: string|null, lastSponsor: string|null, canCopy: bool, canRemovePlayers: bool, players: list<array{id: int, number: int|null, name: string, extra: bool}>} */
     private function roster(TournamentTeam $entry, User $user): array
     {
         $players = $entry->players()->with('player')->orderBy('id')->get()
@@ -155,6 +155,7 @@ class TeamController extends Controller
             'leagueName' => (string) $entry->team?->name,
             'sponsor' => $entry->sponsor,
             'lastSponsor' => $this->lastSponsor($entry),
+            'canRemovePlayers' => (new Roster($entry, $user))->canRemovePlayers(),
             'canCopy' => $players->isEmpty() && (new Roster($entry, $user))->lastEntry() !== null,
             'players' => array_values($players->all()),
         ];

@@ -62,14 +62,24 @@ If there is no match for third place, third place is decided "on the results of 
 **Open (Q1):** Brekovica 2026 shows third place = **35** (31 + 4). By the rule above it should
 be 39. Either a mistake in the document or a different rule for group tournaments.
 
-### 1.4 Group stage — Confirmed for the winner, Open for the runner-up (čl. 13.6, 9.13)
+### 1.4 Group stage — Worked out from the 2026 results, to be confirmed (čl. 13.6, 9.13)
 
-When only one team per group goes through, the group winner's advance counts **double**
-(two rounds won). 2026 check: Gata and Tržac ("Bod sistem + Eliminacija") jump from 3 straight to 15.
+Going through a group counts as **two rounds won for the group winner** and as **one for the
+runner-up**, also when two teams go through. After that every round counts as usual, so a runner-up
+stays one step behind a group winner who came equally far. Placing follows the round reached.
 
-**Open (Q2):** the runner-up "is also scored" (čl. 13.6) and 9.13 refers to the 2025 rulebook.
-The 2026 results show no extra points for runners-up. Default: runner-up gets the points of
-the round reached, with no group bonus.
+Čl. 9.13 says "double" only when one team goes through, but the league counted this way at all three
+group tournaments of 2026. The number of matches on the cards shows two teams from each group:
+
+| Tournament | Teams | Matches (group + knockout) | Points as published                               |
+| ---------- | ----- | -------------------------- | ------------------------------------------------- |
+| Gata       | 20    | 19 + 13 = 32               | all fit                                           |
+| Tržac      | 18    | 18 + 11 = 29               | all but one team                                  |
+| Brekovica  | 24    | 24 + 15 = 39               | all but the third team (35 instead of 39, see Q1) |
+
+**Open (Q2):** the league confirms the rule above. Also: does a runner-up who does not go through
+(one team per group) get anything? Čl. 13.6 says it "is also scored" and 9.13 refers to the 2025
+rulebook, which we do not have. Default: only the point for taking part.
 
 ### 1.5 Re-entry (dodatna prijava) — Confirmed (čl. 6.6, 15.6, 16.6)
 
@@ -131,7 +141,9 @@ registration. Later rule changes never change an approved tournament.
 2. more **tournaments played**
 3. **head-to-head** matches
 4. total **goal difference**
-5. a play-off match on neutral ground (outside the system: admin sets the order)
+5. a play-off match on neutral ground (outside the system). When this matters for the Finale, its
+   teams cannot be taken until the admin enters on the season which team is better
+   ("Riješi izjednačene ekipe", `seasons.tie_order`). Elsewhere such teams are ordered by name.
 
 ### 2.4 Finale qualification — Confirmed (čl. 7.6, 5.7, 6.9)
 
@@ -201,13 +213,15 @@ Nomination for individual awards requires 33 % participation (čl. 19.6).
 - Code: `app/League/FinalsDraw.php`. No draw: the bracket follows the league table. Teams are
   registered with seeds 1–6 only when every regular tournament of the season is approved; a
   withdrawn team is replaced by registering again (the 7th joins, seeds move up). Once the
-  bracket exists the teams are fixed. The admin picks 3rd place when approving.
+  bracket exists the teams are fixed. The admin picks 3rd place when approving. If the league table
+  changes before round 1 is made, the teams have to be taken again.
 - The delegate makes the teams and the pairs on the draw page; a team can withdraw until round 1
   is made. Teams are not added or removed by hand. Not checked yet: the Finale rules for players
   (next line).
 - Squad: max 12, from players who played for the team at least once this season; max 3 new
   players at 100 KM each.
-- A team that does not turn up: match registered 3:0, those goals do not count for scorers.
+- A team that does not turn up: match registered 3:0, those goals do not count for scorers
+  and are not in the total of goals (čl. 5.9).
 - Unjustified absence: 500 KM and −20 points next season.
 
 ---
@@ -307,9 +321,11 @@ Code: `app/League/MatchResult.php`, `MatchSheet.php`, `MatchSchedule.php`.
   from it, everything can change; a wrong winner is noticed at the next draw, which can be repeated
   until its first match starts. Later the tournament cannot go back, so goals, scorers and cards can
   be fixed, but the winner stays, and in a group the same teams go through (equal teams keep the
-  order that was decided). Until such a correction is finished guests see the old result, and other
-  matches go on. The same when the loser has entered again (dokup). The delegate does it himself
+  order that was decided). Until such a correction is finished guests see the old result (without
+  its scorers, who are also left out of the scorers' list and the player's page), and other matches go on. The same when the loser has entered again (dokup). The delegate does it himself
   until he sends the tournament; after that the admin returns it to him.
+- Penalties: three kickers each, then one by one (čl. 4.13), so above three goals the difference is
+  exactly one.
 - "Svi upisi" on the match screen lists every goal and card; any of them can be taken out.
 - One pitch, one order. Statuses: Završeno, Na terenu, Slijedi (first match not started),
   Na rasporedu, Otkazano. Byes are not listed.
@@ -326,10 +342,15 @@ Code: `app/League/TeamRegistration.php`, `Roster.php`.
 - "Ekipa se nije pojavila" on the match screen: the other team wins 3:0. If the absent team has
   not finished any other match at this tournament (a bye does not count), it gets no points and the penalties of čl. 20.6 are
   recorded automatically (−1 point, 50 KM). If it already played and left, it only loses the
-  match (Q15, default). Reopening the match takes the penalties back. Finale: the admin decides.
+  match (Q15, default). Reopening the match takes the penalties back, unless the team did not come to
+  another match either: then they belong to that one (`matches.absent_entry_id`). Only earlier
+  matches (`match_no`) show that a team was here, so entering the same data again gives the same
+  penalties. A match that was never played starts from the beginning when it is reopened. Finale: the
+  admin decides. A team that never came does not go through its group.
 - Players: at most 13, from the 11th on a fee of 50 KM each is recorded automatically (season
   rules). When a player is removed, the fee moves with the list; a paid fee stays on record.
-- One team per player per tournament. A player with a goal or a card cannot be removed.
+- One team per player per tournament. Once the team has played, only an admin can take a player off
+  its list; a player with a goal or a card cannot be removed at all.
 - Two people may have the same name (`app/League/KnownPlayers.php`). When the delegate types a new
   player whose name somebody already has, he sees the teams that player played for and a link to
   his profile, and says whether it is him or another person. No birth dates or ID numbers.
@@ -388,6 +409,8 @@ Code: `app/League/TournamentSubmission.php`.
   organizing committee, C-Duga (0 when there was none) and the team fouls of every played match
   (dodatak 101, čl. 10.17). Fair play, medical staff and extras may stay empty; the delegate is told,
   also about unpaid red cards.
+- Only sending makes a tournament "Predan"; an admin cannot choose that status by hand. Approving
+  checks once more that nothing is missing, because the admin can change the card.
 - After submitting the delegate can only look at the tournament. The admin checks and approves it, or
   returns it to the delegate ("Vrati delegatu"), who corrects it and sends it again. An approved
   tournament first has its approval taken back ("Poništi odobrenje").
@@ -406,8 +429,11 @@ Code: `app/League/TournamentCharges.php`.
 - Entry fees (kotizacija), code `app/League/EntryFees.php`: a list of the teams on the same page, where
   the delegate marks who paid (project owner, 23.12.2026). A re-entry has its own fee (dokup). The amounts
   are set by the admin on the tournament. An unpaid entry fee does not stop a team from playing. A
-  team that paid cannot be removed until the payment is taken back. The Finale has no entry fee.
+  team that paid cannot be removed until the payment is taken back. The paid amount is stored, so a
+  new price does not change it; without a price the amount stays unknown. The Finale has no entry fee.
 - Never shown to guests.
+- Users cannot delete their own account, so it stays known who took the money. An admin deactivates
+  them.
 
 ## 17. Karton turnira (PDF) — Decision (project owner)
 
@@ -436,7 +462,7 @@ Code: `app/League/TournamentCard.php` (numbers), `TournamentCardPdf.php`, `resou
 | #   | Question                                                          | Default until answered                |
 | --- | ----------------------------------------------------------------- | ------------------------------------- |
 | Q1  | Brekovica 2026 third place 35 or 39?                              | 39 (by čl. 3.6)                       |
-| Q2  | Group runner-up points when one team per group goes through       | points of the round reached, no bonus |
+| Q2  | Group winner two rounds, runner-up one, also when two go through? | yes, as counted in 2026               |
 | Q3  | Re-entry that goes far (e.g. wins) — still 0 points?              | 0                                     |
 | Q4  | Disqualified team keeps the participation point?                  | no (0)                                |
 | Q5  | Third place without a 3rd-place match: by which result exactly?   | admin chooses                         |

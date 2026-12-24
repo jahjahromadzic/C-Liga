@@ -92,6 +92,7 @@ export function RosterPanel({
                                 player={player}
                                 fee={limits.fee}
                                 canEdit={canEdit}
+                                canRemove={canEdit && roster.canRemovePlayers}
                             />
                         ))}
                     </ul>
@@ -166,11 +167,13 @@ function PlayerRow({
     player,
     fee,
     canEdit,
+    canRemove,
 }: {
     team: TeamParams;
     player: RosterPlayer;
     fee: number;
     canEdit: boolean;
+    canRemove: boolean;
 }) {
     const params = { ...team, player: player.id };
 
@@ -224,7 +227,7 @@ function PlayerRow({
                     taksa {fee} KM
                 </span>
             )}
-            {canEdit && (
+            {canRemove && (
                 <button
                     type="button"
                     aria-label={`Ukloni: ${player.name}`}

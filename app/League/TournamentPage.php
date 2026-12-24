@@ -295,7 +295,8 @@ final class TournamentPage
     }
 
     /**
-     * Goals of finished matches; a forfeit has no scorers (čl. 5.13).
+     * Goals of finished matches; a forfeit has no scorers (čl. 5.13). While a result is being
+     * corrected its goals are left out everywhere, also on the page of a player.
      *
      * @param  array<int, int>  $matchIds
      * @return Collection<int, Goal>
@@ -305,9 +306,7 @@ final class TournamentPage
         return Goal::query()
             ->whereIn('match_id', $matchIds)
             ->whereHas('match', fn ($query) => $query
-                // Also a match that is being corrected: it has a winner.
-                ->whereIn('status', [MatchStatus::Finished, MatchStatus::InProgress])
-                ->whereNotNull('winner_entry_id')
+                ->where('status', MatchStatus::Finished)
                 ->where('result_type', '!=', MatchResultType::Forfeit))
             ->with(['player', 'team'])
             ->orderBy('entry_no')

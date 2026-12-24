@@ -4,6 +4,8 @@ namespace App\League;
 
 use App\Enums\ChargeStatus;
 use App\Enums\ChargeType;
+use App\Enums\MatchResultType;
+use App\Enums\MatchStatus;
 use App\Enums\TournamentStatus;
 use App\Models\Card;
 use App\Models\Charge;
@@ -69,6 +71,10 @@ final class Roster
     public function remove(TournamentPlayer $row): void
     {
         $this->change(function () use ($row): void {
+            if (! $this->canRemovePlayers()) {
+                throw new RegistrationException('Ekipa je već igrala na ovom turniru, pa igrača ne možeš ukloniti. Ako je upisan greškom, neka ga ukloni admin.');
+            }
+
             $matches = $this->tournament->matches()->reorder()->select('id');
 
             if (Goal::query()->where('player_id', $row->player_id)->whereIn('match_id', $matches)->exists()
@@ -79,6 +85,27 @@ final class Roster
             $this->cancelFee($row->player_id);
             $row->delete();
         });
+    }
+
+    /**
+     * Once the team has played, its players have played for it and cannot go to another team
+     * (čl. 11.6). Only an admin may take out a player who was put on the list by mistake.
+     */
+    public function canRemovePlayers(): bool
+    {
+        if ($this->user->isAdmin()) {
+            return true;
+        }
+
+        $entries = $this->tournament->registrations()->where('team_id', $this->entry->team_id)->select('id');
+
+        return $this->tournament->matches()->reorder()
+            ->whereIn('status', [MatchStatus::InProgress, MatchStatus::Finished])
+            // Also a match that was given up; not one to which a team did not come.
+            ->where('result_type', '!=', MatchResultType::Bye)
+            ->whereNull('absent_entry_id')
+            ->where(fn ($query) => $query->whereIn('home_entry_id', $entries)->orWhereIn('away_entry_id', $entries))
+            ->doesntExist();
     }
 
     /**
@@ -118,14 +145,19 @@ final class Roster
         return $added;
     }
 
-    /** The team's registration at its latest other tournament that has a list of players. */
+    /** The team's registration at its last tournament with a list of players; a later one only if there is no other. */
     public function lastEntry(): ?TournamentTeam
     {
         return TournamentTeam::query()
             ->where('team_id', $this->entry->team_id)
             ->where('tournament_id', '!=', $this->tournament->id)
             ->whereHas('players')
-            ->orderByDesc(Tournament::query()->select('starts_on')->whereColumn('tournaments.id', 'tournament_teams.tournament_id'))
+            ->with('tournament')
+            ->get()
+            ->sortByDesc(fn (TournamentTeam $entry): array => [
+                $entry->tournament?->starts_on->lte($this->tournament->starts_on) ?? false,
+                $entry->tournament?->starts_on->toDateString(),
+            ])
             ->first();
     }
 

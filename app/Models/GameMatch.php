@@ -16,11 +16,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property MatchStage $stage
  * @property MatchResultType $result_type
  * @property MatchStatus $status
+ * @property int|null $absent_entry_id the team that did not come (the result is an awarded one)
  */
 #[Fillable([
     'tournament_id', 'group_id', 'stage', 'round', 'match_no', 'scheduled_at',
     'home_entry_id', 'away_entry_id', 'home_score', 'away_score',
-    'home_penalties', 'away_penalties', 'home_fouls', 'away_fouls', 'result_type', 'winner_entry_id', 'status', 'notes',
+    'home_penalties', 'away_penalties', 'home_fouls', 'away_fouls', 'result_type', 'winner_entry_id', 'absent_entry_id', 'status', 'notes',
 ])]
 class GameMatch extends Model
 {

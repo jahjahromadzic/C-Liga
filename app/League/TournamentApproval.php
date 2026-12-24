@@ -46,6 +46,13 @@ final class TournamentApproval
             throw new ApprovalException('Turnir nema odigrano finale s pobjednikom.');
         }
 
+        // Checked when the delegate sent it, but the admin may have cleared something since.
+        $missing = (new TournamentSubmission($tournament))->missing();
+
+        if ($missing !== []) {
+            throw new ApprovalException('Na kartonu nedostaje: '.implode(', ', $missing).'. Upišite to ili vratite turnir delegatu.');
+        }
+
         $result = new TournamentResult($tournament);
 
         if ($thirdPlaceEntryId === null && count($result->thirdPlaceCandidates()) > 1) {

@@ -36,12 +36,21 @@ final readonly class EntryFees
             ->values();
     }
 
-    /** Null when the admin has not entered the amount. */
+    /** What was paid, null when nobody had entered the price by then; before the payment the price. */
     public function amount(TournamentTeam $entry): ?float
     {
-        $amount = $entry->is_reentry ? $this->tournament->reentry_fee : $this->tournament->entry_fee;
+        if ($entry->entry_fee_paid_at === null) {
+            return $this->price($entry);
+        }
 
-        return $amount === null ? null : (float) $amount;
+        return $entry->entry_fee_paid_amount === null ? null : (float) $entry->entry_fee_paid_amount;
+    }
+
+    private function price(TournamentTeam $entry): ?float
+    {
+        $price = $entry->is_reentry ? $this->tournament->reentry_fee : $this->tournament->entry_fee;
+
+        return $price === null ? null : (float) $price;
     }
 
     public function pay(TournamentTeam $entry, User $user): void
@@ -53,7 +62,11 @@ final readonly class EntryFees
                 throw new ChargeException("{$entry->displayName()}: kotizacija je već plaćena.");
             }
 
-            $entry->update(['entry_fee_paid_at' => now(), 'entry_fee_received_by' => $user->id]);
+            $entry->update([
+                'entry_fee_paid_at' => now(),
+                'entry_fee_received_by' => $user->id,
+                'entry_fee_paid_amount' => $this->price($entry),
+            ]);
         });
     }
 
@@ -67,7 +80,7 @@ final readonly class EntryFees
                 throw new ChargeException('Ovu uplatu nisi ti upisao, pa je može vratiti samo admin.');
             }
 
-            $entry->update(['entry_fee_paid_at' => null, 'entry_fee_received_by' => null]);
+            $entry->update(['entry_fee_paid_at' => null, 'entry_fee_received_by' => null, 'entry_fee_paid_amount' => null]);
         });
     }
 

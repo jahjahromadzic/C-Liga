@@ -7,6 +7,7 @@ use App\Enums\ChargeType;
 use App\Enums\MatchStage;
 use App\Enums\MatchStatus;
 use App\Enums\TournamentStatus;
+use App\Enums\UserRole;
 use App\League\KnockoutDraw;
 use App\League\MatchSheet;
 use App\League\TopScorers;
@@ -258,6 +259,59 @@ class MatchesTest extends TestCase
         $this->assertSame($this->entries['Gata']->id, $this->match->winner_entry_id);
     }
 
+    public function test_a_player_cannot_change_teams_once_his_team_has_played(): void
+    {
+        $row = TournamentPlayer::where('tournament_team_id', $this->entries['Tržac']->id)->firstOrFail();
+        $url = route('delegate.players.destroy', [$this->tournament, $this->entries['Tržac'], $row]);
+        $this->goal(0);
+        $this->send('finish', ['seen' => 1]);
+
+        $this->delete($url);
+        $this->assertModelExists($row);
+        $this->get(route('delegate.teams.show', [$this->tournament, $this->entries['Tržac']]))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('selected.canRemovePlayers', false));
+
+        // Put on the list by mistake: an admin takes him out.
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]))->delete($url);
+        $this->assertModelMissing($row);
+    }
+
+    public function test_a_team_that_did_not_come_needs_players_before_its_match_can_be_played(): void
+    {
+        TournamentPlayer::where('tournament_team_id', $this->entries['Gata']->id)->delete();
+        $this->notPlayed('no_show', 'Gata');
+        $this->send('reopen');
+
+        $this->send('finish', ['seen' => 0, 'home_penalties' => 2, 'away_penalties' => 3]);
+        $this->assertSame(MatchStatus::Scheduled, $this->match->status);
+        $this->assertNull($this->match->home_score);
+    }
+
+    public function test_an_absence_is_not_a_way_around_an_unpaid_red_card(): void
+    {
+        $this->card(0, $this->player('Hadžić'), 'red');
+        $this->goal(1);
+        $this->send('finish', ['seen' => 2]);
+
+        $this->match = $this->anotherMatch(50);
+        $this->notPlayed('no_show', 'Tržac');
+        $this->send('reopen');
+        $this->send('finish', ['seen' => 0, 'home_penalties' => 3, 'away_penalties' => 2]);
+
+        $this->assertSame(MatchStatus::Scheduled, $this->match->status);
+    }
+
+    public function test_players_stay_on_the_list_of_a_team_that_gave_the_match_up(): void
+    {
+        $row = TournamentPlayer::where('tournament_team_id', $this->entries['Tržac']->id)->firstOrFail();
+        $this->goal(0, 'Gata');
+        $this->notPlayed('forfeit', 'Tržac');
+
+        $this->delete(route('delegate.players.destroy', [$this->tournament, $this->entries['Tržac'], $row]));
+
+        $this->assertModelExists($row);
+    }
+
     public function test_a_finished_match_can_be_fixed(): void
     {
         $this->goal(0);
@@ -298,9 +352,14 @@ class MatchesTest extends TestCase
         $this->send('remove', ['kind' => 'goal', 'id' => Goal::where('player_id', $wrong->id)->firstOrFail()->id]);
         $this->goal(2, 'Gata');
         $this->goal(3, 'Gata');
-        // Guests see the old result meanwhile.
+        // Guests see the old result meanwhile, without the scorers that are being changed.
         $this->get(route('tournaments.show', $this->tournament))
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('matches.0.status', 'finished')->where('matches.0.score', [2, 0]));
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('matches.0.status', 'finished')
+                ->where('matches.0.score', [2, 0])
+                ->where('matches.0.home.goals', [])
+                ->where('matches.0.away.goals', [])
+                ->has('scorers', 0));
 
         $this->send('finish', ['seen' => 4]); // 1:2, but Tržac has played the next round
         $this->assertSame(MatchStatus::InProgress, $this->match->status);
